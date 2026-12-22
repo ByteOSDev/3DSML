@@ -8,7 +8,6 @@
 int main(int, char**)
 {
     gfxInitDefault();
-    consoleInit(GFX_BOTTOM, nullptr);
 
     if (!UI::Initialize())
     {
@@ -34,14 +33,17 @@ int main(int, char**)
 
         if (inModule)
         {
-            if (pressed & KEY_B)
+            const bool touchedBack = (pressed & KEY_TOUCH) &&
+                touch.py >= 198 && touch.py <= 240 && touch.px <= 160;
+
+            if ((pressed & KEY_B) || touchedBack)
                 inModule = false;
         }
         else
         {
             selected = Launcher::Update(pressed, held, touchDown, touch);
 
-            if (pressed & KEY_A)
+            if (pressed & (KEY_A | KEY_TOUCH))
                 inModule = true;
 
             if (held & KEY_B)
