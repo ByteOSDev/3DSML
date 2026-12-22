@@ -14,7 +14,8 @@ namespace Launcher
         Count
     };
 
-    App Update(u32 pressed, u32 held, bool touchDown, const touchPosition& touch);
+    App Update(u32 pressed, u32 held, bool touchPressed, const touchPosition& touch);
+    bool TouchHitApp(const touchPosition& touch);
     void Draw(App selected, int animationFrame);
     const char* Name(App app);
     const char* Description(App app);
