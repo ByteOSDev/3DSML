@@ -108,4 +108,5 @@ Bug reports should include the console model (O3DS or N3DS), the build format, e
 
 ## License
 
-No project-wide open-source license has been declared yet. Until a license is added, the source is available for review, but reuse and redistribution permissions should not be assumed.
+3DSML is released under the [MIT License](LICENSE). Third-party assets and
+toolchain components remain subject to their own licenses.
