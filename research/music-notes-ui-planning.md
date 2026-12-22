@@ -32,6 +32,11 @@ Include several selectable designs:
 
 Allow custom skins where format compatibility permits. Do not copy third-party code, artwork, or proprietary assets without permission. The user's supplied references are design inspiration, not permission to reuse their assets.
 
+
+
+### DS Amp compatibility research
+The referenced DS Amp player is described by its author as a Webamp-based DS/DSi MP3 player with full Winamp .wsz skin support, directory browsing, M3U playlist loading/creation, EQ presets, control locking, and touchscreen-toggleable visualizations. Follow-up posts mention album-art caching and M4A support. Treat these as inspiration and investigate whether the .wsz format can be parsed/rendered efficiently on 3DS; do not assume direct compatibility. Skin rendering and codec support need separate O3DS benchmarks.
+
 ### Feasibility gates
 - Benchmark each decoder on O3DS with realistic files and album art.
 - Test deep directory traversal and large libraries without loading all metadata/artwork into RAM at once.
