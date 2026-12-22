@@ -15,7 +15,8 @@ The current development build contains:
 - D-pad navigation and touchscreen tile selection.
 - A selected-app information area on the top screen.
 - Placeholder module screens with B-button navigation back to the launcher.
-- A working devkitPro/devkitARM build that produces a `.3dsx` executable.
+- A devkitPro/devkitARM build that produces a `.3dsx` executable.
+- Initial CIA packaging configuration; the generated CIA still requires a successful local build and console testing.
 
 **Important:** This is an early development build. The five modules are placeholders; their planned features are not implemented yet. The app has not yet been verified on physical 3DS hardware. Do not treat this beta as a finished title manager, music player, notes app, or power utility.
 
@@ -41,7 +42,8 @@ These are project goals, not claims about features in the current beta.
 - macOS, Linux, or another supported devkitPro environment.
 - devkitPro with the `3ds-dev` package installed.
 - devkitARM, libctru, Citro2D, and Citro3D.
-- GNU Make.
+- GNU Make and Python 3.
+- For CIA packaging: `makerom` and `smdhtool` on your PATH.
 
 On the development Mac, the expected environment variables are:
 
@@ -50,7 +52,7 @@ export DEVKITPRO=/opt/devkitpro
 export DEVKITARM="$DEVKITPRO/devkitARM"
 ```
 
-### Build
+### Build the Homebrew Launcher version
 
 From the repository root:
 
@@ -60,23 +62,26 @@ make clean
 make
 ```
 
-The Homebrew Launcher executable is generated at:
+Output: `app/3DSML.3dsx` and `app/3DSML.elf`.
 
+### Build the CIA
+
+After installing `makerom` and confirming `smdhtool` is available:
+
+```sh
+cd app
+make cia
 ```
-app/3DSML.3dsx
-```
 
-The ELF debug executable is generated at `app/3DSML.elf`.
+This generates `app/3DSML.cia`. The build creates a basic original 48x48 icon at `app/icon.png` if one does not already exist; replace that PNG with a custom 48x48 icon to personalize it.
 
-### CIA packaging
-
-A CIA package is a separate packaging step; successfully compiling a `.3dsx` does not automatically produce a CIA. CIA packaging requires additional packaging metadata and tools (including makerom and banner/icon generation). A verified CIA will be linked here when the packaging configuration has been tested.
+The CIA uses a development/homebrew packaging configuration and a fixed project title ID. Do not change that ID between updates, or the console may treat later builds as a separate application. The CIA has not yet been validated on a physical console.
 
 ## Installation and testing
 
 The current beta is intended for development testing only. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
 
-For now, use the `.3dsx` build through your existing homebrew setup. Do not install an unverified CIA or assume that a successful compile proves runtime compatibility.
+Do not install an unverified CIA or assume that a successful compile proves runtime compatibility.
 
 ## Repository layout
 
@@ -84,11 +89,11 @@ For now, use the `.3dsx` build through your existing homebrew setup. Do not inst
 3DSML/
 ├── app/
 │   ├── Makefile
+│   ├── cia.rsf
+│   ├── tools/
+│   │   └── generate_icon.py
 │   └── source/
 ├── research/
-│   ├── README.md
-│   ├── yacm-planning.md
-│   └── music-notes-ui-planning.md
 ├── CHANGELOG.md
 └── VERSION
 ```
@@ -99,12 +104,7 @@ The project uses semantic-version-style version numbers with prerelease labels w
 
 ## Contributing and feedback
 
-Bug reports should include:
-
-- Console model (O3DS or N3DS).
-- Whether the issue occurs in the Homebrew Launcher build or an installed build.
-- The exact steps to reproduce it.
-- Any error text or screenshots that help explain the issue.
+Bug reports should include the console model (O3DS or N3DS), the build format, exact reproduction steps, and any error text or screenshots.
 
 ## License
 
