@@ -16,8 +16,8 @@ SOURCES := source
 DATA :=
 INCLUDES :=
 
-APP_TITLE := 3DS Multipurpose Loader
-APP_DESCRIPTION := A multipurpose utility suite for Nintendo 3DS
+APP_TITLE := 3DSML
+APP_DESCRIPTION := Dual-screen utility suite for Nintendo 3DS
 APP_AUTHOR := ByteOSDev
 
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
@@ -27,7 +27,7 @@ ASFLAGS := -g $(ARCH)
 LDFLAGS = -specs=3dsx.specs -g $(ARCH)
 LIBS := -lcitro2d -lcitro3d -lctru -lm
 
-# Use explicit devkitPro paths instead of relying on CTRULIB being exported.
+# Use explicit devkitPro library paths instead of relying on CTRULIB.
 LIBDIRS := $(DEVKITPRO)/libctru $(DEVKITPRO)/citro2d $(DEVKITPRO)/citro3d
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
@@ -53,16 +53,32 @@ export CFLAGS += $(INCLUDE)
 export CXXFLAGS += $(INCLUDE)
 export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 
-.PHONY: all clean
+.PHONY: all cia clean
 
 all:
 	@mkdir -p $(BUILD)
 	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
 
+cia:
+	@mkdir -p $(BUILD)
+	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile cia
+
 clean:
-	@rm -rf $(BUILD) $(TARGET).3dsx $(TARGET).elf $(TARGET).smdh
+	@rm -rf $(BUILD) $(TARGET).3dsx $(TARGET).elf $(TARGET).smdh $(TARGET).cia
 
 else
+
+.PHONY: cia
+cia: $(OUTPUT).cia
+
+$(TOPDIR)/icon.png: $(TOPDIR)/tools/generate_icon.py
+	python3 $< $@
+
+$(OUTPUT).smdh: $(TOPDIR)/icon.png
+	smdhtool --create "$(APP_TITLE)" "$(APP_DESCRIPTION)" "$(APP_AUTHOR)" "$<" "$@"
+
+$(OUTPUT).cia: $(OUTPUT).elf $(OUTPUT).smdh $(TOPDIR)/cia.rsf
+	makerom -f cia -o "$@" -rsf "$(TOPDIR)/cia.rsf" -target t -elf "$(OUTPUT).elf" -icon "$(OUTPUT).smdh" -desc app:4 -major 0 -minor 1 -micro 0
 
 $(OUTPUT).3dsx: $(OUTPUT).elf
 
