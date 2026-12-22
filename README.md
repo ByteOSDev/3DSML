@@ -32,11 +32,21 @@ The current development build contains:
 
 ### Download QR codes
 
-Scan either code with a phone or QR-capable 3DS tool to open the beta.6 download.
+Scan the specific code for the file you want.
 
-| Homebrew Launcher `.3dsx` | Installable `.cia` |
-| --- | --- |
-| [![3DSML 3DSX download QR](docs/qr/3DSML-3dsx.svg)](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.6/3DSML.3dsx) | [![3DSML CIA download QR](docs/qr/3DSML-cia.svg)](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.6/3DSML.cia) |
+#### Homebrew Launcher — `3DSML.3dsx`
+
+[![3DSML 3DSX download QR](docs/qr/3DSML-3dsx.svg)](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.6/3DSML.3dsx)
+
+[Direct `.3dsx` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.6/3DSML.3dsx)
+
+---
+
+#### Installable title — `3DSML.cia`
+
+[![3DSML CIA download QR](docs/qr/3DSML-cia.svg)](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.6/3DSML.cia)
+
+[Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.6/3DSML.cia)
 
 The QR images are versioned in `docs/qr/` and point to the beta.6 GitHub release assets.
 
