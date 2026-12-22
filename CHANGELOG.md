@@ -2,6 +2,25 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-dev.3] — 2026-12-22
+
+Bug-fix release focused on shared code paths and regression resistance. This is not a hardware-validated release.
+
+### Fixed
+- Restored the persisted launcher selection after startup and after returning from modules.
+- Stopped clearing the shared Citro2D text buffer between individual draw calls; text is now cleared once per frame so earlier labels remain valid for rendering.
+- Increased the shared text buffer budget for the expanded dual-screen UI.
+- Added versioned settings-file validation with backward compatibility for the earlier three-byte format.
+- Checked settings writes for failure instead of silently reporting success.
+- Avoided reading uninitialized file sizes when SD-card `stat()` fails.
+- Centralized bounded path copying in YACM and kept path buffers NUL-terminated.
+- Fixed the module back-touch boundary so the final visible YACM row is not intercepted.
+
+### Verification
+- Clean devkitPro build produces `.3dsx`, ELF, and CIA artifacts.
+- `git diff --check` passes.
+- No C++ compiler warnings remain in the application build; makerom's existing stack-size notice remains non-fatal.
+
 ## [0.2.0-dev.2] — 2026-12-22
 
 Large development update focused on the launcher experience, Settings, and YACM foundations. This is not a hardware-validated release.

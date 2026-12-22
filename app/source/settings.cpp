@@ -1,12 +1,20 @@
 #include "settings.hpp"
-#include "ui.hpp"
-
 #include <cstdio>
 #include <sys/stat.h>
 
 namespace
 {
     constexpr const char* SETTINGS_PATH = "sdmc:/3ds/3DSML/settings.cfg";
+    constexpr u32 SETTINGS_MAGIC = 0x334D4C53;
+    constexpr u8 SETTINGS_VERSION = 1;
+    struct DiskState
+    {
+        u32 magic;
+        u8 version;
+        u8 theme;
+        u8 animations;
+        u8 lastApp;
+    };
     Settings::State state = { Settings::Theme::Warm, true, 0 };
 
 }
@@ -20,13 +28,32 @@ namespace Settings
         if (!file)
             return;
 
-        unsigned char values[3] = {};
-        if (std::fread(values, sizeof(values), 1, file) == 1)
+        std::fseek(file, 0, SEEK_END);
+        const long fileSize = std::ftell(file);
+        std::rewind(file);
+        DiskState disk = {};
+        if (fileSize == static_cast<long>(sizeof(disk)) &&
+            std::fread(&disk, sizeof(disk), 1, file) == 1 &&
+            disk.magic == SETTINGS_MAGIC && disk.version == SETTINGS_VERSION)
         {
-            if (values[0] < static_cast<unsigned char>(Theme::Count))
-                state.theme = static_cast<Theme>(values[0]);
-            state.animations = values[1] != 0;
-            state.lastApp = values[2] < 5 ? values[2] : 0;
+            if (disk.theme < static_cast<unsigned char>(Theme::Count))
+                state.theme = static_cast<Theme>(disk.theme);
+            state.animations = disk.animations != 0;
+            state.lastApp = disk.lastApp < 5 ? disk.lastApp : 0;
+        }
+        else
+        {
+            // Read the three-byte format used by v0.2.0-dev.1/dev.2.
+            std::rewind(file);
+            unsigned char legacy[3] = {};
+            if (fileSize == static_cast<long>(sizeof(legacy)) &&
+                std::fread(legacy, sizeof(legacy), 1, file) == 1)
+            {
+                if (legacy[0] < static_cast<unsigned char>(Theme::Count))
+                    state.theme = static_cast<Theme>(legacy[0]);
+                state.animations = legacy[1] != 0;
+                state.lastApp = legacy[2] < 5 ? legacy[2] : 0;
+            }
         }
         std::fclose(file);
     }
@@ -41,12 +68,18 @@ namespace Settings
         if (!file)
             return;
 
-        const unsigned char values[3] = {
+        const DiskState disk = {
+            SETTINGS_MAGIC,
+            SETTINGS_VERSION,
             static_cast<unsigned char>(state.theme),
             static_cast<unsigned char>(state.animations ? 1 : 0),
             state.lastApp
         };
-        std::fwrite(values, sizeof(values), 1, file);
+        if (std::fwrite(&disk, sizeof(disk), 1, file) != 1)
+        {
+            std::fclose(file);
+            return;
+        }
         std::fclose(file);
     }
 

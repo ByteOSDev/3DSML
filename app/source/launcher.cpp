@@ -44,6 +44,13 @@ namespace
 
 namespace Launcher
 {
+    void SetSelected(App app)
+    {
+        const int index = static_cast<int>(app);
+        if (index >= 0 && index < APP_COUNT)
+            selectedIndex = index;
+    }
+
     const char* Name(App app)
     {
         const int index = static_cast<int>(app);

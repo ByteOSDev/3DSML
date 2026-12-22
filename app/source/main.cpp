@@ -18,6 +18,7 @@ int main(int, char**)
     }
 
     Launcher::App selected = static_cast<Launcher::App>(Settings::Current().lastApp);
+    Launcher::SetSelected(selected);
     bool inModule = false;
     int animationFrame = 0;
     int launcherExitHold = 0;
@@ -46,6 +47,7 @@ int main(int, char**)
             {
                 inModule = false;
                 selected = static_cast<Launcher::App>(Settings::Current().lastApp);
+                Launcher::SetSelected(selected);
             }
         }
         else

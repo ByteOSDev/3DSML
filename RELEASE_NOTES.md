@@ -1,4 +1,4 @@
-# 3DSML 0.2.0-dev.2
+# 3DSML 0.2.0-dev.3
 
 **Release stage:** Development snapshot
 **Date:** 2026-12-22
@@ -12,6 +12,7 @@
 - YACM Browser, Storage, and Queue views with CIA filtering, sorting, file sizes, and SD free-space information.
 - A bounded in-memory CIA staging queue with explicit non-installing behavior.
 - A documented physical-test checklist.
+- Bug fixes for launcher restoration, shared text rendering, settings validation, and SD path/file metadata handling.
 
 ## Important limitations
 

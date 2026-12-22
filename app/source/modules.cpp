@@ -37,6 +37,13 @@ namespace
     int settingsSection = 0;
     int settingsItem = 0;
 
+    void CopyString(char* destination, unsigned capacity, const char* source)
+    {
+        if (!destination || capacity == 0)
+            return;
+        std::snprintf(destination, capacity, "%s", source ? source : "");
+    }
+
     void SetStatus(const char* value)
     {
         std::snprintf(statusMessage, sizeof(statusMessage), "%s", value);
@@ -111,7 +118,8 @@ namespace
                 char child[256] = {};
                 BuildChildPath(child, sizeof(child), path, item->d_name);
                 struct stat info = {};
-                const bool isDirectory = stat(child, &info) == 0 && S_ISDIR(info.st_mode);
+                const bool statSucceeded = stat(child, &info) == 0;
+                const bool isDirectory = statSucceeded && S_ISDIR(info.st_mode);
                 if (ciaOnly && !isDirectory && !IsCia(item->d_name))
                     continue;
 
@@ -119,8 +127,8 @@ namespace
                     "%.*s", static_cast<int>(sizeof(entries[entryCount].name) - 1),
                     item->d_name);
                 entries[entryCount].directory = isDirectory;
-                entries[entryCount].size = isDirectory ? 0 :
-                    static_cast<u64>(info.st_size);
+                entries[entryCount].size = statSucceeded && !isDirectory ?
+                    static_cast<u64>(info.st_size) : 0;
                 ++entryCount;
             }
             closedir(directory);
@@ -410,7 +418,7 @@ namespace Modules
                     else
                         return Launcher::App::Count;
                 }
-                std::snprintf(path, pathSize, "%s", currentPath);
+                CopyString(path, pathSize, currentPath);
             }
             else if (pressed & KEY_B)
                 yacmView = VIEW_BROWSER;

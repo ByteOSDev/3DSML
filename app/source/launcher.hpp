@@ -16,6 +16,7 @@ namespace Launcher
 
     App Update(u32 pressed, u32 held, bool touchPressed, const touchPosition& touch);
     bool TouchHitApp(const touchPosition& touch);
+    void SetSelected(App app);
     void Draw(App selected, int animationFrame);
     const char* Name(App app);
     const char* Description(App app);

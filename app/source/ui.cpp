@@ -56,9 +56,20 @@ namespace UI
         C2D_Prepare();
         topTarget = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
         bottomTarget = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
-        textBuffer = C2D_TextBufNew(4096);
+        textBuffer = C2D_TextBufNew(8192);
 
-        return topTarget && bottomTarget && textBuffer;
+        if (!topTarget || !bottomTarget || !textBuffer)
+        {
+            if (textBuffer)
+                C2D_TextBufDelete(textBuffer);
+            textBuffer = nullptr;
+            topTarget = nullptr;
+            bottomTarget = nullptr;
+            C2D_Fini();
+            C3D_Fini();
+            return false;
+        }
+        return true;
     }
 
     void Shutdown()
@@ -77,6 +88,8 @@ namespace UI
 
     void BeginFrame()
     {
+        if (textBuffer)
+            C2D_TextBufClear(textBuffer);
         C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
     }
 
@@ -105,7 +118,6 @@ namespace UI
         if (!value || !textBuffer)
             return;
 
-        C2D_TextBufClear(textBuffer);
         C2D_Text text = {};
         C2D_TextParse(&text, textBuffer, value);
         C2D_TextOptimize(&text);
@@ -117,7 +129,6 @@ namespace UI
         if (!value || !textBuffer)
             return;
 
-        C2D_TextBufClear(textBuffer);
         C2D_Text text = {};
         C2D_TextParse(&text, textBuffer, value);
         C2D_TextOptimize(&text);
@@ -127,9 +138,10 @@ namespace UI
 
     void DrawStatusBar()
     {
-        FillRect(0, 0, 400, 22, palette.ink);
-        DrawText("3DSML", 12, 5, 0.48f, palette.panel);
-        DrawText("READY", 348, 5, 0.38f, palette.panel);
+        const Palette& colors = Colors();
+        FillRect(0, 0, 400, 22, colors.ink);
+        DrawText("3DSML", 12, 5, 0.48f, colors.panel);
+        DrawText("READY", 348, 5, 0.38f, colors.panel);
     }
 
     void DrawButton(const char* label, float x, float y, float width, bool selected)
