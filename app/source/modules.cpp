@@ -5,8 +5,14 @@
 
 #include <dirent.h>
 #include <3ds/applets/swkbd.h>
+#include <3ds/services/soc.h>
+#include <arpa/inet.h>
+#include <fcntl.h>
+#include <netinet/in.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <sys/socket.h>
+#include <unistd.h>
 #include <cstdlib>
 #include <cstdio>
 #include <cstring>
@@ -16,8 +22,10 @@ namespace
     constexpr int MAX_ENTRIES = 9;
     constexpr int MAX_QUEUE = 4;
     constexpr int VIEW_BROWSER = 0;
-    constexpr int VIEW_STORAGE = 1;
-    constexpr int VIEW_QUEUE = 2;
+    constexpr int VIEW_TITLES = 1;
+    constexpr int VIEW_STORAGE = 2;
+    constexpr int VIEW_QUEUE = 3;
+    constexpr int VIEW_TRANSFER = 4;
 
     struct Entry
     {
@@ -32,10 +40,23 @@ namespace
     int yacmView = VIEW_BROWSER;
     bool directoryLoaded = false;
     bool ciaOnly = false;
+    bool hideNumericTitles = true;
     bool directoriesFirst = true;
     char currentPath[192] = "sdmc:/";
     char queuedFiles[MAX_QUEUE][192] = {};
     int queueCount = 0;
+    struct InstalledTitle
+    {
+        u64 titleId;
+        u64 size;
+        u16 version;
+        char productCode[16];
+    };
+    constexpr int MAX_INSTALLED_TITLES = 32;
+    InstalledTitle installedTitles[MAX_INSTALLED_TITLES] = {};
+    int installedTitleCount = 0;
+    int selectedTitle = 0;
+    bool titlesLoaded = false;
     bool installConfirm = false;
     bool installActive = false;
     enum class ActionMenu { None, Note, Cia };
@@ -77,6 +98,12 @@ namespace
     ndspWaveBuf wavBuffer = {};
     bool ndspReady = false;
     char musicMessage[64] = "Select a 16-bit PCM WAV to play";
+    constexpr u16 TRANSFER_PORT = 5050;
+    constexpr u32 MAX_TRANSFER_SIZE = 16 * 1024 * 1024;
+    static u32 socBuffer[0x10000 / sizeof(u32)] __attribute__((aligned(0x1000))) = {};
+
+    void BuildChildPath(char* output, unsigned outputSize, const char* path, const char* name);
+    bool IsCia(const char* name);
 
     void CopyString(char* destination, unsigned capacity, const char* source)
     {
@@ -203,10 +230,258 @@ namespace
         return true;
     }
 
+    bool SendAll(int socket, const void* data, size_t length)
+    {
+        const u8* bytes = static_cast<const u8*>(data);
+        while (length > 0)
+        {
+            const int sent = send(socket, bytes, length, 0);
+            if (sent <= 0)
+                return false;
+            bytes += sent;
+            length -= static_cast<size_t>(sent);
+        }
+        return true;
+    }
+
+    bool ReceiveAll(int socket, void* data, size_t length)
+    {
+        u8* bytes = static_cast<u8*>(data);
+        while (length > 0)
+        {
+            const int received = recv(socket, bytes, length, 0);
+            if (received <= 0)
+                return false;
+            bytes += received;
+            length -= static_cast<size_t>(received);
+        }
+        return true;
+    }
+
+    bool StartSoc()
+    {
+        return R_SUCCEEDED(socInit(socBuffer, sizeof(socBuffer)));
+    }
+
+    void StopSoc()
+    {
+        SOCU_ShutdownSockets();
+        socExit();
+    }
+
+    void SendNearbyCia()
+    {
+        if (selectedEntry >= entryCount || entries[selectedEntry].directory ||
+            !IsCia(entries[selectedEntry].name))
+        {
+            SetStatus("Select a CIA before sending");
+            return;
+        }
+        char address[16] = {};
+        SwkbdState keyboard = {};
+        swkbdInit(&keyboard, SWKBD_TYPE_NUMPAD, 2, -1);
+        swkbdSetHintText(&keyboard, "Receiver IPv4 address");
+        swkbdSetButton(&keyboard, SWKBD_BUTTON_LEFT, "Cancel", false);
+        swkbdSetButton(&keyboard, SWKBD_BUTTON_RIGHT, "Send", true);
+        if (swkbdInputText(&keyboard, address, sizeof(address)) != SWKBD_BUTTON_RIGHT ||
+            address[0] == '\0')
+        {
+            SetStatus("Nearby send cancelled");
+            return;
+        }
+        char path[192] = {};
+        BuildChildPath(path, sizeof(path), currentPath, entries[selectedEntry].name);
+        struct stat info = {};
+        if (stat(path, &info) != 0 || info.st_size <= 0 ||
+            static_cast<u64>(info.st_size) > MAX_TRANSFER_SIZE)
+        {
+            SetStatus("CIA is too large or unavailable");
+            return;
+        }
+        if (!StartSoc())
+        {
+            SetStatus("Network service unavailable");
+            return;
+        }
+        const int socketFd = socket(AF_INET, SOCK_STREAM, 0);
+        struct sockaddr_in destination = {};
+        destination.sin_family = AF_INET;
+        destination.sin_port = htons(TRANSFER_PORT);
+        inet_aton(address, &destination.sin_addr);
+        bool success = socketFd >= 0 && connect(socketFd,
+            reinterpret_cast<struct sockaddr*>(&destination), sizeof(destination)) == 0;
+        FILE* file = success ? std::fopen(path, "rb") : nullptr;
+        const u32 size = static_cast<u32>(info.st_size);
+        const u16 nameLength = static_cast<u16>(std::strlen(entries[selectedEntry].name));
+        if (file && success)
+        {
+            success = SendAll(socketFd, "3DSMLCIA", 8) &&
+                SendAll(socketFd, &size, sizeof(size)) &&
+                SendAll(socketFd, &nameLength, sizeof(nameLength)) &&
+                SendAll(socketFd, entries[selectedEntry].name, nameLength);
+            while (success && !std::feof(file))
+            {
+                hidScanInput();
+                if (hidKeysHeld() & KEY_B)
+                {
+                    success = false;
+                    SetStatus("Nearby send cancelled");
+                    break;
+                }
+                const size_t read = std::fread(installBuffer, 1, sizeof(installBuffer), file);
+                if (read == 0)
+                    break;
+                success = SendAll(socketFd, installBuffer, read);
+            }
+        }
+        if (file)
+            std::fclose(file);
+        if (socketFd >= 0)
+            close(socketFd);
+        StopSoc();
+        if (success)
+            SetStatus("CIA sent nearby");
+        else if (statusMessage[0] == '\0' || std::strcmp(statusMessage, "Nearby send cancelled") != 0)
+            SetStatus("Nearby send failed");
+    }
+
+    void ReceiveNearbyCia()
+    {
+        if (!StartSoc())
+        {
+            SetStatus("Network service unavailable");
+            return;
+        }
+        const int listener = socket(AF_INET, SOCK_STREAM, 0);
+        struct sockaddr_in address = {};
+        address.sin_family = AF_INET;
+        address.sin_port = htons(TRANSFER_PORT);
+        address.sin_addr.s_addr = INADDR_ANY;
+        bool success = listener >= 0 && bind(listener,
+            reinterpret_cast<struct sockaddr*>(&address), sizeof(address)) == 0 &&
+            listen(listener, 1) == 0;
+        if (success)
+        {
+            const int flags = fcntl(listener, F_GETFL, 0);
+            fcntl(listener, F_SETFL, flags | O_NONBLOCK);
+            SetStatus("Waiting for CIA on port 5050; B cancels");
+        }
+        int connection = -1;
+        for (int frame = 0; success && frame < 1800 && connection < 0; ++frame)
+        {
+            hidScanInput();
+            if (hidKeysHeld() & KEY_B)
+            {
+                success = false;
+                SetStatus("Nearby receive cancelled");
+                break;
+            }
+            connection = accept(listener, nullptr, nullptr);
+            if (connection < 0)
+                svcSleepThread(10000000);
+        }
+        if (success && connection >= 0)
+        {
+            char magic[8] = {};
+            u32 size = 0;
+            u16 nameLength = 0;
+            success = ReceiveAll(connection, magic, sizeof(magic)) &&
+                std::memcmp(magic, "3DSMLCIA", 8) == 0 &&
+                ReceiveAll(connection, &size, sizeof(size)) &&
+                ReceiveAll(connection, &nameLength, sizeof(nameLength)) &&
+                nameLength > 0 && nameLength < 48;
+            char name[48] = {};
+            if (success)
+                success = ReceiveAll(connection, name, nameLength) && IsCia(name) &&
+                    size > 0 && size <= MAX_TRANSFER_SIZE;
+            mkdir("sdmc:/3ds", 0777);
+            mkdir("sdmc:/3ds/3DSML", 0777);
+            mkdir("sdmc:/3ds/3DSML/inbox", 0777);
+            char path[192] = {};
+            if (success)
+                BuildChildPath(path, sizeof(path), "sdmc:/3ds/3DSML/inbox", name);
+            FILE* file = success ? std::fopen(path, "wb") : nullptr;
+            u32 remaining = size;
+            while (file && remaining > 0)
+            {
+                const u32 chunk = remaining < sizeof(installBuffer) ? remaining : sizeof(installBuffer);
+                if (!ReceiveAll(connection, installBuffer, chunk) ||
+                    std::fwrite(installBuffer, 1, chunk, file) != chunk)
+                {
+                    success = false;
+                    break;
+                }
+                remaining -= chunk;
+            }
+            if (file)
+                std::fclose(file);
+            if (success)
+                SetStatus("CIA received in 3DSML inbox");
+        }
+        if (connection >= 0)
+            close(connection);
+        if (listener >= 0)
+            close(listener);
+        StopSoc();
+        if (!success && statusMessage[0] == '\0')
+            SetStatus("Nearby receive failed");
+    }
+
     void BuildChildPath(char* output, unsigned outputSize, const char* path, const char* name);
     bool IsCia(const char* name);
     void QueueSelected();
     void LoadDirectory(const char* path);
+
+    bool IsNumericTitle(const char* productCode)
+    {
+        if (!productCode || productCode[0] == '\0')
+            return true;
+        for (const char* cursor = productCode; *cursor; ++cursor)
+            if (*cursor < '0' || *cursor > '9')
+                return false;
+        return true;
+    }
+
+    void LoadInstalledTitles()
+    {
+        installedTitleCount = 0;
+        u32 total = 0;
+        if (R_FAILED(AM_GetTitleCount(MEDIATYPE_SD, &total)))
+        {
+            titlesLoaded = true;
+            return;
+        }
+        const u32 count = total < MAX_INSTALLED_TITLES ? total : MAX_INSTALLED_TITLES;
+        u64 titleIds[MAX_INSTALLED_TITLES] = {};
+        u32 read = 0;
+        if (R_FAILED(AM_GetTitleList(&read, MEDIATYPE_SD, count, titleIds)))
+        {
+            titlesLoaded = true;
+            return;
+        }
+        AM_TitleInfo info[MAX_INSTALLED_TITLES] = {};
+        if (R_FAILED(AM_GetTitleInfo(MEDIATYPE_SD, read, titleIds, info)))
+        {
+            titlesLoaded = true;
+            return;
+        }
+        for (u32 index = 0; index < read && installedTitleCount < MAX_INSTALLED_TITLES; ++index)
+        {
+            char productCode[16] = {};
+            AM_GetTitleProductCode(MEDIATYPE_SD, titleIds[index], productCode);
+            if (hideNumericTitles && IsNumericTitle(productCode))
+                continue;
+            InstalledTitle& output = installedTitles[installedTitleCount++];
+            output.titleId = info[index].titleID;
+            output.size = info[index].size;
+            output.version = info[index].version;
+            std::snprintf(output.productCode, sizeof(output.productCode), "%s",
+                productCode[0] ? productCode : "(unnamed title)");
+        }
+        selectedTitle = installedTitleCount > 0 ?
+            (selectedTitle < installedTitleCount ? selectedTitle : installedTitleCount - 1) : 0;
+        titlesLoaded = true;
+    }
 
     u16 ReadU16(const u8* data)
     {
@@ -742,6 +1017,8 @@ namespace
             }
             DeleteCia();
         }
+        else if (actionSelection == 5)
+            SendNearbyCia();
         actionMenu = ActionMenu::None;
         actionConfirm = false;
     }
@@ -902,10 +1179,12 @@ namespace
 
     void DrawTabs(const UI::Palette& colors, int active)
     {
-        UI::DrawButton("BROWSER", 16, 16, 92, active == VIEW_BROWSER);
-        UI::DrawButton("STORAGE", 114, 16, 92, active == VIEW_STORAGE);
-        UI::DrawButton("QUEUE", 212, 16, 92, active == VIEW_QUEUE);
-        UI::FillRect(16, 44, 288, 1, colors.line);
+        UI::DrawButton("FILES", 8, 16, 58, active == VIEW_BROWSER);
+        UI::DrawButton("TITLES", 70, 16, 58, active == VIEW_TITLES);
+        UI::DrawButton("SD", 132, 16, 58, active == VIEW_STORAGE);
+        UI::DrawButton("QUEUE", 194, 16, 58, active == VIEW_QUEUE);
+        UI::DrawButton("SEND", 256, 16, 56, active == VIEW_TRANSFER);
+        UI::FillRect(8, 44, 304, 1, colors.line);
     }
 
     void DrawBrowser(const char* path)
@@ -956,6 +1235,48 @@ namespace
         UI::DrawText(freeText, 170, 174, 0.52f, colors.ink);
         UI::DrawText("This view reads metadata only; no scan is cached.", 20, 204,
             0.38f, colors.muted);
+    }
+
+    void DrawTitles()
+    {
+        const UI::Palette& colors = UI::Colors();
+        UI::DrawText("Installed titles", 16, 51, 0.48f, colors.ink);
+        UI::DrawText(hideNumericTitles ? "Numeric IDs hidden" : "All titles shown",
+            176, 51, 0.36f, colors.muted);
+        for (int i = 0; i < installedTitleCount; ++i)
+        {
+            const float y = 72.0f + i * 14.0f;
+            if (i == selectedTitle)
+                UI::FillRect(10, y - 3, 302, 14, colors.accent);
+            char version[24] = {};
+            std::snprintf(version, sizeof(version), "v%u", installedTitles[i].version);
+            UI::DrawText(installedTitles[i].productCode, 18, y, 0.40f,
+                i == selectedTitle ? colors.panel : colors.ink);
+            UI::DrawText(version, 258, y, 0.34f,
+                i == selectedTitle ? colors.panel : colors.muted);
+        }
+        if (installedTitleCount == 0)
+            UI::DrawText(hideNumericTitles ? "No named titles found" :
+                "No installed titles found", 20, 80, 0.44f, colors.muted);
+        UI::DrawText("A details   Y numeric filter   X refresh", 14, 219, 0.34f,
+            colors.muted);
+    }
+
+    void DrawTransfer()
+    {
+        const UI::Palette& colors = UI::Colors();
+        UI::DrawText("Nearby transfer", 16, 51, 0.58f, colors.ink);
+        UI::DrawText("CIA files can be sent between trusted devices", 16, 82,
+            0.38f, colors.muted);
+        UI::DrawText("Select a CIA in Files, then choose Send nearby.", 16, 108,
+            0.38f, colors.ink);
+        UI::DrawText("Installed-title metadata is shown in Titles.", 16, 136,
+            0.38f, colors.muted);
+        UI::DrawText("Full installed-title export requires an AM export API", 16, 164,
+            0.34f, colors.muted);
+        UI::DrawText("that is not available in this libctru target.", 16, 179,
+            0.34f, colors.muted);
+        UI::DrawText("A start   B back", 16, 219, 0.38f, colors.accentDark);
     }
 
     void DrawQueue()
@@ -1063,10 +1384,10 @@ namespace
 
     void DrawActionMenu(const UI::Palette& colors)
     {
-        const char* ciaActions[5] = { "Add to queue", "Install", "Install and delete",
-            "Rename", "Delete" };
+        const char* ciaActions[6] = { "Add to queue", "Install", "Install and delete",
+            "Rename", "Delete", "Send nearby" };
         const char* noteActions[4] = { "Open", "Edit", "Rename", "Delete" };
-        const int count = actionMenu == ActionMenu::Cia ? 5 : 4;
+        const int count = actionMenu == ActionMenu::Cia ? 6 : 4;
         const char** labels = actionMenu == ActionMenu::Cia ? ciaActions : noteActions;
         UI::FillRect(8, 36, 304, 184, colors.panel);
         UI::FillRect(8, 36, 304, 2, colors.accent);
@@ -1205,7 +1526,7 @@ namespace Modules
         UI::DrawText(Launcher::Description(app), 18, 83, 0.48f, colors.muted);
         UI::FillRect(18, 116, 364, 1, colors.line);
         UI::DrawText("3DS Multipurpose Loader", 18, 142, 0.62f, colors.ink);
-        UI::DrawText("v0.2.0-beta.5 development build", 18, 169, 0.45f, colors.muted);
+        UI::DrawText("v0.2.0-beta.6 development build", 18, 169, 0.45f, colors.muted);
         UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
     }
 
@@ -1220,10 +1541,14 @@ namespace Modules
             DrawTabs(colors, yacmView);
             if (yacmView == VIEW_BROWSER)
                 DrawBrowser(path);
+            else if (yacmView == VIEW_TITLES)
+                DrawTitles();
             else if (yacmView == VIEW_STORAGE)
                 DrawStorage();
-            else
+            else if (yacmView == VIEW_QUEUE)
                 DrawQueue();
+            else
+                DrawTransfer();
             if (actionMenu == ActionMenu::Cia)
                 DrawActionMenu(colors);
             return;
@@ -1279,11 +1604,11 @@ namespace Modules
             if (actionMenu == ActionMenu::Cia)
             {
                 if (pressed & KEY_UP && actionSelection > 0) --actionSelection;
-                if (pressed & KEY_DOWN && actionSelection < 4) ++actionSelection;
+                if (pressed & KEY_DOWN && actionSelection < 5) ++actionSelection;
                 if (touchPressed && touch.py >= 72 && touch.py < 205)
                 {
                     actionSelection = (static_cast<int>(touch.py) - 72) / 25;
-                    if (actionSelection > 4) actionSelection = 4;
+                    if (actionSelection > 5) actionSelection = 5;
                 }
                 if (pressed & KEY_B || (touchPressed && touch.py >= 205))
                 {
@@ -1295,10 +1620,16 @@ namespace Modules
                     ExecuteCiaAction();
                 return app;
             }
-            if (pressed & KEY_LEFT) yacmView = (yacmView + 2) % 3;
-            if (pressed & KEY_RIGHT) yacmView = (yacmView + 1) % 3;
+            if (pressed & KEY_LEFT) yacmView = (yacmView + 4) % 5;
+            if (pressed & KEY_RIGHT) yacmView = (yacmView + 1) % 5;
             if (touchPressed && touch.py >= 16 && touch.py < 45)
-                yacmView = touch.px < 108 ? VIEW_BROWSER : touch.px < 210 ? VIEW_STORAGE : VIEW_QUEUE;
+            {
+                if (touch.px < 70) yacmView = VIEW_BROWSER;
+                else if (touch.px < 132) yacmView = VIEW_TITLES;
+                else if (touch.px < 194) yacmView = VIEW_STORAGE;
+                else if (touch.px < 256) yacmView = VIEW_QUEUE;
+                else yacmView = VIEW_TRANSFER;
+            }
             if (yacmView == VIEW_BROWSER)
             {
                 if (pressed & KEY_UP && selectedEntry > 0) --selectedEntry;
@@ -1333,7 +1664,36 @@ namespace Modules
                 }
                 CopyString(path, pathSize, currentPath);
             }
-            else
+            else if (yacmView == VIEW_TITLES)
+            {
+                if (!titlesLoaded)
+                    LoadInstalledTitles();
+                if (pressed & KEY_UP && selectedTitle > 0) --selectedTitle;
+                if (pressed & KEY_DOWN && selectedTitle + 1 < installedTitleCount) ++selectedTitle;
+                if (pressed & KEY_Y)
+                {
+                    hideNumericTitles = !hideNumericTitles;
+                    titlesLoaded = false;
+                    LoadInstalledTitles();
+                    SetStatus(hideNumericTitles ? "Numeric titles hidden" : "All titles shown");
+                }
+                if (pressed & KEY_X)
+                {
+                    titlesLoaded = false;
+                    LoadInstalledTitles();
+                    SetStatus("Installed titles refreshed");
+                }
+                if (touchPressed && touch.py >= 64 && touch.py < 205)
+                {
+                    selectedTitle = (static_cast<int>(touch.py) - 64) / 14;
+                    if (selectedTitle < installedTitleCount)
+                    {
+                        std::snprintf(statusMessage, sizeof(statusMessage),
+                            "%s selected", installedTitles[selectedTitle].productCode);
+                    }
+                }
+            }
+            else if (yacmView == VIEW_QUEUE)
             {
                 if (pressed & KEY_X)
                 {
@@ -1361,6 +1721,11 @@ namespace Modules
                     installConfirm = false;
                     yacmView = VIEW_BROWSER;
                 }
+            }
+            else if (yacmView == VIEW_TRANSFER)
+            {
+                if (pressed & KEY_A)
+                    ReceiveNearbyCia();
             }
             if (touchPressed && touch.py >= 220 && touch.px < 160)
                 return Launcher::App::Count;

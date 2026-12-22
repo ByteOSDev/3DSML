@@ -2,6 +2,21 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-beta.6] — 2026-12-22
+
+YACM title discovery, nearby CIA transfer, and release QR downloads.
+
+### Added
+- Installed Titles view backed by libctru AM metadata with a default numeric/unnamed-title filter and a toggle to show all entries.
+- Local-network CIA sender and receiver on port 5050 with a bounded 16 MiB transfer limit.
+- CIA transfer action in the YACM file menu and an inbox receiver at `sdmc:/3ds/3DSML/inbox/`.
+- QR code SVGs for the beta.6 `.3dsx` and `.cia` downloads in the README and release documentation.
+
+### Safety and limitations
+- Nearby transfer accepts only `.cia` filenames and writes to the dedicated inbox; it does not install automatically.
+- Installed titles currently expose metadata only. General installed-title-to-CIA export is not available through this libctru AM target.
+- Network transfer, title enumeration, and QR scanning still require physical Original 3DS testing.
+
 ## [0.2.0-beta.5] — 2026-12-22
 
 Input and CIA-install safety update.
