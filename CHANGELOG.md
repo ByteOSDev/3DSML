@@ -2,6 +2,15 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-beta.3] — 2026-12-22
+
+Decoder-enabled build promotion. The decoder ports must be installed in the build environment for compressed playback to be linked.
+
+### Changed
+- Promoted the optional Ogg Vorbis and MP3 streaming integration to the next beta milestone.
+- Kept the Makefile's automatic decoder detection and WAV-only fallback behavior.
+- Added a release-specific reminder to verify the linked artifact size and physical playback behavior.
+
 ## [0.2.0-beta.2] — 2026-12-22
 
 Decoder integration update. The release is hardware-unvalidated, and compressed backends are conditional on local devkitPro ports.
