@@ -1526,7 +1526,7 @@ namespace Modules
         UI::DrawText(Launcher::Description(app), 18, 83, 0.48f, colors.muted);
         UI::FillRect(18, 116, 364, 1, colors.line);
         UI::DrawText("3DS Multipurpose Loader", 18, 142, 0.62f, colors.ink);
-        UI::DrawText("v0.2.0-beta.6 development build", 18, 169, 0.45f, colors.muted);
+        UI::DrawText("v0.2.0-beta.7 development build", 18, 169, 0.45f, colors.muted);
         UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
     }
 

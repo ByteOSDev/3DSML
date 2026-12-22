@@ -2,6 +2,16 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-beta.7] — 2026-12-22
+
+GitHub updater reliability fix.
+
+### Fixed
+- Updated GitHub HTTPS requests to the libctru-compatible proxy and USERTrust certificate flow used by the installed devkitPro toolchain.
+- Added response-status handling and release-asset redirect support.
+- Changed the current-version result to show `Latest: <tag> (current)`.
+- Improved the failure message so it points to Wi-Fi when the request cannot complete.
+
 ## [0.2.0-beta.6] — 2026-12-22
 
 YACM title discovery, nearby CIA transfer, and release QR downloads.

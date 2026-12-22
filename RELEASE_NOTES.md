@@ -1,4 +1,4 @@
-# 3DSML 0.2.0-beta.6
+# 3DSML 0.2.0-beta.7
 
 **Release stage:** Development snapshot
 **Date:** 2026-12-22
@@ -32,10 +32,11 @@
 - Installed Titles view with default filtering of unnamed/numeric-only title entries.
 - Bounded local-network CIA send/receive support on port 5050.
 - QR code downloads for the `.3dsx` and `.cia` assets.
+- GitHub updater request and redirect handling compatible with the installed libctru HTTP service.
 
 ## Important limitations
 
-This is a major beta snapshot. Builds made after installing the documented ports enable Ogg Vorbis and MP3 streaming; builds without them remain WAV-only. M4A decoding remains unavailable. The updater stages an official GitHub CIA for manual installation; it does not overwrite the running title. Nearby transfer is CIA-only and writes to the inbox without installing. Installed-title export is not included because the current AM target exposes metadata but not a general CIA export operation. All install, playback, drawing, power, updater, network, input, and handoff paths require physical Original 3DS testing.
+This is a major beta snapshot. Builds made after installing the documented ports enable Ogg Vorbis and MP3 streaming; builds without them remain WAV-only. M4A decoding remains unavailable. The updater stages an official GitHub CIA for manual installation; it does not overwrite the running title. Nearby transfer is CIA-only and writes to the inbox without installing. Installed-title export is not included because the current AM target exposes metadata but not a general CIA export operation. The updater keeps HTTPS certificate verification enabled using libctru's USERTrust root; whether that root validates GitHub on an Original 3DS still requires physical testing. All install, playback, drawing, power, updater, network, input, and handoff paths require physical Original 3DS testing.
 
 A CIA package can be generated locally with `make cia`, but it is not hardware-validated. Use the `.3dsx` build for development testing only until the checklist is completed.
 

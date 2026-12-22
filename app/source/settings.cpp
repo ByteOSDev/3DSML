@@ -12,7 +12,7 @@ namespace
     constexpr u8 SETTINGS_VERSION = 2;
     constexpr const char* RELEASES_URL =
         "https://api.github.com/repos/ByteOSDev/3DSML/releases";
-    constexpr const char* CURRENT_VERSION = "0.2.0-beta.6";
+    constexpr const char* CURRENT_VERSION = "0.2.0-beta.7";
     struct DiskState
     {
         u32 magic;
@@ -170,27 +170,51 @@ namespace Settings
         Save();
     }
 
+    static Result OpenGithubRequest(httpcContext* context, const char* url, u32* status)
+    {
+        Result result = httpcOpenContext(context, HTTPC_METHOD_GET, url, 1);
+        if (R_SUCCEEDED(result))
+            result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_USERTrust);
+        if (R_SUCCEEDED(result))
+            result = httpcSetKeepAlive(context, HTTPC_KEEPALIVE_ENABLED);
+        if (R_SUCCEEDED(result))
+            result = httpcAddRequestHeaderField(context, "User-Agent", "3DSML");
+        if (R_SUCCEEDED(result))
+            result = httpcBeginRequest(context);
+        if (R_SUCCEEDED(result) && status)
+            result = httpcGetResponseStatusCode(context, status);
+        return result;
+    }
+
     static bool ReadReleases(char* response, unsigned capacity)
     {
         if (R_FAILED(httpcInit(0)))
             return false;
         httpcContext context = {};
-        Result result = httpcOpenContext(&context, HTTPC_METHOD_GET, RELEASES_URL, 0);
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_DigiCert_EV);
-        if (R_SUCCEEDED(result))
-            result = httpcAddRequestHeaderField(&context, "User-Agent", "3DSML");
-        if (R_SUCCEEDED(result))
-            result = httpcBeginRequest(&context);
+        u32 status = 0;
+        Result result = OpenGithubRequest(&context, RELEASES_URL, &status);
         u32 downloaded = 0;
-        if (R_SUCCEEDED(result))
-            result = httpcDownloadData(&context, reinterpret_cast<u8*>(response),
-                capacity - 1, &downloaded);
+        while (R_SUCCEEDED(result) && status == 200 && downloaded < capacity - 1)
+        {
+            u32 read = 0;
+            const u32 requestSize = (capacity - 1 - downloaded) < 0x1000 ?
+                capacity - 1 - downloaded : 0x1000;
+            result = httpcDownloadData(&context,
+                reinterpret_cast<u8*>(response + downloaded), requestSize, &read);
+            downloaded += read;
+            if (read == 0)
+                break;
+            if (R_FAILED(result) && result !=
+                static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
+                break;
+            if (result == static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
+                continue;
+            break;
+        }
         response[downloaded < capacity ? downloaded : capacity - 1] = '\0';
         httpcCloseContext(&context);
         httpcExit();
-        return R_SUCCEEDED(result) ||
-            result == static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING);
+        return status == 200 && downloaded > 0;
     }
 
     static bool FindRelease(const char* response, char* tag, unsigned tagCapacity)
@@ -225,14 +249,16 @@ namespace Settings
         if (!ReadReleases(response, sizeof(response)) ||
             !FindRelease(response, latestTag, sizeof(latestTag)))
         {
-            std::snprintf(updateMessage, sizeof(updateMessage), "GitHub check failed");
+            std::snprintf(updateMessage, sizeof(updateMessage),
+                "GitHub check failed; check Wi-Fi");
             return false;
         }
         char currentTag[40] = {};
         std::snprintf(currentTag, sizeof(currentTag), "v%s", CURRENT_VERSION);
         if (std::strcmp(latestTag, currentTag) == 0 ||
             std::strcmp(latestTag, CURRENT_VERSION) == 0)
-            std::snprintf(updateMessage, sizeof(updateMessage), "Already on %s", CURRENT_VERSION);
+            std::snprintf(updateMessage, sizeof(updateMessage),
+                "Latest: %s (current)", latestTag);
         else
             std::snprintf(updateMessage, sizeof(updateMessage), "Available: %s", latestTag);
         return true;
@@ -252,18 +278,42 @@ namespace Settings
         if (R_FAILED(httpcInit(0)))
             return false;
         httpcContext context = {};
-        Result result = httpcOpenContext(&context, HTTPC_METHOD_GET, url, 0);
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_DigiCert_EV);
-        if (R_SUCCEEDED(result))
-            result = httpcBeginRequest(&context);
+        u32 status = 0;
+        Result result = OpenGithubRequest(&context, url, &status);
+        // GitHub release assets redirect to an object-storage URL. Reopen the
+        // redirected URL with the same libctru-compatible TLS settings.
+        if (R_SUCCEEDED(result) && status >= 300 && status < 400)
+        {
+            char redirect[512] = {};
+            if (R_SUCCEEDED(httpcGetResponseHeader(&context, "Location", redirect,
+                sizeof(redirect))))
+            {
+                httpcCloseContext(&context);
+                context = {};
+                status = 0;
+                result = OpenGithubRequest(&context, redirect, &status);
+            }
+        }
         FILE* file = R_SUCCEEDED(result) ? std::fopen(path, "wb") : nullptr;
         constexpr u32 MAX_UPDATE_SIZE = 2 * 1024 * 1024;
         u8* buffer = file ? static_cast<u8*>(std::malloc(MAX_UPDATE_SIZE)) : nullptr;
         u32 downloaded = 0;
-        if (file && buffer)
-            result = httpcDownloadData(&context, buffer, MAX_UPDATE_SIZE, &downloaded);
-        if (file && buffer && R_SUCCEEDED(result))
+        while (file && buffer && status == 200 && downloaded < MAX_UPDATE_SIZE)
+        {
+            u32 read = 0;
+            const u32 requestSize = (MAX_UPDATE_SIZE - downloaded) < 0x1000 ?
+                MAX_UPDATE_SIZE - downloaded : 0x1000;
+            result = httpcDownloadData(&context, buffer + downloaded, requestSize, &read);
+            downloaded += read;
+            if (read == 0)
+                break;
+            if (R_FAILED(result) && result !=
+                static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
+                break;
+            if (result != static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
+                break;
+        }
+        if (file && buffer && downloaded > 0)
             std::fwrite(buffer, 1, downloaded, file);
         if (buffer)
             std::free(buffer);
