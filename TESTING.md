@@ -9,6 +9,12 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 - `make -C app cia` emits a development CIA package.
 - The source uses the O3DS ARMv6K target flags and bounded lists rather than large asset caches.
 
+## Observed in user-provided Original 3DS photos
+
+- The launcher, YACM browser, and drawing-note screens were visibly launched on a physical console.
+- The photos exposed the exact usability issues addressed in beta.4: crowded YACM rows, faint launcher text, and dotted drawing strokes.
+- This evidence does not replace the full checklist below; the exact console model, build hash, decoder state, and action results were not recorded for every path.
+
 ## Still requires physical Original 3DS testing
 
 - Launching the `.3dsx` through Homebrew Launcher.

@@ -17,7 +17,7 @@ DATA :=
 INCLUDES :=
 
 APP_TITLE := 3DSML
-APP_DESCRIPTION := Dual-screen utility suite for Nintendo 3DS
+APP_DESCRIPTION := Dual-screen utility suite for Original Nintendo 3DS
 APP_AUTHOR := ByteOSDev
 
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft

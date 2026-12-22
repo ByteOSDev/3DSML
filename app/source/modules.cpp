@@ -7,12 +7,13 @@
 #include <3ds/applets/swkbd.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <cstdlib>
 #include <cstdio>
 #include <cstring>
 
 namespace
 {
-    constexpr int MAX_ENTRIES = 12;
+    constexpr int MAX_ENTRIES = 9;
     constexpr int MAX_QUEUE = 4;
     constexpr int VIEW_BROWSER = 0;
     constexpr int VIEW_STORAGE = 1;
@@ -36,6 +37,10 @@ namespace
     char queuedFiles[MAX_QUEUE][192] = {};
     int queueCount = 0;
     bool installConfirm = false;
+    enum class ActionMenu { None, Note, Cia };
+    ActionMenu actionMenu = ActionMenu::None;
+    int actionSelection = 0;
+    bool actionConfirm = false;
     char statusMessage[64] = "Ready";
     int settingsSection = 0;
     int settingsItem = 0;
@@ -59,8 +64,10 @@ namespace
     bool noteOpen = false;
     bool noteDrawing = false;
     struct DrawingPoint { u16 x; u16 y; };
-    DrawingPoint drawingPoints[256] = {};
+    constexpr u16 STROKE_BREAK = 0xFFFF;
+    DrawingPoint drawingPoints[512] = {};
     int drawingPointCount = 0;
+    bool drawingWasDown = false;
     int powerSelected = 0;
     char powerMessage[64] = "Choose an action";
     u8 installBuffer[32 * 1024] = {};
@@ -80,6 +87,42 @@ namespace
     void SetStatus(const char* value)
     {
         std::snprintf(statusMessage, sizeof(statusMessage), "%s", value);
+    }
+
+    bool IsStrokeBreak(const DrawingPoint& point)
+    {
+        return point.x == STROKE_BREAK && point.y == STROKE_BREAK;
+    }
+
+    void EndDrawingStroke()
+    {
+        if (drawingPointCount > 0 && drawingPointCount < 512 &&
+            !IsStrokeBreak(drawingPoints[drawingPointCount - 1]))
+            drawingPoints[drawingPointCount++] = { STROKE_BREAK, STROKE_BREAK };
+    }
+
+    void AppendDrawingPoint(u16 x, u16 y)
+    {
+        if (drawingPointCount >= 512)
+            return;
+        int previous = drawingPointCount - 1;
+        while (previous >= 0 && IsStrokeBreak(drawingPoints[previous]))
+            --previous;
+        if (previous >= 0)
+        {
+            const int dx = static_cast<int>(x) - drawingPoints[previous].x;
+            const int dy = static_cast<int>(y) - drawingPoints[previous].y;
+            const int distance = std::abs(dx) > std::abs(dy) ? std::abs(dx) : std::abs(dy);
+            const int steps = distance > 2 ? distance / 2 : 1;
+            for (int step = 1; step <= steps && drawingPointCount < 512; ++step)
+            {
+                drawingPoints[drawingPointCount++] = {
+                    static_cast<u16>(drawingPoints[previous].x + dx * step / steps),
+                    static_cast<u16>(drawingPoints[previous].y + dy * step / steps) };
+            }
+            return;
+        }
+        drawingPoints[drawingPointCount++] = { x, y };
     }
 
     bool InstallCia(const char* path)
@@ -141,6 +184,9 @@ namespace
     }
 
     void BuildChildPath(char* output, unsigned outputSize, const char* path, const char* name);
+    bool IsCia(const char* name);
+    void QueueSelected();
+    void LoadDirectory(const char* path);
 
     u16 ReadU16(const u8* data)
     {
@@ -406,7 +452,7 @@ namespace
                 {
                     u16 storedCount = 0;
                     std::fread(&storedCount, sizeof(storedCount), 1, file);
-                    drawingPointCount = storedCount < 256 ? storedCount : 256;
+                    drawingPointCount = storedCount < 512 ? storedCount : 512;
                     std::fread(drawingPoints, sizeof(DrawingPoint), drawingPointCount, file);
                     std::fclose(file);
                 }
@@ -429,8 +475,14 @@ namespace
             return;
         }
         const u16 count = static_cast<u16>(drawingPointCount);
-        std::fwrite(&count, sizeof(count), 1, file);
-        std::fwrite(drawingPoints, sizeof(DrawingPoint), drawingPointCount, file);
+        if (std::fwrite(&count, sizeof(count), 1, file) != 1 ||
+            std::fwrite(drawingPoints, sizeof(DrawingPoint), drawingPointCount, file) !=
+                static_cast<size_t>(drawingPointCount))
+        {
+            std::fclose(file);
+            SetStatus("Could not write drawing");
+            return;
+        }
         std::fclose(file);
         SetStatus("Drawing saved");
     }
@@ -496,6 +548,182 @@ namespace
             else
                 SetStatus("Could not save note");
         }
+    }
+
+    void RenameNote()
+    {
+        if (noteSelected >= noteEntryCount)
+            return;
+        char name[48] = {};
+        std::snprintf(name, sizeof(name), "%s", noteEntries[noteSelected].name);
+        SwkbdState keyboard = {};
+        swkbdInit(&keyboard, SWKBD_TYPE_NORMAL, 2, -1);
+        swkbdSetHintText(&keyboard, "New note filename");
+        swkbdSetInitialText(&keyboard, name);
+        swkbdSetButton(&keyboard, SWKBD_BUTTON_LEFT, "Cancel", false);
+        swkbdSetButton(&keyboard, SWKBD_BUTTON_RIGHT, "Rename", true);
+        if (swkbdInputText(&keyboard, name, sizeof(name)) != SWKBD_BUTTON_RIGHT ||
+            name[0] == '\0' || std::strchr(name, '/') || std::strchr(name, '\\'))
+        {
+            SetStatus("Rename cancelled or invalid");
+            return;
+        }
+        char oldPath[192] = {};
+        char newPath[192] = {};
+        BuildChildPath(oldPath, sizeof(oldPath), "sdmc:/3ds/3DSML/notes",
+            noteEntries[noteSelected].name);
+        BuildChildPath(newPath, sizeof(newPath), "sdmc:/3ds/3DSML/notes", name);
+        if (std::rename(oldPath, newPath) != 0)
+            SetStatus("Could not rename note");
+        else
+        {
+            SetStatus("Note renamed");
+            LoadNotes();
+        }
+    }
+
+    void DeleteNote()
+    {
+        if (noteSelected >= noteEntryCount)
+            return;
+        char path[192] = {};
+        BuildChildPath(path, sizeof(path), "sdmc:/3ds/3DSML/notes",
+            noteEntries[noteSelected].name);
+        if (std::remove(path) != 0)
+            SetStatus("Could not delete note");
+        else
+        {
+            SetStatus("Note deleted");
+            LoadNotes();
+        }
+    }
+
+    void ExecuteNoteAction()
+    {
+        if (noteSelected >= noteEntryCount)
+        {
+            actionMenu = ActionMenu::None;
+            return;
+        }
+        if (actionSelection == 0)
+            OpenSelectedNote();
+        else if (actionSelection == 1)
+        {
+            OpenSelectedNote();
+            if (!noteDrawing)
+                EditSelectedNote();
+        }
+        else if (actionSelection == 2)
+            RenameNote();
+        else if (actionSelection == 3)
+        {
+            if (!actionConfirm)
+            {
+                actionConfirm = true;
+                SetStatus("Press A again to delete this note");
+                return;
+            }
+            DeleteNote();
+        }
+        actionMenu = ActionMenu::None;
+        actionConfirm = false;
+    }
+
+    void RenameCia()
+    {
+        if (selectedEntry >= entryCount || entries[selectedEntry].directory)
+            return;
+        char name[48] = {};
+        std::snprintf(name, sizeof(name), "%s", entries[selectedEntry].name);
+        SwkbdState keyboard = {};
+        swkbdInit(&keyboard, SWKBD_TYPE_NORMAL, 2, -1);
+        swkbdSetHintText(&keyboard, "New CIA filename");
+        swkbdSetInitialText(&keyboard, name);
+        swkbdSetButton(&keyboard, SWKBD_BUTTON_LEFT, "Cancel", false);
+        swkbdSetButton(&keyboard, SWKBD_BUTTON_RIGHT, "Rename", true);
+        if (swkbdInputText(&keyboard, name, sizeof(name)) != SWKBD_BUTTON_RIGHT ||
+            name[0] == '\0' || !IsCia(name) || std::strchr(name, '/') || std::strchr(name, '\\'))
+        {
+            SetStatus("Use a valid .cia filename");
+            return;
+        }
+        char oldPath[192] = {};
+        char newPath[192] = {};
+        BuildChildPath(oldPath, sizeof(oldPath), currentPath, entries[selectedEntry].name);
+        BuildChildPath(newPath, sizeof(newPath), currentPath, name);
+        if (std::rename(oldPath, newPath) != 0)
+            SetStatus("Could not rename CIA");
+        else
+        {
+            SetStatus("CIA renamed");
+            LoadDirectory(currentPath);
+        }
+    }
+
+    void DeleteCia()
+    {
+        if (selectedEntry >= entryCount || entries[selectedEntry].directory)
+            return;
+        char path[192] = {};
+        BuildChildPath(path, sizeof(path), currentPath, entries[selectedEntry].name);
+        if (std::remove(path) != 0)
+            SetStatus("Could not delete CIA");
+        else
+        {
+            SetStatus("CIA deleted");
+            LoadDirectory(currentPath);
+        }
+    }
+
+    void OpenCiaMenu()
+    {
+        if (selectedEntry >= entryCount || entries[selectedEntry].directory)
+            return;
+        if (!IsCia(entries[selectedEntry].name))
+        {
+            SetStatus("Selected file is not a CIA");
+            return;
+        }
+        actionMenu = ActionMenu::Cia;
+        actionSelection = 0;
+        actionConfirm = false;
+    }
+
+    void ExecuteCiaAction()
+    {
+        if (selectedEntry >= entryCount || !IsCia(entries[selectedEntry].name))
+        {
+            actionMenu = ActionMenu::None;
+            SetStatus("Selected file is not a CIA");
+            return;
+        }
+        char path[192] = {};
+        BuildChildPath(path, sizeof(path), currentPath, entries[selectedEntry].name);
+        if (actionSelection == 0)
+            QueueSelected();
+        else if (actionSelection == 1)
+            InstallCia(path);
+        else if (actionSelection == 2)
+        {
+            if (InstallCia(path) && std::remove(path) == 0)
+                SetStatus("CIA installed and deleted");
+            else if (std::strcmp(statusMessage, "CIA installed successfully") == 0)
+                SetStatus("Installed, but could not delete CIA");
+        }
+        else if (actionSelection == 3)
+            RenameCia();
+        else if (actionSelection == 4)
+        {
+            if (!actionConfirm)
+            {
+                actionConfirm = true;
+                SetStatus("Press A again to delete this CIA");
+                return;
+            }
+            DeleteCia();
+        }
+        actionMenu = ActionMenu::None;
+        actionConfirm = false;
     }
 
     bool IsCia(const char* name)
@@ -624,7 +852,7 @@ namespace
             return;
         if (!entries[selectedEntry].directory)
         {
-            QueueSelected();
+            OpenCiaMenu();
             return;
         }
         const size_t length = std::strlen(currentPath);
@@ -654,22 +882,22 @@ namespace
 
     void DrawTabs(const UI::Palette& colors, int active)
     {
-        UI::DrawButton("BROWSER", 16, 68, 92, active == VIEW_BROWSER);
-        UI::DrawButton("STORAGE", 114, 68, 92, active == VIEW_STORAGE);
-        UI::DrawButton("QUEUE", 212, 68, 92, active == VIEW_QUEUE);
-        UI::FillRect(16, 96, 288, 1, colors.line);
+        UI::DrawButton("BROWSER", 16, 16, 92, active == VIEW_BROWSER);
+        UI::DrawButton("STORAGE", 114, 16, 92, active == VIEW_STORAGE);
+        UI::DrawButton("QUEUE", 212, 16, 92, active == VIEW_QUEUE);
+        UI::FillRect(16, 44, 288, 1, colors.line);
     }
 
     void DrawBrowser(const char* path)
     {
         const UI::Palette& colors = UI::Colors();
-        UI::DrawText(path, 16, 101, 0.40f, colors.accentDark);
-        UI::DrawText(ciaOnly ? "CIA filter on" : "All files", 220, 101, 0.38f, colors.muted);
+        UI::DrawText(path, 16, 51, 0.40f, colors.accentDark);
+        UI::DrawText(ciaOnly ? "CIA only" : "All files", 224, 51, 0.38f, colors.muted);
         for (int i = 0; i < entryCount; ++i)
         {
-            const float y = 120.0f + i * 9.0f;
+            const float y = 70.0f + i * 14.0f;
             if (i == selectedEntry)
-                UI::FillRect(14, y - 2, 292, 11, colors.accent);
+                UI::FillRect(14, y - 3, 292, 14, colors.accent);
             char size[20] = {};
             FormatSize(entries[i].size, size, sizeof(size));
             UI::DrawText(entries[i].directory ? ">" : " ", 18, y, 0.38f,
@@ -681,9 +909,9 @@ namespace
                     i == selectedEntry ? colors.panel : colors.muted);
         }
         if (entryCount == 0)
-            UI::DrawText(ciaOnly ? "No CIA files here" : "No readable entries", 22, 125,
+            UI::DrawText(ciaOnly ? "No CIA files here" : "No readable entries", 22, 78,
                 0.46f, colors.muted);
-        UI::DrawText("A Open/Queue  B Back  X Refresh  Y CIA", 16, 219, 0.36f, colors.muted);
+        UI::DrawText("A Actions  B Back  X Refresh  Y CIA", 16, 219, 0.36f, colors.muted);
     }
 
     void DrawStorage()
@@ -761,9 +989,14 @@ namespace
                 UI::DrawText("Drawing note", 18, 18, 0.70f, colors.ink);
                 UI::DrawText(noteEntries[noteSelected].name, 18, 47, 0.42f,
                     colors.accentDark);
-                for (int i = 0; i < drawingPointCount; ++i)
-                    UI::FillRect(drawingPoints[i].x, drawingPoints[i].y, 3, 3, colors.accent);
-                UI::DrawText("Touch to draw   B Save and close", 16, 219, 0.36f,
+                for (int i = 1; i < drawingPointCount; ++i)
+                {
+                    if (IsStrokeBreak(drawingPoints[i]) || IsStrokeBreak(drawingPoints[i - 1]))
+                        continue;
+                    UI::DrawLine(drawingPoints[i - 1].x, drawingPoints[i - 1].y,
+                        drawingPoints[i].x, drawingPoints[i].y, 2.8f, colors.accent);
+                }
+                UI::DrawText("Touch to draw   X Clear   B Save", 16, 219, 0.36f,
                     colors.accentDark);
                 return;
             }
@@ -805,7 +1038,30 @@ namespace
         }
         if (noteEntryCount == 0)
             UI::DrawText("No notes yet. Press X to create one.", 20, 90, 0.46f, colors.muted);
-        UI::DrawText("A Open   X Text   Y Draw   B Back", 16, 219, 0.34f, colors.muted);
+        UI::DrawText("A Actions   X Text   Y Draw   B Back", 16, 219, 0.34f, colors.muted);
+    }
+
+    void DrawActionMenu(const UI::Palette& colors)
+    {
+        const char* ciaActions[5] = { "Add to queue", "Install", "Install and delete",
+            "Rename", "Delete" };
+        const char* noteActions[4] = { "Open", "Edit", "Rename", "Delete" };
+        const int count = actionMenu == ActionMenu::Cia ? 5 : 4;
+        const char** labels = actionMenu == ActionMenu::Cia ? ciaActions : noteActions;
+        UI::FillRect(8, 36, 304, 184, colors.panel);
+        UI::FillRect(8, 36, 304, 2, colors.accent);
+        UI::DrawText(actionMenu == ActionMenu::Cia ? "CIA actions" : "Note actions",
+            20, 49, 0.60f, colors.ink);
+        for (int i = 0; i < count; ++i)
+        {
+            const float y = 78.0f + i * 25.0f;
+            if (i == actionSelection)
+                UI::FillRect(16, y - 3, 288, 21, colors.accent);
+            UI::DrawText(labels[i], 28, y, 0.46f,
+                i == actionSelection ? colors.panel : colors.ink);
+        }
+        UI::DrawText(actionConfirm ? "A confirm delete   B cancel" : "A choose   B cancel",
+            18, 207, 0.36f, colors.accentDark);
     }
 
     void DrawPower(const UI::Palette& colors)
@@ -827,39 +1083,55 @@ namespace
 
     void DrawSettings(const UI::Palette& colors)
     {
-        UI::DrawButton("GENERAL", 16, 68, 92, settingsSection == 0);
-        UI::DrawButton("THEMES", 114, 68, 92, settingsSection == 1);
-        UI::DrawButton("LAUNCHER", 212, 68, 92, settingsSection == 2);
-        UI::FillRect(16, 96, 288, 1, colors.line);
+        UI::DrawButton("GENERAL", 8, 16, 72, settingsSection == 0);
+        UI::DrawButton("THEMES", 84, 16, 72, settingsSection == 1);
+        UI::DrawButton("CONSOLE", 160, 16, 72, settingsSection == 2);
+        UI::DrawButton("APPS", 236, 16, 72, settingsSection == 3);
+        UI::FillRect(8, 44, 300, 1, colors.line);
         if (settingsSection == 0)
         {
-            UI::DrawText("Animations", 22, 119, 0.48f, colors.muted);
-            UI::DrawText(Settings::Current().animations ? "On" : "Off", 22, 140,
+            UI::DrawText("Animations", 18, 62, 0.48f, colors.muted);
+            UI::DrawText(Settings::Current().animations ? "On" : "Off", 18, 82,
                 0.62f, settingsItem == 0 ? colors.accentDark : colors.ink);
-            UI::DrawText("Disable motion for a calmer interface", 22, 164,
+            UI::DrawText("Disable motion for a calmer interface", 18, 103,
                 0.38f, colors.muted);
-            UI::DrawText("Reset preferences", 22, 191, 0.48f, colors.muted);
-            UI::DrawText("A Toggle / Reset   X Reset now", 22, 219, 0.36f, colors.accentDark);
+            UI::DrawText("Update channel", 18, 130, 0.48f, colors.muted);
+            UI::DrawText(Settings::UpdateChannelName(), 18, 150, 0.58f,
+                settingsItem == 1 ? colors.accentDark : colors.ink);
+            UI::DrawText(Settings::UpdateMessage(), 18, 177, 0.38f, colors.muted);
+            UI::DrawText("A change/check   X download   B back", 18, 219, 0.34f,
+                colors.accentDark);
         }
         else if (settingsSection == 1)
         {
-            UI::DrawText("Active theme", 22, 119, 0.48f, colors.muted);
-            UI::DrawText(Settings::ThemeName(), 22, 143, 0.68f, colors.ink);
-            UI::DrawText("A or L/R cycles the low-memory palettes", 22, 170,
+            UI::DrawText("Active theme", 18, 62, 0.48f, colors.muted);
+            UI::DrawText(Settings::ThemeName(), 18, 86, 0.68f, colors.ink);
+            UI::DrawText("A or L/R cycles the low-memory palettes", 18, 112,
                 0.38f, colors.muted);
-            UI::DrawText("Themes apply across every module", 22, 193,
+            UI::DrawText("Themes apply across every module", 18, 137,
                 0.38f, colors.muted);
-            UI::DrawText("A Change   B Back", 22, 219, 0.36f, colors.accentDark);
+            UI::DrawText("A Change   B Back", 18, 219, 0.36f, colors.accentDark);
+        }
+        else if (settingsSection == 2)
+        {
+            UI::DrawText("Original 3DS target", 18, 62, 0.48f, colors.muted);
+            UI::DrawText("Compatibility checklist", 18, 87, 0.62f, colors.ink);
+            UI::DrawText("Runtime actions remain hardware-tested only.", 18, 116,
+                0.40f, colors.muted);
+            UI::DrawText("Use TESTING.md to record each result.", 18, 143,
+                0.35f, colors.muted);
+            UI::DrawText("No New 3DS-only paths enabled", 18, 170, 0.38f, colors.muted);
+            UI::DrawText("B Back", 18, 219, 0.36f, colors.accentDark);
         }
         else
         {
-            UI::DrawText("Launcher layout", 22, 119, 0.48f, colors.muted);
-            UI::DrawText("Five fixed modules", 22, 143, 0.62f, colors.ink);
-            UI::DrawText("Reordering and visibility controls are next.", 22, 171,
+            UI::DrawText("Launcher", 18, 62, 0.48f, colors.muted);
+            UI::DrawText("Five icon modules", 18, 87, 0.62f, colors.ink);
+            UI::DrawText("Icons use a fixed, low-memory layout.", 18, 116,
                 0.40f, colors.muted);
-            UI::DrawText("The stable order protects O3DS navigation muscle memory.", 22, 193,
+            UI::DrawText("Reordering and visibility are planned next.", 18, 143,
                 0.35f, colors.muted);
-            UI::DrawText("L/R Section   B Back", 22, 219, 0.36f, colors.accentDark);
+            UI::DrawText("B Back", 18, 219, 0.36f, colors.accentDark);
         }
     }
 }
@@ -913,7 +1185,7 @@ namespace Modules
         UI::DrawText(Launcher::Description(app), 18, 83, 0.48f, colors.muted);
         UI::FillRect(18, 116, 364, 1, colors.line);
         UI::DrawText("3DS Multipurpose Loader", 18, 142, 0.62f, colors.ink);
-        UI::DrawText("v0.2.0 development build", 18, 169, 0.45f, colors.muted);
+        UI::DrawText("v0.2.0-beta.4 development build", 18, 169, 0.45f, colors.muted);
         UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
     }
 
@@ -932,6 +1204,8 @@ namespace Modules
                 DrawStorage();
             else
                 DrawQueue();
+            if (actionMenu == ActionMenu::Cia)
+                DrawActionMenu(colors);
             return;
         }
         if (app == Launcher::App::Settings)
@@ -951,6 +1225,8 @@ namespace Modules
             if (!notesLoaded)
                 LoadNotes();
             DrawNotes(colors);
+            if (actionMenu == ActionMenu::Note)
+                DrawActionMenu(colors);
             return;
         }
         if (app == Launcher::App::Power)
@@ -978,9 +1254,28 @@ namespace Modules
             }
             if (!directoryLoaded)
                 LoadDirectory(currentPath);
+            if (actionMenu == ActionMenu::Cia)
+            {
+                if (pressed & KEY_UP && actionSelection > 0) --actionSelection;
+                if (pressed & KEY_DOWN && actionSelection < 4) ++actionSelection;
+                if (touchPressed && touch.py >= 72 && touch.py < 205)
+                {
+                    actionSelection = (static_cast<int>(touch.py) - 72) / 25;
+                    if (actionSelection > 4) actionSelection = 4;
+                }
+                if (pressed & KEY_B || (touchPressed && touch.py >= 205))
+                {
+                    actionMenu = ActionMenu::None;
+                    actionConfirm = false;
+                }
+                else if (pressed & KEY_A ||
+                    (touchPressed && touch.py >= 72 && touch.py < 205))
+                    ExecuteCiaAction();
+                return app;
+            }
             if (pressed & KEY_LEFT) yacmView = (yacmView + 2) % 3;
             if (pressed & KEY_RIGHT) yacmView = (yacmView + 1) % 3;
-            if (touchPressed && touch.py >= 68 && touch.py < 96)
+            if (touchPressed && touch.py >= 16 && touch.py < 45)
                 yacmView = touch.px < 108 ? VIEW_BROWSER : touch.px < 210 ? VIEW_STORAGE : VIEW_QUEUE;
             if (yacmView == VIEW_BROWSER)
             {
@@ -999,9 +1294,9 @@ namespace Modules
                     directoriesFirst = !directoriesFirst;
                     SortEntries();
                 }
-                if (touchPressed && touch.py >= 112 && touch.py < 220)
+                if (touchPressed && touch.py >= 64 && touch.py < 205)
                 {
-                    selectedEntry = (static_cast<int>(touch.py) - 112) / 9;
+                    selectedEntry = (static_cast<int>(touch.py) - 64) / 14;
                     if (selectedEntry < entryCount)
                         EnterSelected();
                 }
@@ -1051,19 +1346,21 @@ namespace Modules
         }
         if (app == Launcher::App::Settings)
         {
-            if (pressed & KEY_LEFT) settingsSection = (settingsSection + 2) % 3;
-            if (pressed & KEY_RIGHT) settingsSection = (settingsSection + 1) % 3;
-            if (touchPressed && touch.py >= 68 && touch.py < 96)
-                settingsSection = touch.px < 108 ? 0 : touch.px < 210 ? 1 : 2;
+            if (pressed & KEY_LEFT) settingsSection = (settingsSection + 3) % 4;
+            if (pressed & KEY_RIGHT) settingsSection = (settingsSection + 1) % 4;
+            if (touchPressed && touch.py >= 16 && touch.py < 45)
+                settingsSection = touch.px < 80 ? 0 : touch.px < 156 ? 1 :
+                    touch.px < 232 ? 2 : 3;
+            const int maxSettingsItem = settingsSection == 0 ? 1 : 0;
             if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
-            if (pressed & KEY_DOWN && settingsItem < 1) ++settingsItem;
+            if (pressed & KEY_DOWN && settingsItem < maxSettingsItem) ++settingsItem;
             if (settingsSection == 1 && (pressed & (KEY_A | KEY_L | KEY_R)))
             {
                 if (pressed & KEY_L) Settings::PreviousTheme();
                 else Settings::NextTheme();
                 Settings::Save();
             }
-            if (settingsSection == 1 && touchPressed && touch.py >= 112 && touch.py < 160)
+            if (settingsSection == 1 && touchPressed && touch.py >= 60 && touch.py < 140)
             {
                 Settings::NextTheme();
                 Settings::Save();
@@ -1073,13 +1370,17 @@ namespace Modules
                 if (settingsItem == 0)
                     Settings::SetAnimations(!Settings::Current().animations);
                 else
-                    Settings::Reset();
+                    Settings::ToggleUpdateChannel();
                 Settings::Save();
             }
+            if (settingsSection == 0 && settingsItem == 1 && (pressed & KEY_Y))
+                Settings::CheckForUpdates();
+            if (settingsSection == 0 && settingsItem == 1 && (pressed & KEY_X))
+                Settings::DownloadLatestUpdate();
             if (pressed & KEY_X)
             {
-                Settings::Reset();
-                SetStatus("Preferences reset");
+                if (settingsSection != 0)
+                    Settings::Reset();
             }
         }
         if (app == Launcher::App::Music)
@@ -1103,13 +1404,32 @@ namespace Modules
         {
             if (!notesLoaded)
                 LoadNotes();
+            if (actionMenu == ActionMenu::Note)
+            {
+                if (pressed & KEY_UP && actionSelection > 0) --actionSelection;
+                if (pressed & KEY_DOWN && actionSelection < 3) ++actionSelection;
+                if (touchPressed && touch.py >= 72 && touch.py < 180)
+                {
+                    actionSelection = (static_cast<int>(touch.py) - 72) / 25;
+                    if (actionSelection > 3) actionSelection = 3;
+                }
+                if (pressed & KEY_B || (touchPressed && touch.py >= 190))
+                {
+                    actionMenu = ActionMenu::None;
+                    actionConfirm = false;
+                }
+                else if (pressed & KEY_A ||
+                    (touchPressed && touch.py >= 72 && touch.py < 180))
+                    ExecuteNoteAction();
+                return app;
+            }
             if (noteOpen)
             {
-                if (noteDrawing && touchDown && touch.py < 215 && drawingPointCount < 256)
-                {
-                    drawingPoints[drawingPointCount++] = {
-                        static_cast<u16>(touch.px), static_cast<u16>(touch.py) };
-                }
+                if (noteDrawing && touchDown && touch.py >= 55 && touch.py < 215)
+                    AppendDrawingPoint(static_cast<u16>(touch.px), static_cast<u16>(touch.py));
+                if (noteDrawing && !touchDown && drawingWasDown)
+                    EndDrawingStroke();
+                drawingWasDown = noteDrawing && touchDown;
                 if (noteDrawing && (pressed & KEY_X))
                     drawingPointCount = 0;
                 if (pressed & KEY_A)
@@ -1132,12 +1452,20 @@ namespace Modules
                 if (pressed & KEY_Y)
                     CreateDrawing();
                 if (pressed & KEY_A)
-                    OpenSelectedNote();
+                {
+                    actionMenu = ActionMenu::Note;
+                    actionSelection = 0;
+                    actionConfirm = false;
+                }
                 if (touchPressed && touch.py >= 72 && touch.py < 210)
                 {
                     noteSelected = (static_cast<int>(touch.py) - 72) / 13;
                     if (noteSelected < noteEntryCount)
-                        OpenSelectedNote();
+                    {
+                        actionMenu = ActionMenu::Note;
+                        actionSelection = 0;
+                        actionConfirm = false;
+                    }
                 }
             }
         }

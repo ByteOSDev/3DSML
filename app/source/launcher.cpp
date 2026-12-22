@@ -116,6 +116,44 @@ namespace Launcher
                 active ? palette.accent : palette.panel);
 
             UI::FillRect(x + 18, TILE_Y + 10, TILE_W - 36, 42, colors[appIndex]);
+            const float iconX = x + TILE_W / 2.0f;
+            const float iconY = TILE_Y + 31.0f;
+            const u32 iconInk = C2D_Color32(255, 255, 255, 235);
+            if (appIndex == 0) // settings gear/card
+            {
+                UI::FillRect(iconX - 14, iconY - 10, 28, 20, iconInk);
+                UI::FillRect(iconX - 9, iconY - 5, 18, 10, colors[appIndex]);
+                UI::FillRect(iconX - 18, iconY - 2, 4, 4, iconInk);
+                UI::FillRect(iconX + 14, iconY - 2, 4, 4, iconInk);
+            }
+            else if (appIndex == 1) // folder
+            {
+                UI::FillRect(iconX - 15, iconY - 8, 30, 18, iconInk);
+                UI::FillRect(iconX - 12, iconY - 11, 12, 5, iconInk);
+                UI::FillRect(iconX - 10, iconY - 5, 20, 2, colors[appIndex]);
+            }
+            else if (appIndex == 2) // music note
+            {
+                UI::FillRect(iconX + 5, iconY - 13, 4, 18, iconInk);
+                UI::FillRect(iconX + 5, iconY - 13, 11, 4, iconInk);
+                UI::FillRect(iconX - 8, iconY + 4, 12, 4, iconInk);
+                UI::FillRect(iconX - 10, iconY + 4, 5, 7, iconInk);
+            }
+            else if (appIndex == 3) // note
+            {
+                UI::FillRect(iconX - 12, iconY - 13, 24, 26, iconInk);
+                UI::FillRect(iconX - 8, iconY - 7, 15, 3, colors[appIndex]);
+                UI::FillRect(iconX - 8, iconY, 15, 3, colors[appIndex]);
+                UI::FillRect(iconX - 8, iconY + 7, 10, 3, colors[appIndex]);
+            }
+            else // power
+            {
+                UI::FillRect(iconX - 2, iconY - 14, 4, 14, iconInk);
+                UI::DrawLine(iconX - 9, iconY - 8, iconX - 13, iconY + 3, 3.0f, iconInk);
+                UI::DrawLine(iconX + 9, iconY - 8, iconX + 13, iconY + 3, 3.0f, iconInk);
+                UI::DrawLine(iconX - 13, iconY + 3, iconX - 7, iconY + 11, 3.0f, iconInk);
+                UI::DrawLine(iconX + 13, iconY + 3, iconX + 7, iconY + 11, 3.0f, iconInk);
+            }
             UI::DrawCenteredText(names[appIndex], x + TILE_W / 2, TILE_Y + 62,
                 0.43f, active ? palette.panel : palette.ink);
         }

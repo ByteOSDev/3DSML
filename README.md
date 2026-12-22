@@ -1,6 +1,6 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.2.0-beta.3`
+**Current version:** `0.2.0-beta.4`
 **Status:** Active development / pre-hardware validation
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
@@ -14,16 +14,19 @@ The current development build contains:
 - A five-item launcher: Settings, YACM, Music, Notes, and Power, with persistent last-app selection.
 - D-pad navigation and touchscreen tile selection.
 - A selected-app information area on the top screen.
-- A functional Settings foundation with three low-memory palettes, animation preference, reset, and SD-backed persistence.
-- A three-section Settings screen covering General, Themes, and Launcher guidance.
-- A functional YACM foundation with bounded directory browsing, CIA filtering, sorting, storage overview, and a visible install queue foundation.
+- A functional Settings foundation with three low-memory palettes, animation preference, reset, update-channel selection, and SD-backed persistence.
+- A four-section Settings screen covering General, Themes, Console, and Apps, with a GitHub release check and staged CIA update download.
+- A functional YACM foundation with bounded directory browsing, CIA filtering, sorting, storage overview, a visible install queue, and CIA context actions.
 - A devkitPro/devkitARM build that produces `.3dsx`, ELF, and CIA artifacts.
 - A bug-fix pass covering launcher state restoration, frame text rendering, settings-file validation, and filesystem edge cases.
 - Foundations for all five apps: Settings, YACM, Music, Notes, and Power now have distinct navigation and state instead of placeholder-only pages.
 - A major module pass: WAV playback, text editing, drawing notes, CIA installation, and a Homebrew Launcher loader handoff path.
 - Optional streaming decoder integration for Ogg Vorbis and MP3 when the matching devkitPro 3DS ports are installed.
+- Theme-aware launcher icons, clearer spacing, and a regenerated SMDH Home Menu banner/icon.
+- Note and CIA action menus with open/edit/delete/rename and install/queue/delete workflows.
+- Interpolated drawing strokes with stroke separators instead of isolated touch dots.
 
-**Important:** This is a hardware-unvalidated beta. YACM can install queued CIA files through the system AM service after explicit confirmation. Music plays bounded 16-bit PCM WAV files and has streaming Ogg Vorbis/MP3 backends when their optional ports are installed; this development machine does not currently have those ports installed. Notes creates, edits, previews text files, and stores touch drawings. Power uses libctru shutdown, restart, and sleep calls; Homebrew Launcher handoff assumes the standard loader title ID. The app has not yet been verified on physical 3DS hardware.
+**Important:** This is a hardware-unvalidated beta. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays bounded 16-bit PCM WAV files and has streaming Ogg Vorbis/MP3 backends when their optional ports are installed. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
 
 ## Project goals
 

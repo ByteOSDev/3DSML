@@ -17,6 +17,7 @@ namespace Settings
         Theme theme;
         bool animations;
         u8 lastApp;
+        bool updatePrereleases;
     };
 
     void Load();
@@ -28,4 +29,9 @@ namespace Settings
     void SetAnimations(bool enabled);
     void SetLastApp(u8 app);
     void Reset();
+    const char* UpdateChannelName();
+    void ToggleUpdateChannel();
+    bool CheckForUpdates();
+    bool DownloadLatestUpdate();
+    const char* UpdateMessage();
 }

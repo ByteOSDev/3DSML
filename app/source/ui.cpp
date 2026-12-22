@@ -113,6 +113,11 @@ namespace UI
         C2D_DrawRectSolid(x, y, 0.5f, width, height, color);
     }
 
+    void DrawLine(float x0, float y0, float x1, float y1, float thickness, u32 color)
+    {
+        C2D_DrawLine(x0, y0, color, x1, y1, color, thickness, 0.5f);
+    }
+
     void DrawText(const char* value, float x, float y, float scale, u32 color)
     {
         if (!value || !textBuffer)

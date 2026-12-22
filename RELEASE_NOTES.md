@@ -1,4 +1,4 @@
-# 3DSML 0.2.0-beta.3
+# 3DSML 0.2.0-beta.4
 
 **Release stage:** Development snapshot
 **Date:** 2026-12-22
@@ -21,10 +21,15 @@
 - Optional streaming Ogg Vorbis and MP3 decoder backends with bounded NDSP buffers.
 - Decoder-enabled build promotion for environments with the official 3DS decoder ports installed.
 - Libctru-backed Power off, Restart, and Sleep calls with error feedback.
+- Theme-aware launcher icons and refreshed HOME Menu SMDH metadata.
+- Note and CIA action menus with guarded destructive actions.
+- Smoother interpolated drawing strokes with stroke breaks preserved on save.
+- Top-locked YACM navigation header and larger, less crowded file rows.
+- Settings update channel selection, GitHub release checks, and bounded CIA update staging.
 
 ## Important limitations
 
-This is a major beta snapshot. Builds made after installing the documented ports enable Ogg Vorbis and MP3 streaming; builds without them remain WAV-only. M4A decoding remains unavailable. All install, playback, drawing, power, and handoff paths require physical Original 3DS testing.
+This is a major beta snapshot. Builds made after installing the documented ports enable Ogg Vorbis and MP3 streaming; builds without them remain WAV-only. M4A decoding remains unavailable. The updater stages an official GitHub CIA for manual installation; it does not overwrite the running title. All install, playback, drawing, power, updater, and handoff paths require physical Original 3DS testing.
 
 A CIA package can be generated locally with `make cia`, but it is not hardware-validated. Use the `.3dsx` build for development testing only until the checklist is completed.
 

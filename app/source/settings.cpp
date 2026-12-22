@@ -1,12 +1,18 @@
 #include "settings.hpp"
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <sys/stat.h>
+#include <3ds/services/httpc.h>
 
 namespace
 {
     constexpr const char* SETTINGS_PATH = "sdmc:/3ds/3DSML/settings.cfg";
     constexpr u32 SETTINGS_MAGIC = 0x334D4C53;
-    constexpr u8 SETTINGS_VERSION = 1;
+    constexpr u8 SETTINGS_VERSION = 2;
+    constexpr const char* RELEASES_URL =
+        "https://api.github.com/repos/ByteOSDev/3DSML/releases";
+    constexpr const char* CURRENT_VERSION = "0.2.0-beta.4";
     struct DiskState
     {
         u32 magic;
@@ -14,8 +20,19 @@ namespace
         u8 theme;
         u8 animations;
         u8 lastApp;
+        u8 updatePrereleases;
     };
-    Settings::State state = { Settings::Theme::Warm, true, 0 };
+    struct LegacyDiskStateV1
+    {
+        u32 magic;
+        u8 version;
+        u8 theme;
+        u8 animations;
+        u8 lastApp;
+    };
+    Settings::State state = { Settings::Theme::Warm, true, 0, false };
+    char updateMessage[96] = "Not checked";
+    char latestTag[32] = {};
 
 }
 
@@ -23,7 +40,7 @@ namespace Settings
 {
     void Load()
     {
-        state = { Theme::Warm, true, 0 };
+        state = { Theme::Warm, true, 0, false };
         FILE* file = std::fopen(SETTINGS_PATH, "rb");
         if (!file)
             return;
@@ -40,11 +57,24 @@ namespace Settings
                 state.theme = static_cast<Theme>(disk.theme);
             state.animations = disk.animations != 0;
             state.lastApp = disk.lastApp < 5 ? disk.lastApp : 0;
+            state.updatePrereleases = disk.updatePrereleases != 0;
         }
         else
         {
-            // Read the three-byte format used by v0.2.0-dev.1/dev.2.
             std::rewind(file);
+            LegacyDiskStateV1 legacyDisk = {};
+            if (fileSize == static_cast<long>(sizeof(legacyDisk)) &&
+                std::fread(&legacyDisk, sizeof(legacyDisk), 1, file) == 1 &&
+                legacyDisk.magic == SETTINGS_MAGIC && legacyDisk.version == 1)
+            {
+                if (legacyDisk.theme < static_cast<unsigned char>(Theme::Count))
+                    state.theme = static_cast<Theme>(legacyDisk.theme);
+                state.animations = legacyDisk.animations != 0;
+                state.lastApp = legacyDisk.lastApp < 5 ? legacyDisk.lastApp : 0;
+            }
+            // Read the three-byte format used by v0.2.0-dev.1/dev.2.
+            else
+                std::rewind(file);
             unsigned char legacy[3] = {};
             if (fileSize == static_cast<long>(sizeof(legacy)) &&
                 std::fread(legacy, sizeof(legacy), 1, file) == 1)
@@ -73,7 +103,8 @@ namespace Settings
             SETTINGS_VERSION,
             static_cast<unsigned char>(state.theme),
             static_cast<unsigned char>(state.animations ? 1 : 0),
-            state.lastApp
+            state.lastApp,
+            static_cast<unsigned char>(state.updatePrereleases ? 1 : 0)
         };
         if (std::fwrite(&disk, sizeof(disk), 1, file) != 1)
         {
@@ -124,7 +155,130 @@ namespace Settings
 
     void Reset()
     {
-        state = { Theme::Warm, true, 0 };
+        state = { Theme::Warm, true, 0, false };
         Save();
+    }
+
+    const char* UpdateChannelName()
+    {
+        return state.updatePrereleases ? "All builds" : "Stable only";
+    }
+
+    void ToggleUpdateChannel()
+    {
+        state.updatePrereleases = !state.updatePrereleases;
+        Save();
+    }
+
+    static bool ReadReleases(char* response, unsigned capacity)
+    {
+        if (R_FAILED(httpcInit(0)))
+            return false;
+        httpcContext context = {};
+        Result result = httpcOpenContext(&context, HTTPC_METHOD_GET, RELEASES_URL, 0);
+        if (R_SUCCEEDED(result))
+            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_DigiCert_EV);
+        if (R_SUCCEEDED(result))
+            result = httpcAddRequestHeaderField(&context, "User-Agent", "3DSML");
+        if (R_SUCCEEDED(result))
+            result = httpcBeginRequest(&context);
+        u32 downloaded = 0;
+        if (R_SUCCEEDED(result))
+            result = httpcDownloadData(&context, reinterpret_cast<u8*>(response),
+                capacity - 1, &downloaded);
+        response[downloaded < capacity ? downloaded : capacity - 1] = '\0';
+        httpcCloseContext(&context);
+        httpcExit();
+        return R_SUCCEEDED(result) ||
+            result == static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING);
+    }
+
+    static bool FindRelease(const char* response, char* tag, unsigned tagCapacity)
+    {
+        const char* cursor = response;
+        while ((cursor = std::strstr(cursor, "\"tag_name\":\"")) != nullptr)
+        {
+            cursor += 12;
+            const char* end = std::strchr(cursor, '\"');
+            if (!end)
+                return false;
+            const size_t length = static_cast<size_t>(end - cursor);
+            const char* releaseEnd = std::strstr(end, "\"prerelease\":");
+            const bool prerelease = releaseEnd && std::strncmp(releaseEnd + 13, "true", 4) == 0;
+            if (state.updatePrereleases || !prerelease)
+            {
+                const size_t copy = length < tagCapacity - 1 ? length : tagCapacity - 1;
+                std::memcpy(tag, cursor, copy);
+                tag[copy] = '\0';
+                return true;
+            }
+            cursor = end + 1;
+        }
+        return false;
+    }
+
+    bool CheckForUpdates()
+    {
+        static char response[16384] = {};
+        std::memset(response, 0, sizeof(response));
+        std::memset(latestTag, 0, sizeof(latestTag));
+        if (!ReadReleases(response, sizeof(response)) ||
+            !FindRelease(response, latestTag, sizeof(latestTag)))
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage), "GitHub check failed");
+            return false;
+        }
+        char currentTag[40] = {};
+        std::snprintf(currentTag, sizeof(currentTag), "v%s", CURRENT_VERSION);
+        if (std::strcmp(latestTag, currentTag) == 0 ||
+            std::strcmp(latestTag, CURRENT_VERSION) == 0)
+            std::snprintf(updateMessage, sizeof(updateMessage), "Already on %s", CURRENT_VERSION);
+        else
+            std::snprintf(updateMessage, sizeof(updateMessage), "Available: %s", latestTag);
+        return true;
+    }
+
+    bool DownloadLatestUpdate()
+    {
+        if (latestTag[0] == '\0' && !CheckForUpdates())
+            return false;
+        mkdir("sdmc:/3ds/3DSML", 0777);
+        mkdir("sdmc:/3ds/3DSML/updates", 0777);
+        char url[192] = {};
+        char path[192] = {};
+        std::snprintf(url, sizeof(url),
+            "https://github.com/ByteOSDev/3DSML/releases/download/%s/3DSML.cia", latestTag);
+        std::snprintf(path, sizeof(path), "sdmc:/3ds/3DSML/updates/3DSML-%s.cia", latestTag);
+        if (R_FAILED(httpcInit(0)))
+            return false;
+        httpcContext context = {};
+        Result result = httpcOpenContext(&context, HTTPC_METHOD_GET, url, 0);
+        if (R_SUCCEEDED(result))
+            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_DigiCert_EV);
+        if (R_SUCCEEDED(result))
+            result = httpcBeginRequest(&context);
+        FILE* file = R_SUCCEEDED(result) ? std::fopen(path, "wb") : nullptr;
+        constexpr u32 MAX_UPDATE_SIZE = 2 * 1024 * 1024;
+        u8* buffer = file ? static_cast<u8*>(std::malloc(MAX_UPDATE_SIZE)) : nullptr;
+        u32 downloaded = 0;
+        if (file && buffer)
+            result = httpcDownloadData(&context, buffer, MAX_UPDATE_SIZE, &downloaded);
+        if (file && buffer && R_SUCCEEDED(result))
+            std::fwrite(buffer, 1, downloaded, file);
+        if (buffer)
+            std::free(buffer);
+        if (file)
+            std::fclose(file);
+        httpcCloseContext(&context);
+        httpcExit();
+        const bool success = R_SUCCEEDED(result) && downloaded > 0;
+        std::snprintf(updateMessage, sizeof(updateMessage), success ?
+            "Downloaded CIA to updates" : "Update download failed");
+        return success;
+    }
+
+    const char* UpdateMessage()
+    {
+        return updateMessage;
     }
 }

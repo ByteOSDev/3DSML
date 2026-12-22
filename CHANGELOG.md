@@ -2,6 +2,24 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-beta.4] — 2026-12-22
+
+UI and workflow stabilization based on Original 3DS photographs and code review. Physical validation remains incomplete.
+
+### Added
+- Theme-aware launcher icons and refreshed SMDH metadata for the HOME Menu banner/icon.
+- Note action menu: Open, Edit, Rename, and Delete, with a second-step delete confirmation.
+- CIA action menu: Add to queue, Install, Install and delete, Rename, and Delete.
+- Stable-only or all-builds GitHub release channel selection in Settings.
+- GitHub release checking and bounded CIA update staging under `sdmc:/3ds/3DSML/updates/`.
+- Interpolated drawing strokes and stroke separators for continuous lines rather than dotted samples.
+
+### Fixed
+- Increased YACM row spacing and locked its tabs/path header to the top of the screen.
+- Rejected non-CIA files before opening the CIA action menu or queue.
+- Added path/name validation and clear failure messages for rename/delete actions.
+- Expanded Settings navigation to General, Themes, Console, and Apps.
+
 ## [0.2.0-beta.3] — 2026-12-22
 
 Decoder-enabled build promotion. The decoder ports must be installed in the build environment for compressed playback to be linked.
