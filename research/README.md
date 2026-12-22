@@ -8,12 +8,14 @@
 A multi-purpose Nintendo 3DS homebrew application with a launcher-style home screen and several built-in tools. The current concept includes:
 
 1. Settings
-2. YACM (CIA manager; working name/meaning to confirm)
+2. YACM (CIA/title manager)
 3. Music
 4. Notes
 5. Power options
 
-The sketch also labels the application **“3DS Multipurpose Loader”** in the top launcher tile. It is not yet clear whether that is the product name, a launcher label, or a separate function.
+The application name is **3DS Multipurpose Loader**, and the launcher tile uses that same name. The project/repository name is **3DSML**.
+
+The sketch labels the application **“3DS Multipurpose Loader”** in the top launcher tile. The user confirmed that this is both the application name and the launcher tile label.
 
 ## 2. Home screen / launcher
 
@@ -30,16 +32,18 @@ The sketch also labels the application **“3DS Multipurpose Loader”** in the 
 - Which status indicators should be shown? Which ones can homebrew actually read reliably?
 - Should the launcher use the 3DS top screen for status/branding and the bottom screen for navigation, or should both screens show related content?
 - Should the app tiles be a fixed grid, a horizontal carousel, or a scrollable list?
-- Is “3DS Multipurpose Loader” the final app name or just placeholder text?
+- Which status indicators can be read reliably on the original 3DS?
 
 ## 3. YACM / CIA manager
 
-The notes describe this as “Yet another CIA manager” and compare it to “NSA” (reference to a GBAtemp project/thread). The remaining handwriting appears to say it should be a more customizable version, possibly with modifiable settings, but that sentence is not clear enough to treat as a requirement.
+The notes describe this as “Yet another CIA manager” and compare it to **NSA**, a modernized FBI-derived 3DS title manager. The user supplied the exact reference: https://gbatemp.net/threads/release-nsa-a-modernized-fbi-send-games-and-saves-to-another-3ds-a-homebrew-store-and-a-web-manager.686795/
+
+The intended direction is a customizable alternative inspired by NSA. NSA's described feature set includes title management and installation, title/save transfers between consoles, save backup/restore, a homebrew store, remote web management, SD file browsing, and theming. These are reference capabilities, not automatically confirmed 3DSML requirements.
 
 ### Open questions
 
-- What does **YACM** stand for?
-- Which exact “NSA” project is the comparison referring to? Please provide its link or full name.
+- Which NSA-inspired capabilities should YACM include in its first release?
+- What specifically should be customizable (layout, visible actions, sorting/filtering, theme, settings, or something else)?
 - Which CIA-manager functions are wanted (for example: browsing installed titles, viewing title information, managing installed content, or other functions)?
 - What specifically should be customizable?
 - Should this module be included in the first release, or planned for a later phase?
@@ -94,14 +98,14 @@ A notes app inspired by Samsung Notes and the 3DS Game Notes feature.
   - PDF
   - TXT
   - Markdown (`.md`)
-- A drawing-screen scrolling effect is mentioned, compared to scrolling through long Nintendo Network ID terms and conditions. The exact interaction is unclear.
+- The drawing canvas is an **infinite vertical canvas**. As the user scrolls, content moves continuously between the physical screens: content leaving the bottom screen continues onto the top screen, and content leaving the top continues onto the bottom. The two screens should behave like adjacent viewports onto one continuous document, rather than separate pages.
 
 ### Open questions
 
 - Should notes support multiple pages, or should each note be one canvas/document?
 - Should drawing and text be separate note types, or can they be mixed in one note?
 - Should the app support stylus pressure (if available), colors, undo/redo, selection, and erasing?
-- What does the scrolling-effect note mean in practice: an infinitely tall canvas, page-by-page scrolling, or something else?
+- What scroll gesture and controls should move the continuous canvas (stylus drag, buttons, or both)?
 - Should notes be searchable and sortable?
 - Should export preserve editable text, or is a flattened image/PDF acceptable for each format?
 
@@ -170,7 +174,7 @@ The natural baseline for native 3DS homebrew is the devkitPro devkitARM toolchai
 - libctru documentation: https://devkitpro.github.io/libctru/
 - devkitPro setup guide: https://devkitpro.org/wiki/Getting_Started
 
-The target hardware has not yet been explicitly locked. The project should establish whether original 3DS compatibility is mandatory before choosing performance budgets, graphics techniques, audio features, and testing requirements.
+The user owns an **original 3DS (O3DS)**. Original 3DS compatibility is the minimum requirement; New 3DS-specific enhancements may be considered only as optional additions that do not break O3DS support. Performance and memory budgets must be designed and tested against O3DS hardware.
 
 ## 10. Suggested project structure (proposal only)
 
@@ -197,16 +201,14 @@ The implementation structure should be adjusted after the toolchain and module b
 
 The following are the main blockers to a stable specification:
 
-1. **Name and scope:** Is 3DS Multipurpose Loader the app name? What does YACM stand for?
-2. **Hardware target:** Original 3DS only, all 3DS models, or New 3DS features where available?
-3. **Development environment:** Confirm the intended build machine/OS and whether devkitPro/devkitARM is already installed.
-4. **Launcher:** Confirm screen responsibilities, tile arrangement, status indicators, and navigation behavior.
-5. **CIA manager:** Identify the NSA reference and list the intended functions/customizations.
-6. **Music:** Choose initial formats, storage location, playback expectations, and first-launch layout(s).
-7. **Notes:** Confirm note types, shortcut, scrolling behavior, and export expectations.
-8. **Settings:** Define Console and Apps tabs, “Idle”, and theme-import expectations.
-9. **Power menu:** Define the exact behavior of Sleep and HB Launcher.
-10. **Release scope:** Decide what belongs in the first usable version versus later updates.
+1. **YACM scope:** Which NSA-inspired features are required for the first release, and what parts should be customizable?
+2. **Development environment:** Confirm the intended build machine/OS and whether devkitPro/devkitARM is already installed.
+3. **Launcher:** Confirm screen responsibilities, tile arrangement, status indicators, and navigation behavior.
+4. **Music:** Choose initial formats, storage location, playback expectations, and first-launch layout(s).
+5. **Notes:** Confirm note types, shortcut, scroll gesture/controls, and export expectations.
+6. **Settings:** Define Console and Apps tabs, “Idle”, and theme-import expectations.
+7. **Power menu:** Define the exact behavior of Sleep and HB Launcher.
+8. **Release scope:** Decide what belongs in the first usable version versus later updates.
 
 ## 12. Planning workflow
 
@@ -226,8 +228,25 @@ The following are the main blockers to a stable specification:
 
 ### External technical and inspiration references
 
+- NSA GBAtemp release thread: https://gbatemp.net/threads/release-nsa-a-modernized-fbi-send-games-and-saves-to-another-3ds-a-homebrew-store-and-a-web-manager.686795/
 - DSi MP3 player thread: https://gbatemp.net/threads/i-made-an-mp3-music-player-for-the-dsi-with-album-art-display.685137/
 - DS Amp thread: https://gbatemp.net/threads/ds-amp.686719/
 - devkitPro libctru: https://github.com/devkitPro/libctru
 - libctru documentation: https://devkitpro.github.io/libctru/
 - devkitPro getting started: https://devkitpro.org/wiki/Getting_Started
+
+
+## 13. Confirmed decisions (2026-12-22)
+
+These decisions were explicitly confirmed by the user and supersede earlier open questions:
+
+- **Application name:** 3DS Multipurpose Loader. This is both the app's name and the launcher tile label. **3DSML** remains the project/repository name.
+- **Hardware baseline:** Original 3DS (O3DS) compatibility is mandatory. The owner has an O3DS. New 3DS-only enhancements must remain optional and must not compromise O3DS support.
+- **Notes canvas:** The drawing surface is infinitely tall in the vertical direction. The top and bottom physical screens act as adjacent viewports onto the same continuous canvas. Scrolling moves the drawing across the boundary: content moves from the bottom screen into the top screen and vice versa. It is not a set of independent pages.
+- **NSA reference:** The exact reference is the GBAtemp thread linked in section 3. NSA is described there as an open-source title manager forked from FBI 2.6.1. Its reference feature set includes local/remote CIA installation, title and save management, transfers between 3DS systems, a homebrew store, a computer-accessible web manager, FTP, SD file management, media/file utilities, and customizable themes/menu layout. 3DSML's YACM should take inspiration from this project, but the exact feature subset and customization controls remain undecided.
+
+### Research observations about NSA
+
+The supplied thread describes NSA v1.0.0 as having a user-arranged main-menu grid, configurable remote-install layout, title lists with search/sort/filter, save-data backup and restore, a Universal-DB-based homebrew store, optional web management, FTP, SD file browsing, several themes, and system utilities. These are observations about the reference project, not commitments for 3DSML. NSA's thread reports testing on New 3DS XL and 2DS; that does not establish 3DSML's compatibility. O3DS must be tested directly.
+
+Source: https://gbatemp.net/threads/release-nsa-a-modernized-fbi-send-games-and-saves-to-another-3ds-a-homebrew-store-and-a-web-manager.686795/
