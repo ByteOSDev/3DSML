@@ -56,6 +56,7 @@ No CIA installation, deletion, or system-modification behavior is specified as a
 
 - DSi MP3 player with album-art display: https://gbatemp.net/threads/i-made-an-mp3-music-player-for-the-dsi-with-album-art-display.685137/
 - DS Amp: https://gbatemp.net/threads/ds-amp.686719/ — the notes specifically say the skins are liked.
+- nTapeDeck 3DS: https://gbatemp.net/threads/ntapedeck-3ds-your-mp3-player-for-the-nintendo-3ds.685572/ — six swappable retro themes, ID3-tag-based library browsing, embedded/sidecar album art, M3U/M3U8 playlists, favorites/recently added, shuffle/repeat/seeking/volume, optional spectrum visualization, touch controls, click-wheel UI, and lid-closed playback.
 
 ### Ideas captured
 
@@ -250,3 +251,14 @@ These decisions were explicitly confirmed by the user and supersede earlier open
 The supplied thread describes NSA v1.0.0 as having a user-arranged main-menu grid, configurable remote-install layout, title lists with search/sort/filter, save-data backup and restore, a Universal-DB-based homebrew store, optional web management, FTP, SD file browsing, several themes, and system utilities. These are observations about the reference project, not commitments for 3DSML. NSA's thread reports testing on New 3DS XL and 2DS; that does not establish 3DSML's compatibility. O3DS must be tested directly.
 
 Source: https://gbatemp.net/threads/release-nsa-a-modernized-fbi-send-games-and-saves-to-another-3ds-a-homebrew-store-and-a-web-manager.686795/
+
+
+## 14. Additional music-player research (2026-12-22)
+
+The user supplied a third inspiration: **nTapeDeck 3DS** — https://gbatemp.net/threads/ntapedeck-3ds-your-mp3-player-for-the-nintendo-3ds.685572/
+
+The thread describes six switchable retro themes, library browsing by ID3 tags (songs, artists, albums, genres, folders), embedded or sidecar album art, M3U/M3U8 playlists, favorites, recently added, shuffle/repeat/seeking/volume, optional spectrum visualization, touch controls, a click-wheel interface, and lid-closed playback. Its documented default music folder is `sdmc:/MP3/`; settings and theme/favorites data are stored under `sdmc:/3ds/nTapeDeck/`. It uses minimp3 for MP3 decoding and devkitPro/citro2d/citro3d.
+
+Useful reference points for 3DSML include persistent theme selection, distinct interface designs, tag-driven browsing, album-art support, playlists, favorites, a touch-operated click wheel, and investigating lid-closed playback against O3DS constraints. These remain research observations, not confirmed requirements.
+
+Source: https://gbatemp.net/threads/ntapedeck-3ds-your-mp3-player-for-the-nintendo-3ds.685572/
