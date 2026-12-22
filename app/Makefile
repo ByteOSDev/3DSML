@@ -26,7 +26,9 @@ CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 ASFLAGS := -g $(ARCH)
 LDFLAGS = -specs=3dsx.specs -g $(ARCH)
 LIBS := -lcitro2d -lcitro3d -lctru -lm
-LIBDIRS := $(CTRULIB) $(DEVKITPRO)/citro2d $(DEVKITPRO)/citro3d
+
+# Use explicit devkitPro paths instead of relying on CTRULIB being exported.
+LIBDIRS := $(DEVKITPRO)/libctru $(DEVKITPRO)/citro2d $(DEVKITPRO)/citro3d
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
 
