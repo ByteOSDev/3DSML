@@ -1,4 +1,4 @@
-# 3DSML 0.2.0-beta.7
+# 3DSML 0.2.0-beta.8
 
 **Release stage:** Development snapshot
 **Date:** 2026-12-22
@@ -33,6 +33,7 @@
 - Bounded local-network CIA send/receive support on port 5050.
 - QR code downloads for the `.3dsx` and `.cia` assets.
 - GitHub updater request and redirect handling compatible with the installed libctru HTTP service.
+- Clear Stable-only messaging when no stable release exists yet.
 
 ## Important limitations
 

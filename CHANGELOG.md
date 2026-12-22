@@ -2,6 +2,14 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-beta.8] — 2026-12-22
+
+Updater channel messaging fix.
+
+### Fixed
+- Stable-only checks now report `No stable release found` when the project has only beta releases, instead of incorrectly reporting a GitHub/network failure.
+- All-builds checks continue to report the current beta as `Latest: ... (current)`.
+
 ## [0.2.0-beta.7] — 2026-12-22
 
 GitHub updater reliability fix.

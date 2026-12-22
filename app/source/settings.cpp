@@ -246,11 +246,16 @@ namespace Settings
         static char response[16384] = {};
         std::memset(response, 0, sizeof(response));
         std::memset(latestTag, 0, sizeof(latestTag));
-        if (!ReadReleases(response, sizeof(response)) ||
-            !FindRelease(response, latestTag, sizeof(latestTag)))
+        if (!ReadReleases(response, sizeof(response)))
         {
             std::snprintf(updateMessage, sizeof(updateMessage),
                 "GitHub check failed; check Wi-Fi");
+            return false;
+        }
+        if (!FindRelease(response, latestTag, sizeof(latestTag)))
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage), state.updatePrereleases ?
+                "No GitHub releases found" : "No stable release found");
             return false;
         }
         char currentTag[40] = {};

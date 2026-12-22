@@ -1,6 +1,6 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.2.0-beta.7`
+**Current version:** `0.2.0-beta.8`
 **Status:** Active development / pre-hardware validation
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
@@ -37,17 +37,17 @@ Scan the specific code for the file you want.
 
 #### Homebrew Launcher — `3DSML.3dsx`
 
-<a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.7/3DSML.3dsx"><img src="docs/qr/3DSML-3dsx.svg" alt="3DSML 3DSX download QR" width="180"></a>
+<a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.8/3DSML.3dsx"><img src="docs/qr/3DSML-3dsx.svg" alt="3DSML 3DSX download QR" width="180"></a>
 
-[Direct `.3dsx` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.7/3DSML.3dsx)
+[Direct `.3dsx` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.8/3DSML.3dsx)
 
 ---
 
 #### Installable title — `3DSML.cia`
 
-<a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.7/3DSML.cia"><img src="docs/qr/3DSML-cia.svg" alt="3DSML CIA download QR" width="180"></a>
+<a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.8/3DSML.cia"><img src="docs/qr/3DSML-cia.svg" alt="3DSML CIA download QR" width="180"></a>
 
-[Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.7/3DSML.cia)
+[Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.8/3DSML.cia)
 
 The QR images are versioned in `docs/qr/` and point to the beta.6 GitHub release assets.
 
