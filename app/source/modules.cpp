@@ -37,6 +37,26 @@ namespace
     int settingsSection = 0;
     int settingsItem = 0;
 
+    struct SimpleEntry
+    {
+        char name[48];
+        u64 size;
+    };
+    constexpr int MAX_SIMPLE_ENTRIES = 12;
+    SimpleEntry musicEntries[MAX_SIMPLE_ENTRIES] = {};
+    int musicEntryCount = 0;
+    int musicSelected = 0;
+    bool musicLoaded = false;
+    char musicQueue[4][48] = {};
+    int musicQueueCount = 0;
+    SimpleEntry noteEntries[MAX_SIMPLE_ENTRIES] = {};
+    int noteEntryCount = 0;
+    int noteSelected = 0;
+    bool notesLoaded = false;
+    bool noteOpen = false;
+    int powerSelected = 0;
+    char powerMessage[64] = "Choose an action";
+
     void CopyString(char* destination, unsigned capacity, const char* source)
     {
         if (!destination || capacity == 0)
@@ -47,6 +67,103 @@ namespace
     void SetStatus(const char* value)
     {
         std::snprintf(statusMessage, sizeof(statusMessage), "%s", value);
+    }
+
+    bool HasAudioExtension(const char* name)
+    {
+        const char* dot = std::strrchr(name, '.');
+        if (!dot)
+            return false;
+        return std::strcmp(dot, ".mp3") == 0 || std::strcmp(dot, ".MP3") == 0 ||
+            std::strcmp(dot, ".wav") == 0 || std::strcmp(dot, ".WAV") == 0 ||
+            std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0 ||
+            std::strcmp(dot, ".m4a") == 0 || std::strcmp(dot, ".M4A") == 0;
+    }
+
+    void BuildChildPath(char* output, unsigned outputSize, const char* path, const char* name);
+
+    void LoadSimpleFiles(const char* path, SimpleEntry* output, int* count,
+        bool (*accept)(const char*))
+    {
+        *count = 0;
+        DIR* directory = opendir(path);
+        if (!directory)
+            return;
+        while (*count < MAX_SIMPLE_ENTRIES)
+        {
+            dirent* item = readdir(directory);
+            if (!item)
+                break;
+            if (item->d_name[0] == '.' || !accept(item->d_name))
+                continue;
+            char child[256] = {};
+            BuildChildPath(child, sizeof(child), path, item->d_name);
+            struct stat info = {};
+            const bool statSucceeded = stat(child, &info) == 0;
+            std::snprintf(output[*count].name, sizeof(output[*count].name), "%.*s",
+                static_cast<int>(sizeof(output[*count].name) - 1), item->d_name);
+            output[*count].size = statSucceeded ? static_cast<u64>(info.st_size) : 0;
+            ++*count;
+        }
+        closedir(directory);
+    }
+
+    bool IsTextNote(const char* name)
+    {
+        const char* dot = std::strrchr(name, '.');
+        return dot && (std::strcmp(dot, ".txt") == 0 || std::strcmp(dot, ".md") == 0 ||
+            std::strcmp(dot, ".TXT") == 0 || std::strcmp(dot, ".MD") == 0);
+    }
+
+    void LoadMusic()
+    {
+        LoadSimpleFiles("sdmc:/music", musicEntries, &musicEntryCount, HasAudioExtension);
+        musicSelected = 0;
+        musicLoaded = true;
+    }
+
+    void EnsureNotesDirectory()
+    {
+        mkdir("sdmc:/3ds", 0777);
+        mkdir("sdmc:/3ds/3DSML", 0777);
+        mkdir("sdmc:/3ds/3DSML/notes", 0777);
+    }
+
+    void LoadNotes()
+    {
+        EnsureNotesDirectory();
+        LoadSimpleFiles("sdmc:/3ds/3DSML/notes", noteEntries, &noteEntryCount, IsTextNote);
+        noteSelected = noteEntryCount > 0 ? noteSelected < noteEntryCount ? noteSelected : noteEntryCount - 1 : 0;
+        notesLoaded = true;
+    }
+
+    void CreateNote()
+    {
+        EnsureNotesDirectory();
+        char path[192] = {};
+        for (int index = 1; index < 100; ++index)
+        {
+            std::snprintf(path, sizeof(path), "sdmc:/3ds/3DSML/notes/note-%02d.txt", index);
+            FILE* file = std::fopen(path, "rb");
+            if (file)
+            {
+                std::fclose(file);
+                continue;
+            }
+            file = std::fopen(path, "wb");
+            if (file)
+                std::fclose(file);
+            SetStatus("Created a blank note");
+            LoadNotes();
+            return;
+        }
+        SetStatus("Note limit reached");
+    }
+
+    void OpenSelectedNote()
+    {
+        if (noteSelected < noteEntryCount)
+            noteOpen = true;
     }
 
     bool IsCia(const char* name)
@@ -280,6 +397,91 @@ namespace
             0.36f, colors.accentDark);
     }
 
+    void DrawMusic(const UI::Palette& colors)
+    {
+        UI::DrawText("Music library", 18, 18, 0.70f, colors.ink);
+        UI::DrawText("SD:/music", 18, 46, 0.42f, colors.accentDark);
+        UI::DrawText("A Queue   X Refresh   B Back", 16, 219, 0.36f, colors.muted);
+        for (int i = 0; i < musicEntryCount; ++i)
+        {
+            const float y = 75.0f + i * 11.0f;
+            if (i == musicSelected)
+                UI::FillRect(14, y - 2, 292, 13, colors.accent);
+            UI::DrawText(musicEntries[i].name, 22, y, 0.42f,
+                i == musicSelected ? colors.panel : colors.ink);
+        }
+        if (musicEntryCount == 0)
+        {
+            UI::DrawText("No supported audio files found.", 20, 92, 0.46f, colors.muted);
+            UI::DrawText("Create SD:/music and add MP3/WAV/OGG/M4A files.", 20, 116,
+                0.36f, colors.muted);
+        }
+        UI::DrawText(musicQueueCount == 0 ? "Queue empty" : "Queue ready",
+            20, 187, 0.42f, colors.accentDark);
+    }
+
+    void DrawNotes(const UI::Palette& colors)
+    {
+        if (noteOpen)
+        {
+            UI::DrawText("Note preview", 18, 18, 0.70f, colors.ink);
+            UI::DrawText(noteEntries[noteSelected].name, 18, 47, 0.42f, colors.accentDark);
+            char path[192] = {};
+            BuildChildPath(path, sizeof(path), "sdmc:/3ds/3DSML/notes",
+                noteEntries[noteSelected].name);
+            FILE* file = std::fopen(path, "rb");
+            if (file)
+            {
+                char line[64] = {};
+                int lineNumber = 0;
+                while (lineNumber < 10 && std::fgets(line, sizeof(line), file))
+                {
+                    line[sizeof(line) - 1] = '\0';
+                    const size_t length = std::strlen(line);
+                    if (length > 0 && line[length - 1] == '\n')
+                        line[length - 1] = '\0';
+                    UI::DrawText(line, 20, 76 + lineNumber * 11, 0.38f, colors.ink);
+                    ++lineNumber;
+                }
+                std::fclose(file);
+                if (lineNumber == 0)
+                    UI::DrawText("Blank note", 20, 80, 0.42f, colors.muted);
+            }
+            UI::DrawText("B Notes   A editing foundation", 16, 219, 0.36f, colors.accentDark);
+            return;
+        }
+        UI::DrawText("Notes", 18, 18, 0.70f, colors.ink);
+        UI::DrawText("SD:/3ds/3DSML/notes", 18, 46, 0.40f, colors.accentDark);
+        for (int i = 0; i < noteEntryCount; ++i)
+        {
+            const float y = 78.0f + i * 13.0f;
+            if (i == noteSelected)
+                UI::FillRect(14, y - 2, 292, 15, colors.accent);
+            UI::DrawText(noteEntries[i].name, 22, y, 0.44f,
+                i == noteSelected ? colors.panel : colors.ink);
+        }
+        if (noteEntryCount == 0)
+            UI::DrawText("No notes yet. Press X to create one.", 20, 90, 0.46f, colors.muted);
+        UI::DrawText("A Open   X New note   B Back", 16, 219, 0.36f, colors.muted);
+    }
+
+    void DrawPower(const UI::Palette& colors)
+    {
+        const char* actions[5] = { "Power off", "Restart", "Sleep", "HB Launcher", "Back" };
+        UI::DrawText("Power menu", 18, 18, 0.70f, colors.ink);
+        UI::DrawText("System actions are guarded until hardware validation.", 18, 47,
+            0.38f, colors.muted);
+        for (int i = 0; i < 5; ++i)
+        {
+            const float y = 78.0f + i * 23.0f;
+            if (i == powerSelected)
+                UI::FillRect(16, y - 3, 288, 21, colors.accent);
+            UI::DrawText(actions[i], 28, y, 0.48f,
+                i == powerSelected ? colors.panel : colors.ink);
+        }
+        UI::DrawText(powerMessage, 18, 219, 0.36f, colors.accentDark);
+    }
+
     void DrawSettings(const UI::Palette& colors)
     {
         UI::DrawButton("GENERAL", 16, 68, 92, settingsSection == 0);
@@ -333,6 +535,37 @@ namespace Modules
             UI::DrawText("L/R View   B Back", 18, 211, 0.40f, colors.accentDark);
             return;
         }
+        if (app == Launcher::App::Music)
+        {
+            UI::DrawText("Music", 18, 48, 0.86f, colors.ink);
+            UI::DrawText("Library and playback foundation", 18, 82, 0.48f, colors.muted);
+            UI::DrawText(musicLoaded ? "Library scanned" : "Library ready to scan", 18, 116,
+                0.45f, colors.accentDark);
+            UI::DrawText("Playback is gated until codec benchmarks", 18, 150,
+                0.40f, colors.muted);
+            UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
+            return;
+        }
+        if (app == Launcher::App::Notes)
+        {
+            UI::DrawText("Notes", 18, 48, 0.86f, colors.ink);
+            UI::DrawText("Text-note storage and preview foundation", 18, 82, 0.45f, colors.muted);
+            UI::DrawText(notesLoaded ? "Notes folder scanned" : "Notes folder ready", 18, 116,
+                0.45f, colors.accentDark);
+            UI::DrawText("Editing and drawing canvas are next", 18, 150,
+                0.40f, colors.muted);
+            UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
+            return;
+        }
+        if (app == Launcher::App::Power)
+        {
+            UI::DrawText("Power", 18, 48, 0.86f, colors.ink);
+            UI::DrawText("Safe console action menu", 18, 82, 0.48f, colors.muted);
+            UI::DrawText("Actions require physical-console validation", 18, 119,
+                0.42f, colors.accentDark);
+            UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
+            return;
+        }
         UI::DrawText(Launcher::Name(app), 18, 48, 0.86f, colors.ink);
         UI::DrawText(Launcher::Description(app), 18, 83, 0.48f, colors.muted);
         UI::FillRect(18, 116, 364, 1, colors.line);
@@ -361,6 +594,25 @@ namespace Modules
         if (app == Launcher::App::Settings)
         {
             DrawSettings(colors);
+            return;
+        }
+        if (app == Launcher::App::Music)
+        {
+            if (!musicLoaded)
+                LoadMusic();
+            DrawMusic(colors);
+            return;
+        }
+        if (app == Launcher::App::Notes)
+        {
+            if (!notesLoaded)
+                LoadNotes();
+            DrawNotes(colors);
+            return;
+        }
+        if (app == Launcher::App::Power)
+        {
+            DrawPower(colors);
             return;
         }
         UI::DrawText("This module is planned for a later v0.2 release slice.", 18, 40,
@@ -457,6 +709,77 @@ namespace Modules
             {
                 Settings::Reset();
                 SetStatus("Preferences reset");
+            }
+        }
+        if (app == Launcher::App::Music)
+        {
+            if (!musicLoaded)
+                LoadMusic();
+            if (pressed & KEY_UP && musicSelected > 0) --musicSelected;
+            if (pressed & KEY_DOWN && musicSelected + 1 < musicEntryCount) ++musicSelected;
+            if (pressed & KEY_X)
+                LoadMusic();
+            if ((pressed & KEY_A) && musicSelected < musicEntryCount && musicQueueCount < 4)
+            {
+                std::snprintf(musicQueue[musicQueueCount], sizeof(musicQueue[musicQueueCount]),
+                    "%s", musicEntries[musicSelected].name);
+                ++musicQueueCount;
+            }
+            if (touchPressed && touch.py >= 72 && touch.py < 210)
+            {
+                musicSelected = (static_cast<int>(touch.py) - 72) / 11;
+                if (musicSelected < musicEntryCount && musicQueueCount < 4)
+                {
+                    std::snprintf(musicQueue[musicQueueCount], sizeof(musicQueue[musicQueueCount]),
+                        "%s", musicEntries[musicSelected].name);
+                    ++musicQueueCount;
+                }
+            }
+        }
+        if (app == Launcher::App::Notes)
+        {
+            if (!notesLoaded)
+                LoadNotes();
+            if (noteOpen)
+            {
+                if (pressed & KEY_B)
+                {
+                    noteOpen = false;
+                    return app;
+                }
+            }
+            else
+            {
+                if (pressed & KEY_UP && noteSelected > 0) --noteSelected;
+                if (pressed & KEY_DOWN && noteSelected + 1 < noteEntryCount) ++noteSelected;
+                if (pressed & KEY_X)
+                    CreateNote();
+                if (pressed & KEY_A)
+                    OpenSelectedNote();
+                if (touchPressed && touch.py >= 72 && touch.py < 210)
+                {
+                    noteSelected = (static_cast<int>(touch.py) - 72) / 13;
+                    if (noteSelected < noteEntryCount)
+                        OpenSelectedNote();
+                }
+            }
+        }
+        if (app == Launcher::App::Power)
+        {
+            if (pressed & KEY_UP && powerSelected > 0) --powerSelected;
+            if (pressed & KEY_DOWN && powerSelected < 4) ++powerSelected;
+            if (pressed & KEY_A)
+            {
+                if (powerSelected == 4)
+                    return Launcher::App::Count;
+                std::snprintf(powerMessage, sizeof(powerMessage),
+                    "'%s' needs hardware validation", powerSelected == 0 ? "Power off" :
+                    powerSelected == 1 ? "Restart" : powerSelected == 2 ? "Sleep" : "HB Launcher");
+            }
+            if (touchPressed && touch.py >= 72 && touch.py < 205)
+            {
+                powerSelected = (static_cast<int>(touch.py) - 72) / 23;
+                if (powerSelected > 4) powerSelected = 4;
             }
         }
         if (pressed & KEY_B || (touchPressed && touch.py >= 220 && touch.px < 160))

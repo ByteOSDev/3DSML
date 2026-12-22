@@ -1,6 +1,6 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.2.0-dev.3`
+**Current version:** `0.2.0-dev.4`
 **Status:** Active development / pre-hardware validation
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
@@ -19,8 +19,9 @@ The current development build contains:
 - A functional YACM foundation with bounded directory browsing, CIA filtering, sorting, storage overview, and a visible install queue foundation.
 - A devkitPro/devkitARM build that produces `.3dsx`, ELF, and CIA artifacts.
 - A bug-fix pass covering launcher state restoration, frame text rendering, settings-file validation, and filesystem edge cases.
+- Foundations for all five apps: Settings, YACM, Music, Notes, and Power now have distinct navigation and state instead of placeholder-only pages.
 
-**Important:** This is an early development build. Music, Notes, and Power remain placeholders. YACM does not install titles or modify protected system content; selected CIA files are only staged in an in-memory queue. The app has not yet been verified on physical 3DS hardware.
+**Important:** This is an early development build. YACM does not install titles or modify protected system content; selected CIA files are only staged in an in-memory queue. Music queues files but does not decode/play them. Notes currently creates and previews text files without an on-device editor. Power displays guarded actions without issuing unvalidated shutdown/restart calls. The app has not yet been verified on physical 3DS hardware.
 
 ## Project goals
 

@@ -2,6 +2,25 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-dev.4] — 2026-12-22
+
+All-module foundation release. This is not a hardware-validated release.
+
+### Added
+- Music foundation: supported-audio discovery in `sdmc:/music`, selection, refresh, and bounded in-memory playback queue state.
+- Notes foundation: SD-backed note directory creation, blank text-note creation, note list navigation, and text preview.
+- Power foundation: navigable Power off, Restart, Sleep, HB Launcher, and Back action menu with guarded status feedback.
+- Contextual top-screen descriptions for Music, Notes, and Power.
+- Explicit documentation of each module's current safety boundary and missing hardware-sensitive behavior.
+
+### Safety boundaries
+- Music does not initialize a decoder or claim playback support until codec and lid-closed behavior are benchmarked on O3DS.
+- Notes does not claim text editing or drawing support yet; it only creates and previews text files.
+- Power does not invoke shutdown, reboot, sleep, or Homebrew Launcher system calls until physical-console behavior is verified.
+
+### Not yet included
+- Physical-console validation and the planned full Music, Notes, Power, and YACM operations.
+
 ## [0.2.0-dev.3] — 2026-12-22
 
 Bug-fix release focused on shared code paths and regression resistance. This is not a hardware-validated release.

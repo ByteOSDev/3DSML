@@ -24,6 +24,9 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 - Settings section navigation and shoulder/touch theme controls.
 - YACM directory browsing on a real SD card, including long names and empty folders.
 - YACM CIA-only filtering, sorting toggle, storage overview, and queue status.
+- Music scan of `sdmc:/music`, supported-extension filtering, selection, refresh, and bounded queue behavior.
+- Notes folder creation, blank-note creation, list navigation, preview, and return-to-list behavior.
+- Power menu selection and guarded status messages; no action should alter system power before validation.
 - Suspend/resume, lid close, and clean exit behavior.
 - Memory use and responsiveness on an Original 3DS.
 
