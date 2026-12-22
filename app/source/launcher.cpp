@@ -31,40 +31,59 @@ namespace
     };
 
     int selectedIndex = 0;
+
+    int FirstVisible(int selected)
+    {
+        if (selected < 2)
+            return 0;
+        if (selected > 2)
+            return APP_COUNT - 3;
+        return 1;
+    }
 }
 
 namespace Launcher
 {
     const char* Name(App app)
     {
-        return names[static_cast<int>(app)];
+        const int index = static_cast<int>(app);
+        return index >= 0 && index < APP_COUNT ? names[index] : "Unknown";
     }
 
     const char* Description(App app)
     {
-        return descriptions[static_cast<int>(app)];
+        const int index = static_cast<int>(app);
+        return index >= 0 && index < APP_COUNT ? descriptions[index] : "";
     }
 
-    App Update(u32 pressed, u32, bool touchDown, const touchPosition& touch)
+    bool TouchHitApp(const touchPosition& touch)
+    {
+        if (touch.py < TILE_Y || touch.py > TILE_Y + TILE_H)
+            return false;
+
+        const int firstVisible = FirstVisible(selectedIndex);
+        for (int slot = 0; slot < 3; ++slot)
+        {
+            const float left = TILE_X + slot * (TILE_W + TILE_GAP);
+            if (touch.px >= left && touch.px <= left + TILE_W)
+                return true;
+        }
+        return false;
+    }
+
+    App Update(u32 pressed, u32, bool touchPressed, const touchPosition& touch)
     {
         if (pressed & KEY_LEFT)
             selectedIndex = (selectedIndex + APP_COUNT - 1) % APP_COUNT;
         if (pressed & KEY_RIGHT)
             selectedIndex = (selectedIndex + 1) % APP_COUNT;
 
-        const int firstVisible = selectedIndex < 2 ? 0 :
-            (selectedIndex > 2 ? APP_COUNT - 3 : 1);
-
-        if (touchDown && touch.py >= 76 && touch.py <= 210 &&
-            touch.px >= TILE_X && touch.px < TILE_X + 3 * TILE_W + 2 * TILE_GAP)
+        if (touchPressed && TouchHitApp(touch))
         {
+            const int firstVisible = FirstVisible(selectedIndex);
             const int visibleSlot = (touch.px - static_cast<int>(TILE_X)) /
                 static_cast<int>(TILE_W + TILE_GAP);
-            const float tileLeft = TILE_X + visibleSlot * (TILE_W + TILE_GAP);
-
-            if (visibleSlot >= 0 && visibleSlot < 3 &&
-                touch.px <= tileLeft + TILE_W)
-                selectedIndex = firstVisible + visibleSlot;
+            selectedIndex = firstVisible + visibleSlot;
         }
 
         return static_cast<App>(selectedIndex);
@@ -73,8 +92,7 @@ namespace Launcher
     void Draw(App selected, int)
     {
         const int selectedId = static_cast<int>(selected);
-        const int firstVisible = selectedId < 2 ? 0 :
-            (selectedId > 2 ? APP_COUNT - 3 : 1);
+        const int firstVisible = FirstVisible(selectedId);
 
         UI::FillRect(0, 0, 320, 240, UI::COLOR_BACKGROUND);
         UI::DrawText("YOUR 3DS, MORE USEFUL", 16, 24, 0.48f, UI::COLOR_MUTED);
