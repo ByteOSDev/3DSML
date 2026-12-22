@@ -352,3 +352,9 @@ The uploaded screenshot from Tinaut1986's Super Metroid recomp for 3DS is a visu
 6. Define safe OTA update delivery, verification, installation, and recovery.
 7. Set first-release feature boundaries and per-module memory budgets.
 8. Finalize the M1 MacBook Air build environment and toolchain.
+
+
+### DS Amp reference details
+The user specifically likes DS Amp's skin system. Its GBAtemp thread describes it as a DS/DSi MP3 player based on a Webamp reimplementation, with support for Winamp .wsz skins, directory browsing, M3U playlist loading/creation, EQ presets, control locking, and touchscreen-selectable visualizations. The thread reports MP3 playback and later mentions M4A support, album-art caching, and decoder loading/unloading. These details inform the 3DSML Music skin and library design, but do not establish that DS Amp skins or its codecs can be used directly in a 3DSML/3DS player.
+
+Source: https://gbatemp.net/threads/ds-amp.686719/
