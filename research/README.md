@@ -266,3 +266,89 @@ The user confirmed two product decisions for YACM:
 These are confirmed design ambitions, not a commitment to ship every candidate feature. O3DS compatibility, memory/performance limits, reliability, and clear user control remain hard constraints. Features that cannot meet those constraints should be redesigned, made optional, or deferred. The first-release scope and individual advanced features still require planning.
 
 See [YACM feature planning](yacm-planning.md) for the expanded candidate feature map and prioritization.
+
+
+## 16. Expanded user decisions — launcher, settings, music, notes, and release (2026-12-22)
+
+The following records the user's answers to the 79-question planning pass. These are confirmed requirements or preferences; technical feasibility is still subject to validation on original 3DS hardware.
+
+### Product identity and shared UI
+- **Product goal:** a polished collection of utilities that makes an original 3DS more useful, rather than a complete alternative operating environment.
+- **Visual language:** DSi/3DS Home Menu blend, with one horizontal row of app icons and left/right scrolling. No icon resizing. Icon tint may follow the selected theme, similar to tinted icons in modern mobile operating systems.
+- **Main apps:** exactly five launcher apps: Settings, YACM, Music, Notes, and Power. No user-created launcher folders. YACM contains the file explorer.
+- **Launcher customization:** reorder apps and hide apps through Settings. Support custom wallpaper/backgrounds through themes. The launcher should remember the last-used app and automatically highlight it on return.
+- **Two-screen layout:** bottom screen is the primary navigation/interaction surface. Top screen displays a 3DS-style app banner, contextual content, and status information.
+- **Status bar:** show time, wireless/signal status, battery icon and percentage, and other available 3DS-style indicators. The supplied Super Metroid recomp screenshot is a visual reference for the pixel-style status bar; its treatment may become the default or a selectable theme. Actual status data availability and battery percentage access must be verified on O3DS.
+- **Navigation:** each module is full-screen, has an on-screen back control, and exits to the launcher with B. Holding B on the launcher exits 3DSML with a circular erase/close animation inspired by the user's Mario Maker 2 reference.
+- **Quick access:** a global quick panel is desired, potentially opened with X+Y. Settings may also be reachable from a pull-down panel alongside the main navigation tabs. Exact gesture/shortcut conflicts need testing.
+- **Motion:** animations and transitions throughout, with user-configurable duration and a master option to disable them. Both touch and physical-button navigation must work throughout; full touchscreen-free operation is required.
+- **Search and state:** global search belongs in Settings and may also appear in the quick/pull-down panel. Remember the last module/screen and restore its highlight on the launcher. A quick-access panel is approved in principle.
+
+### YACM summary
+- Retain full-screen module navigation and add a customizable dashboard.
+- Installed-title library should support grid and list views, favorites, grouping base titles with updates/DLC, configurable title-card metadata, and a details/description view (possible Y shortcut).
+- Include SD file explorer, multi-select, batch CIA installation, and a queued-install workflow. The queue should report progress/completion while the user navigates other 3DSML modules. True execution after leaving 3DSML or while the app is suspended is not assumed.
+- Add Checkpoint-like save backup/restore, backup descriptions/timestamps, and multiple named backup slots. These are save-data backups, **not emulator save states**.
+- Add storage analysis, repository-based homebrew catalog, user-added repositories, category/source filters, settings/layout export, local-network file receiving, optional browser management, and FTP as desired capabilities subject to staged feasibility testing.
+- Theme-pack handling should prefer Anemone compatibility/integration where possible; only create a separate YACM theme-pack system if integration is not practical.
+- Commercial game distribution repositories are not a supported source. Catalog/repository support should focus on legitimate homebrew and other legally distributable content; repository entries need clear source attribution and compatibility metadata.
+- YACM first-release scope remains to be prioritized despite the user's preference for a larger first release.
+
+### Music summary
+- Music root folder: /3ds/3dsml/music/. Recursively browse arbitrarily nested subfolders, but do not scan the entire SD card by default.
+- Desired formats: MP3, FLAC, AAC, M4A, and other common formats where a suitable decoder is practical on O3DS. Format support must be tested for CPU/RAM impact; unsupported or too-expensive formats should be clearly identified rather than promised.
+- Read tags and embedded album art. Support playlists, playlist import/export, favorites, recently played, shuffle/repeat, seeking, volume, and a playback queue styled after the iOS 8.4 queue.
+- Include multiple player designs: PSP-inspired, iPod click wheel, cassette/tape deck, and the referenced DS Amp / DSi / nTapeDeck styles. User likes DS Amp skins; allow custom skins where compatible.
+- Top screen shows album art and/or playback visualization/information. Bottom screen carries touch playback controls.
+- Playback while the lid is closed is a **required goal**, not merely a nice-to-have; verify feasibility and battery/thermal behavior on O3DS.
+
+### Notes summary
+- Drawing and text are separate note types.
+- Drawing notes always use the continuous, infinitely tall vertical canvas across the two screens.
+- Drawing tools should include configurable colors, sizes, and styles, inspired by Notability, plus undo/redo, eraser, and selection.
+- Text notes should support Markdown if practical.
+- Include folders, tags, favorites, and search.
+- Autosave by default, with a setting to disable it.
+- Support importing images.
+- Exports should preserve the entire note; offer optional cropping at the top/bottom. Retain PNG, JPEG, PDF, TXT, and Markdown formats, with editable-text preservation where the format permits.
+- The proposed L+Up+Start shortcut is intended to open Notes from anywhere on the 3DS, even if 3DSML was not launched. This requires system-level feasibility research and must not be promised as a normal in-app shortcut until verified.
+
+### Settings and themes
+- Themes apply individually to modules, with a selection system and an **Apply to all** option.
+- Support Anemone theme assets where technically possible, plus DS Amp skins for the Music module. If direct Anemone compatibility is not possible, investigate a separate 3DSML theme format.
+- Theme capabilities should be limited to assets/properties that the source format can actually represent; do not assume Anemone HOME Menu themes can automatically theme every 3DSML screen.
+- Include multiple settings profiles/configurations so users can save and switch between preferences.
+- Add a General-settings **OTA updater** that checks GitHub for official 3DSML releases, displays version/changelog, lets the user choose when to update, verifies downloaded files, and preserves a recovery/rollback path. Network and update failures must not corrupt the installed app.
+
+### Power menu
+The finalized visible entries are:
+1. Power off
+2. Restart
+3. Sleep (normal console sleep behavior)
+4. HB Launcher
+5. Back
+
+“Options” is removed. “Back” returns to the previous 3DSML screen. HB Launcher should launch the Homebrew Launcher if the system environment permits it.
+
+### Development and release
+- Development machine: user's M1 MacBook Air, with GitHub as the source repository; exact build workflow/toolchain still to be selected.
+- Use the most appropriate native 3DS toolchain; user has no prior 3DS app development experience and delegates the technical choice.
+- Keep modules separated during development and testing, then combine/integrate them for the public release.
+- Produce development/testing builds before public release.
+- Use version numbers, changelogs, and an in-app OTA update checker.
+- GitHub is the primary release/documentation home; user may also publish a GBAtemp thread.
+- User prefers a larger first release, but stability and O3DS compatibility remain non-negotiable.
+- New 3DS enhancements are welcome only when the O3DS build remains fully supported.
+
+### Supplied status-bar visual reference
+The uploaded screenshot from Tinaut1986's Super Metroid recomp for 3DS is a visual reference for the top status bar: compact pixel typography, time, signal indicator, and a battery icon with a percentage/charge treatment. It is not a request to reproduce the rest of that game's interface.
+
+### Remaining specification work
+1. Verify system-wide hotkey feasibility for Notes and X+Y quick access, including conflicts with Luma3DS and other homebrew.
+2. Verify O3DS battery percentage/status APIs and reliable Wi-Fi/signal information.
+3. Test background install queue behavior and define what happens on module switching, app suspension, or exit.
+4. Determine realistic O3DS audio decoder support, lid-closed playback, and power consumption.
+5. Define Anemone/DS Amp asset compatibility boundaries and theme application architecture.
+6. Define safe OTA update delivery, verification, installation, and recovery.
+7. Set first-release feature boundaries and per-module memory budgets.
+8. Finalize the M1 MacBook Air build environment and toolchain.
