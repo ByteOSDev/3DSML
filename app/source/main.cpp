@@ -21,7 +21,6 @@ int main(int, char**)
     Launcher::SetSelected(selected);
     bool inModule = false;
     int animationFrame = 0;
-    int launcherExitHold = 0;
     char yacmPath[192] = "sdmc:/";
 
     while (aptMainLoop())
@@ -61,12 +60,7 @@ int main(int, char**)
                 Settings::Save();
             }
 
-            if (held & KEY_B)
-                ++launcherExitHold;
-            else
-                launcherExitHold = 0;
-
-            if (launcherExitHold >= 40)
+            if (pressed & (KEY_START | KEY_X))
                 break;
         }
 
@@ -87,7 +81,7 @@ int main(int, char**)
             UI::DrawText(Launcher::Description(selected), 18, 151, 0.52f, colors.muted);
             UI::FillRect(18, 184, 364, 1, colors.line);
             UI::DrawText("A  Open", 18, 201, 0.43f, colors.accentDark);
-            UI::DrawText("Hold B  Exit", 285, 201, 0.43f, colors.muted);
+            UI::DrawText("START / X  Quit", 276, 201, 0.40f, colors.muted);
         }
 
         C2D_TargetClear(UI::BottomTarget(), colors.background);

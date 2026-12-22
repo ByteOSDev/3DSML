@@ -1,4 +1,4 @@
-# 3DSML 0.2.0-beta.4
+# 3DSML 0.2.0-beta.5
 
 **Release stage:** Development snapshot
 **Date:** 2026-12-22
@@ -26,10 +26,13 @@
 - Smoother interpolated drawing strokes with stroke breaks preserved on save.
 - Top-locked YACM navigation header and larger, less crowded file rows.
 - Settings update channel selection, GitHub release checks, and bounded CIA update staging.
+- START-to-quit behavior from the launcher and modules.
+- X-to-quit support from the launcher.
+- Hold-B CIA-install cancellation with HOME-button blocking only during the active install.
 
 ## Important limitations
 
-This is a major beta snapshot. Builds made after installing the documented ports enable Ogg Vorbis and MP3 streaming; builds without them remain WAV-only. M4A decoding remains unavailable. The updater stages an official GitHub CIA for manual installation; it does not overwrite the running title. All install, playback, drawing, power, updater, and handoff paths require physical Original 3DS testing.
+This is a major beta snapshot. Builds made after installing the documented ports enable Ogg Vorbis and MP3 streaming; builds without them remain WAV-only. M4A decoding remains unavailable. The updater stages an official GitHub CIA for manual installation; it does not overwrite the running title. All install, playback, drawing, power, updater, input, and handoff paths require physical Original 3DS testing.
 
 A CIA package can be generated locally with `make cia`, but it is not hardware-validated. Use the `.3dsx` build for development testing only until the checklist is completed.
 

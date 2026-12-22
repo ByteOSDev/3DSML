@@ -1,6 +1,6 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.2.0-beta.4`
+**Current version:** `0.2.0-beta.5`
 **Status:** Active development / pre-hardware validation
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
@@ -25,6 +25,8 @@ The current development build contains:
 - Theme-aware launcher icons, clearer spacing, and a regenerated SMDH Home Menu banner/icon.
 - Note and CIA action menus with open/edit/delete/rename and install/queue/delete workflows.
 - Interpolated drawing strokes with stroke separators instead of isolated touch dots.
+- START exits the app, and X exits from the launcher as an additional HOME-style quit shortcut.
+- HOME is blocked only during CIA installation; holding B cancels the active transfer safely.
 
 **Important:** This is a hardware-unvalidated beta. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays bounded 16-bit PCM WAV files and has streaming Ogg Vorbis/MP3 backends when their optional ports are installed. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
 

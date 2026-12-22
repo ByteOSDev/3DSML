@@ -37,6 +37,7 @@ namespace
     char queuedFiles[MAX_QUEUE][192] = {};
     int queueCount = 0;
     bool installConfirm = false;
+    bool installActive = false;
     enum class ActionMenu { None, Note, Cia };
     ActionMenu actionMenu = ActionMenu::None;
     int actionSelection = 0;
@@ -142,10 +143,25 @@ namespace
                 "CIA install start failed: 0x%08lX", static_cast<unsigned long>(result));
             return false;
         }
+        installActive = true;
+        aptSetHomeAllowed(false);
+        SetStatus("Installing CIA; hold B to cancel");
         u64 offset = 0;
         bool success = true;
         while (true)
         {
+            hidScanInput();
+            if (hidKeysHeld() & KEY_B)
+            {
+                success = false;
+                std::fclose(file);
+                AM_CancelCIAInstall(ciaHandle);
+                svcCloseHandle(ciaHandle);
+                aptSetHomeAllowed(true);
+                installActive = false;
+                SetStatus("CIA install cancelled");
+                return false;
+            }
             const size_t read = std::fread(installBuffer, 1, sizeof(installBuffer), file);
             if (read == 0)
             {
@@ -168,11 +184,15 @@ namespace
         {
             AM_CancelCIAInstall(ciaHandle);
             svcCloseHandle(ciaHandle);
+            aptSetHomeAllowed(true);
+            installActive = false;
             SetStatus("CIA data write failed");
             return false;
         }
         result = AM_FinishCiaInstall(ciaHandle);
         svcCloseHandle(ciaHandle);
+        aptSetHomeAllowed(true);
+        installActive = false;
         if (R_FAILED(result))
         {
             std::snprintf(statusMessage, sizeof(statusMessage),
@@ -1185,7 +1205,7 @@ namespace Modules
         UI::DrawText(Launcher::Description(app), 18, 83, 0.48f, colors.muted);
         UI::FillRect(18, 116, 364, 1, colors.line);
         UI::DrawText("3DS Multipurpose Loader", 18, 142, 0.62f, colors.ink);
-        UI::DrawText("v0.2.0-beta.4 development build", 18, 169, 0.45f, colors.muted);
+        UI::DrawText("v0.2.0-beta.5 development build", 18, 169, 0.45f, colors.muted);
         UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
     }
 
@@ -1245,6 +1265,8 @@ namespace Modules
         bool touchDown, const touchPosition& touch, char* path, unsigned pathSize)
     {
         AudioDecoder::Update();
+        if ((pressed & KEY_START) && !installActive)
+            return Launcher::App::Count;
         if (app == Launcher::App::YACM)
         {
             if (std::strcmp(currentPath, path) != 0)
@@ -1539,7 +1561,13 @@ namespace Modules
 
     void Shutdown()
     {
+        aptSetHomeAllowed(true);
         StopWav();
         AudioDecoder::Shutdown();
+    }
+
+    bool IsInstallActive()
+    {
+        return installActive;
     }
 }

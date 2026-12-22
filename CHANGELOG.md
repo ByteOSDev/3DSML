@@ -2,6 +2,17 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-beta.5] — 2026-12-22
+
+Input and CIA-install safety update.
+
+### Changed
+- START now exits from the launcher and open modules.
+- X now exits from the launcher as a second HOME-style quit shortcut.
+- Holding B during an active CIA transfer cancels the transfer and calls the AM cancellation path.
+- HOME is blocked only while a CIA install is active and is restored on success, cancellation, failure, and shutdown.
+- Updated on-screen controls to show START/X quit behavior.
+
 ## [0.2.0-beta.4] — 2026-12-22
 
 UI and workflow stabilization based on Original 3DS photographs and code review. Physical validation remains incomplete.

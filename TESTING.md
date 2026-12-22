@@ -13,6 +13,7 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 
 - The launcher, YACM browser, and drawing-note screens were visibly launched on a physical console.
 - The photos exposed the exact usability issues addressed in beta.4: crowded YACM rows, faint launcher text, and dotted drawing strokes.
+- Beta.5 still needs direct testing for START/X exit behavior, HOME blocking during CIA install, and hold-B cancellation.
 - This evidence does not replace the full checklist below; the exact console model, build hash, decoder state, and action results were not recorded for every path.
 
 ## Still requires physical Original 3DS testing

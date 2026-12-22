@@ -12,7 +12,7 @@ namespace
     constexpr u8 SETTINGS_VERSION = 2;
     constexpr const char* RELEASES_URL =
         "https://api.github.com/repos/ByteOSDev/3DSML/releases";
-    constexpr const char* CURRENT_VERSION = "0.2.0-beta.4";
+    constexpr const char* CURRENT_VERSION = "0.2.0-beta.5";
     struct DiskState
     {
         u32 magic;

@@ -6,6 +6,7 @@
 namespace Modules
 {
     void Shutdown();
+    bool IsInstallActive();
     void DrawTop(Launcher::App app, const char* path);
     void Draw(Launcher::App app, const char* path);
     Launcher::App Update(Launcher::App app, u32 pressed, bool touchPressed,

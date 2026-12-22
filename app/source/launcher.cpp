@@ -160,6 +160,6 @@ namespace Launcher
 
         UI::FillRect(16, 202, 288, 1, palette.line);
         UI::DrawText("LEFT / RIGHT  Select", 16, 214, 0.40f, palette.muted);
-        UI::DrawText("A  Open", 190, 214, 0.40f, palette.muted);
+        UI::DrawText("A Open   START/X Quit", 154, 214, 0.38f, palette.muted);
     }
 }
