@@ -61,7 +61,6 @@ namespace Launcher
         if (touch.py < TILE_Y || touch.py > TILE_Y + TILE_H)
             return false;
 
-        const int firstVisible = FirstVisible(selectedIndex);
         for (int slot = 0; slot < 3; ++slot)
         {
             const float left = TILE_X + slot * (TILE_W + TILE_GAP);
