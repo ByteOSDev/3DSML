@@ -166,3 +166,49 @@ Before adding a feature to a release, record:
 - Whether it needs network access or background activity.
 - Failure handling, user confirmation, and recovery behavior.
 - Whether it belongs in the core, should be optional, or should be deferred.
+
+
+## 9. Detailed user requirements (2026-12-22)
+
+### Title library and dashboard
+- YACM is a full-screen module inside 3DSML.
+- The main screen should be a customizable dashboard; users can create their own layouts.
+- Installed-title browsing supports **grid and list only**.
+- Include favorites, base-title/update/DLC grouping, configurable title-card metadata, and a dedicated title description/details view. A shortcut such as Y may open the description, subject to control mapping.
+- Search, sort, filter, and customizable menus/actions are part of the comprehensive customization direction.
+
+### File browser and installs
+- Include an SD card file explorer, especially for selecting installable CIA files.
+- Support multi-select and batch CIA installation.
+- Provide an install queue so several selected items can be processed in sequence.
+- Show per-item progress, status, and completion notifications while the user moves around other 3DSML modules. This is an in-app task queue; persistence through application exit/suspension needs technical validation.
+- File operations should remain scoped to user-selected files and ordinary storage locations, with confirmations for destructive changes and clear failure reporting.
+
+### Save-data management
+- Include save backup and restore with a workflow inspired by Checkpoint.
+- Each backup should have a description/name and timestamp.
+- The user wants multiple backup slots. These are multiple named copies/backup generations of save data, **not emulator save states**.
+- Avoid silent overwrite; allow users to choose or create a backup slot and make restore targets explicit.
+
+### Storage and catalog
+- Include an SD storage analyzer.
+- Include a homebrew catalog with repository support, an **Add repository** action, and filters for content category (e.g. games/homebrew) and source repository.
+- Repository entries must identify their source and provide compatibility information. Catalog support should focus on legitimate homebrew and legally distributable content; do not treat commercial-game CIA distribution repositories as a supported catalog source.
+- Settings/layout import and export are desired.
+- Local-network file receiving, browser-based management, and FTP are desired capabilities, with network services disabled until explicitly enabled and clearly indicated while active.
+- Theme support should first investigate integrating with Anemone. A separate YACM theme-pack system is a fallback only if integration is impractical.
+
+### Customization
+The confirmed “everything” scope includes:
+- User-created dashboard layouts.
+- Reordering and hiding dashboard sections.
+- Grid/list library presentation.
+- Appearance, themes, colors, and display density.
+- Configurable controls, shortcuts, menus, context actions, and toolbars where technically supported.
+- Sort orders, filters, grouping, visible metadata, and optional panels.
+- Persistent preferences, profiles, previews, and reset-to-defaults/recovery.
+
+Keep essential actions discoverable and provide safe defaults.
+
+### Release principle
+The user prefers a larger first release and wants YACM to go beyond NSA where practical. The first release must still be tested on actual O3DS hardware; advanced network/catalog features should be modular and should not degrade the local core experience.
