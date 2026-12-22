@@ -12,7 +12,7 @@ namespace
     constexpr u8 SETTINGS_VERSION = 2;
     constexpr const char* RELEASES_URL =
         "https://api.github.com/repos/ByteOSDev/3DSML/releases";
-    constexpr const char* CURRENT_VERSION = "0.2.0-beta.7";
+    constexpr const char* CURRENT_VERSION = THREEDSML_VERSION;
     struct DiskState
     {
         u32 magic;
@@ -335,5 +335,10 @@ namespace Settings
     const char* UpdateMessage()
     {
         return updateMessage;
+    }
+
+    const char* VersionName()
+    {
+        return CURRENT_VERSION;
     }
 }

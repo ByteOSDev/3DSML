@@ -16,6 +16,7 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 - Beta.5 still needs direct testing for START/X exit behavior, HOME blocking during CIA install, and hold-B cancellation.
 - Beta.6 needs testing for Installed Titles enumeration, numeric-title filter toggling, local-network CIA send/receive on port 5050, inbox file integrity, and QR download links.
 - Beta.7 needs testing with Wi-Fi enabled: updater check on the Stable-only and All-builds channels, current-version `Latest` text, and redirected CIA staging.
+- Beta.9 needs confirmation that Settings shows `0.2.0-beta.9` and that both QR codes resolve to the beta.9 assets.
 - This evidence does not replace the full checklist below; the exact console model, build hash, decoder state, and action results were not recorded for every path.
 
 ## Still requires physical Original 3DS testing

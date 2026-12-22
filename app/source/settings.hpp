@@ -34,4 +34,5 @@ namespace Settings
     bool CheckForUpdates();
     bool DownloadLatestUpdate();
     const char* UpdateMessage();
+    const char* VersionName();
 }

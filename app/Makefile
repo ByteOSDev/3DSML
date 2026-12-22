@@ -19,10 +19,12 @@ INCLUDES :=
 APP_TITLE := 3DSML
 APP_DESCRIPTION := Dual-screen utility suite for Original Nintendo 3DS
 APP_AUTHOR := ByteOSDev
+PROJECT_VERSION := $(shell cat "$(TOPDIR)/../VERSION" 2>/dev/null || echo 0.2.0-dev)
 
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections $(ARCH) -D__3DS__ -I$(DEVKITPRO)/libctru/include -I$(DEVKITPRO)/citro2d/include -I$(DEVKITPRO)/citro3d/include
 CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
+CXXFLAGS += -DTHREEDSML_VERSION=\"$(PROJECT_VERSION)\"
 ASFLAGS := -g $(ARCH)
 LDFLAGS = -specs=3dsx.specs -g $(ARCH)
 LIBS := -lcitro2d -lcitro3d -lctru -lm

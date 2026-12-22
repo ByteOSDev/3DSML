@@ -2,6 +2,15 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-beta.9] — 2026-12-22
+
+Settings version display and release QR synchronization.
+
+### Added
+- Settings General now displays the running build version.
+- The C++ build receives its version from the repository `VERSION` file, keeping the UI and release metadata aligned.
+- QR assets were regenerated for the beta.9 release URLs.
+
 ## [0.2.0-beta.8] — 2026-12-22
 
 Updater channel messaging fix.

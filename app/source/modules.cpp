@@ -1431,15 +1431,17 @@ namespace
         UI::FillRect(8, 44, 300, 1, colors.line);
         if (settingsSection == 0)
         {
-            UI::DrawText("Animations", 18, 62, 0.48f, colors.muted);
-            UI::DrawText(Settings::Current().animations ? "On" : "Off", 18, 82,
+            UI::DrawText("Version", 18, 62, 0.42f, colors.muted);
+            UI::DrawText(Settings::VersionName(), 18, 80, 0.54f, colors.ink);
+            UI::DrawText("Animations", 18, 106, 0.46f, colors.muted);
+            UI::DrawText(Settings::Current().animations ? "On" : "Off", 18, 124,
                 0.62f, settingsItem == 0 ? colors.accentDark : colors.ink);
-            UI::DrawText("Disable motion for a calmer interface", 18, 103,
+            UI::DrawText("Disable motion for a calmer interface", 18, 145,
                 0.38f, colors.muted);
-            UI::DrawText("Update channel", 18, 130, 0.48f, colors.muted);
-            UI::DrawText(Settings::UpdateChannelName(), 18, 150, 0.58f,
+            UI::DrawText("Update channel", 18, 169, 0.42f, colors.muted);
+            UI::DrawText(Settings::UpdateChannelName(), 18, 187, 0.50f,
                 settingsItem == 1 ? colors.accentDark : colors.ink);
-            UI::DrawText(Settings::UpdateMessage(), 18, 177, 0.38f, colors.muted);
+            UI::DrawText(Settings::UpdateMessage(), 150, 187, 0.30f, colors.muted);
             UI::DrawText("A change/check   X download   B back", 18, 219, 0.34f,
                 colors.accentDark);
         }

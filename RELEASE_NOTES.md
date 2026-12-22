@@ -1,4 +1,4 @@
-# 3DSML 0.2.0-beta.8
+# 3DSML 0.2.0-beta.9
 
 **Release stage:** Development snapshot
 **Date:** 2026-12-22
@@ -34,6 +34,8 @@
 - QR code downloads for the `.3dsx` and `.cia` assets.
 - GitHub updater request and redirect handling compatible with the installed libctru HTTP service.
 - Clear Stable-only messaging when no stable release exists yet.
+- Settings version display sourced from `VERSION`.
+- QR codes updated to the beta.9 assets.
 
 ## Important limitations
 
