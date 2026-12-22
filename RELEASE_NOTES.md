@@ -1,4 +1,4 @@
-# 3DSML 0.2.0-beta.1
+# 3DSML 0.2.0-beta.2
 
 **Release stage:** Development snapshot
 **Date:** 2026-12-22
@@ -18,11 +18,12 @@
 - Explicit CIA queue confirmation and AM-backed installation.
 - Touch drawing notes saved as compact `.draw` files.
 - Homebrew Launcher loader handoff path with error feedback.
+- Optional streaming Ogg Vorbis and MP3 decoder backends with bounded NDSP buffers.
 - Libctru-backed Power off, Restart, and Sleep calls with error feedback.
 
 ## Important limitations
 
-This is a major beta snapshot. MP3/OGG/M4A decoding remains unavailable in the local build, and all install, playback, drawing, power, and handoff paths require physical Original 3DS testing. The build has compiled successfully on the development Mac.
+This is a major beta snapshot. The local build remains WAV-only because optional decoder ports are not installed; builds made after installing the documented ports enable Ogg Vorbis and MP3 streaming. M4A decoding remains unavailable. All install, playback, drawing, power, and handoff paths require physical Original 3DS testing.
 
 A CIA package can be generated locally with `make cia`, but it is not hardware-validated. Use the `.3dsx` build for development testing only until the checklist is completed.
 

@@ -1,4 +1,5 @@
 #include "modules.hpp"
+#include "audio_decoder.hpp"
 #include "settings.hpp"
 #include "ui.hpp"
 
@@ -170,6 +171,7 @@ namespace
 
     bool PlayWav(const char* path)
     {
+        AudioDecoder::Stop();
         StopWav();
         struct stat info = {};
         if (stat(path, &info) != 0 || info.st_size <= 44 || info.st_size > 2 * 1024 * 1024)
@@ -274,6 +276,14 @@ namespace
         if (dot && (std::strcmp(dot, ".wav") == 0 || std::strcmp(dot, ".WAV") == 0))
         {
             PlayWav(path);
+            return;
+        }
+        if (dot && ((std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0) ||
+            (std::strcmp(dot, ".mp3") == 0 || std::strcmp(dot, ".MP3") == 0)))
+        {
+            StopWav();
+            AudioDecoder::Play(path);
+            std::snprintf(musicMessage, sizeof(musicMessage), "%s", AudioDecoder::Message());
             return;
         }
         if (musicQueueCount >= 4)
@@ -958,6 +968,7 @@ namespace Modules
     Launcher::App Update(Launcher::App app, u32 pressed, bool touchPressed,
         bool touchDown, const touchPosition& touch, char* path, unsigned pathSize)
     {
+        AudioDecoder::Update();
         if (app == Launcher::App::YACM)
         {
             if (std::strcmp(currentPath, path) != 0)
@@ -1189,7 +1200,10 @@ namespace Modules
         if (pressed & KEY_B || (touchPressed && touch.py >= 220 && touch.px < 160))
         {
             if (app == Launcher::App::Music)
+            {
                 StopWav();
+                AudioDecoder::Stop();
+            }
             return Launcher::App::Count;
         }
         return app;
@@ -1198,5 +1212,6 @@ namespace Modules
     void Shutdown()
     {
         StopWav();
+        AudioDecoder::Shutdown();
     }
 }

@@ -26,6 +26,7 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 - YACM CIA-only filtering, sorting toggle, storage overview, and queue status.
 - Music scan of `sdmc:/music`, supported-extension filtering, selection, refresh, and bounded queue behavior.
 - Physical WAV playback tests for mono/stereo 16-bit PCM, short/long files, stop-on-exit, and audio cleanup.
+- Decoder-enabled build tests with `3ds-libvorbisidec` and `3ds-mpg123`: OGG/MP3 streaming, malformed files, end-of-stream refill, stop/restart, and memory behavior.
 - Physical CIA installation tests using a legally owned/test CIA, including cancel, write failure, successful commit, duplicate install, and queue removal.
 - Touch drawing creation, continuous strokes, clear, save, reopen, and corrupted-file handling.
 - Homebrew Launcher handoff on systems with the standard loader title installed.

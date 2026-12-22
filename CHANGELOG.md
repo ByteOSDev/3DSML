@@ -2,6 +2,21 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-beta.2] — 2026-12-22
+
+Decoder integration update. The release is hardware-unvalidated, and compressed backends are conditional on local devkitPro ports.
+
+### Added
+- Streaming Ogg Vorbis playback through `libvorbisidec` when installed.
+- Streaming MP3 playback through `mpg123` when installed.
+- Automatic Makefile detection of optional decoder pkg-config metadata.
+- Bounded three-buffer NDSP streaming that avoids loading decoded tracks entirely into O3DS memory.
+- Clear runtime messages when a decoder backend is not installed or a file is invalid.
+
+### Verification
+- The base checkout builds `.3dsx` and CIA successfully without optional decoder packages.
+- The decoder-enabled code path requires building on a devkitPro installation with the packages listed in README; it could not be linked in this environment because package installation requires administrator access.
+
 ## [0.2.0-beta.1] — 2026-12-22
 
 Major beta milestone for the integrated module workflows. Physical Original 3DS validation is still required.

@@ -1,6 +1,6 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.2.0-beta.1`
+**Current version:** `0.2.0-beta.2`
 **Status:** Active development / pre-hardware validation
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
@@ -21,8 +21,9 @@ The current development build contains:
 - A bug-fix pass covering launcher state restoration, frame text rendering, settings-file validation, and filesystem edge cases.
 - Foundations for all five apps: Settings, YACM, Music, Notes, and Power now have distinct navigation and state instead of placeholder-only pages.
 - A major module pass: WAV playback, text editing, drawing notes, CIA installation, and a Homebrew Launcher loader handoff path.
+- Optional streaming decoder integration for Ogg Vorbis and MP3 when the matching devkitPro 3DS ports are installed.
 
-**Important:** This is a hardware-unvalidated beta. YACM can install queued CIA files through the system AM service after explicit confirmation. Music plays bounded 16-bit PCM WAV files and queues other supported extensions without decoding them. Notes creates, edits, previews text files, and stores touch drawings. Power uses libctru shutdown, restart, and sleep calls; Homebrew Launcher handoff assumes the standard loader title ID. The app has not yet been verified on physical 3DS hardware.
+**Important:** This is a hardware-unvalidated beta. YACM can install queued CIA files through the system AM service after explicit confirmation. Music plays bounded 16-bit PCM WAV files and has streaming Ogg Vorbis/MP3 backends when their optional ports are installed; this development machine does not currently have those ports installed. Notes creates, edits, previews text files, and stores touch drawings. Power uses libctru shutdown, restart, and sleep calls; Homebrew Launcher handoff assumes the standard loader title ID. The app has not yet been verified on physical 3DS hardware.
 
 ## Project goals
 
@@ -48,6 +49,16 @@ These are project goals, not claims about features in the current beta.
 - devkitARM, libctru, Citro2D, and Citro3D.
 - GNU Make and Python 3.
 - For CIA packaging: `makerom` and `smdhtool` on your PATH.
+
+Optional compressed-audio support:
+
+```sh
+sudo dkp-pacman -S 3ds-libogg 3ds-libvorbisidec 3ds-mpg123
+```
+
+The Makefile detects these ports automatically. Without them, WAV playback
+still builds and compressed files remain visible but report that their decoder
+is unavailable.
 
 On the development Mac, the expected environment variables are:
 
