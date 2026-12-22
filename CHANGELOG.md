@@ -2,6 +2,27 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-dev.1] — 2026-12-22
+
+Development work after the completed beta foundation. This is not a hardware-validated release.
+
+### Added
+- Persistent SD-backed settings for theme, animation preference, and last launcher app.
+- Three low-memory palettes: Warm, Midnight, and Mint.
+- Settings screen controls for theme cycling, animation toggle, reset, and touch access.
+- YACM foundation with bounded SD-card directory browsing, refresh, and parent navigation.
+- Explicit physical Original 3DS testing checklist.
+
+### Fixed
+- Default `make` now builds the documented `.3dsx` target instead of stopping after the ELF.
+- CIA metadata version is advanced to the 0.2 development line.
+- Launcher and module rendering now consume the active palette instead of fixed colors.
+
+### Not yet included
+- Physical-console validation, title APIs, CIA installation, save management, or destructive file operations in YACM.
+- Functional Music, Notes, and Power modules.
+- OTA updates, imported theme formats, profiles, and network services.
+
 ## [0.1.0-beta.1] — 2026-12-22
 
 First development beta milestone. This is a launcher and rendering foundation, not a feature-complete application.

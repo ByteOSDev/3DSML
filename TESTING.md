@@ -1,0 +1,25 @@
+# 3DSML testing status
+
+This project does not claim Nintendo 3DS hardware compatibility until the build has been exercised on a physical console.
+
+## Verified on the development Mac
+
+- `make -C app clean && make -C app` completes with the installed devkitPro toolchain.
+- The build emits `app/3DSML.3dsx` and `app/3DSML.elf`.
+- `make -C app cia` emits a development CIA package.
+- The source uses the O3DS ARMv6K target flags and bounded lists rather than large asset caches.
+
+## Still requires physical Original 3DS testing
+
+- Launching the `.3dsx` through Homebrew Launcher.
+- Launching/installing the CIA and returning to HOME Menu.
+- Both-screen rendering, text legibility, and frame pacing.
+- D-pad, A/B, shoulder, X, and touchscreen navigation.
+- Launcher hold-B exit behavior.
+- Settings persistence under `sdmc:/3ds/3DSML/settings.cfg`.
+- Theme switching and reset behavior.
+- YACM directory browsing on a real SD card, including long names and empty folders.
+- Suspend/resume, lid close, and clean exit behavior.
+- Memory use and responsiveness on an Original 3DS.
+
+New Nintendo 3DS behavior has not been separately tested either. No hardware compatibility claim is made until these checks are recorded with console model, build format, and result.

@@ -64,7 +64,7 @@ namespace Launcher
         for (int slot = 0; slot < 3; ++slot)
         {
             const float left = TILE_X + slot * (TILE_W + TILE_GAP);
-            if (touch.px >= left && touch.px <= left + TILE_W)
+        if (touch.px >= left && touch.px <= left + TILE_W)
                 return true;
         }
         return false;
@@ -93,9 +93,10 @@ namespace Launcher
         const int selectedId = static_cast<int>(selected);
         const int firstVisible = FirstVisible(selectedId);
 
-        UI::FillRect(0, 0, 320, 240, UI::COLOR_BACKGROUND);
-        UI::DrawText("YOUR 3DS, MORE USEFUL", 16, 24, 0.48f, UI::COLOR_MUTED);
-        UI::DrawText("Choose an app", 16, 43, 0.78f, UI::COLOR_INK);
+        const UI::Palette& palette = UI::Colors();
+        UI::FillRect(0, 0, 320, 240, palette.background);
+        UI::DrawText("YOUR 3DS, MORE USEFUL", 16, 24, 0.48f, palette.muted);
+        UI::DrawText("Choose an app", 16, 43, 0.78f, palette.ink);
 
         for (int slot = 0; slot < 3; ++slot)
         {
@@ -105,15 +106,15 @@ namespace Launcher
 
             UI::FillRect(x - (active ? 2 : 0), TILE_Y - (active ? 5 : 0),
                 TILE_W + (active ? 4 : 0), TILE_H + (active ? 10 : 0),
-                active ? UI::COLOR_ACCENT : UI::COLOR_PANEL);
+                active ? palette.accent : palette.panel);
 
             UI::FillRect(x + 18, TILE_Y + 10, TILE_W - 36, 42, colors[appIndex]);
             UI::DrawCenteredText(names[appIndex], x + TILE_W / 2, TILE_Y + 62,
-                0.43f, active ? UI::COLOR_PANEL : UI::COLOR_INK);
+                0.43f, active ? palette.panel : palette.ink);
         }
 
-        UI::FillRect(16, 202, 288, 1, UI::COLOR_LINE);
-        UI::DrawText("LEFT / RIGHT  Select", 16, 214, 0.40f, UI::COLOR_MUTED);
-        UI::DrawText("A  Open", 190, 214, 0.40f, UI::COLOR_MUTED);
+        UI::FillRect(16, 202, 288, 1, palette.line);
+        UI::DrawText("LEFT / RIGHT  Select", 16, 214, 0.40f, palette.muted);
+        UI::DrawText("A  Open", 190, 214, 0.40f, palette.muted);
     }
 }

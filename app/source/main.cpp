@@ -2,12 +2,14 @@
 #include <citro2d.h>
 
 #include "ui.hpp"
+#include "settings.hpp"
 #include "launcher.hpp"
 #include "modules.hpp"
 
 int main(int, char**)
 {
     gfxInitDefault();
+    Settings::Load();
 
     if (!UI::Initialize())
     {
@@ -15,10 +17,11 @@ int main(int, char**)
         return 1;
     }
 
-    Launcher::App selected = Launcher::App::Settings;
+    Launcher::App selected = static_cast<Launcher::App>(Settings::Current().lastApp);
     bool inModule = false;
     int animationFrame = 0;
     int launcherExitHold = 0;
+    char yacmPath[192] = "sdmc:/";
 
     while (aptMainLoop())
     {
@@ -37,7 +40,9 @@ int main(int, char**)
             const bool touchedBack = touchPressed &&
                 touch.py >= 198 && touch.py <= 240 && touch.px <= 160;
 
-            if ((pressed & KEY_B) || touchedBack)
+            selected = Modules::Update(selected, pressed, touchPressed, touch,
+                yacmPath, sizeof(yacmPath));
+            if (selected == Launcher::App::Count || touchedBack)
                 inModule = false;
         }
         else
@@ -45,7 +50,11 @@ int main(int, char**)
             selected = Launcher::Update(pressed, held, touchPressed, touch);
 
             if ((pressed & KEY_A) || (touchPressed && Launcher::TouchHitApp(touch)))
+            {
                 inModule = true;
+                Settings::SetLastApp(static_cast<u8>(selected));
+                Settings::Save();
+            }
 
             if (held & KEY_B)
                 ++launcherExitHold;
@@ -58,35 +67,36 @@ int main(int, char**)
 
         UI::BeginFrame();
 
-        C2D_TargetClear(UI::TopTarget(), UI::COLOR_BACKGROUND);
+        const UI::Palette& colors = UI::Colors();
+        C2D_TargetClear(UI::TopTarget(), colors.background);
         C2D_SceneBegin(UI::TopTarget());
         UI::DrawStatusBar();
 
         if (inModule)
         {
-            UI::DrawText(Launcher::Name(selected), 18, 48, 0.82f, UI::COLOR_INK);
-            UI::DrawText(Launcher::Description(selected), 18, 83, 0.48f, UI::COLOR_MUTED);
-            UI::FillRect(18, 116, 364, 1, UI::COLOR_LINE);
-            UI::DrawText("3DS Multipurpose Loader", 18, 142, 0.62f, UI::COLOR_INK);
-            UI::DrawText("Module foundation build", 18, 169, 0.45f, UI::COLOR_MUTED);
-            UI::DrawText("B  Back", 18, 211, 0.45f, UI::COLOR_ACCENT_DK);
+            UI::DrawText(Launcher::Name(selected), 18, 48, 0.82f, colors.ink);
+            UI::DrawText(Launcher::Description(selected), 18, 83, 0.48f, colors.muted);
+            UI::FillRect(18, 116, 364, 1, colors.line);
+            UI::DrawText("3DS Multipurpose Loader", 18, 142, 0.62f, colors.ink);
+            UI::DrawText("v0.2.0 development build", 18, 169, 0.45f, colors.muted);
+            UI::DrawText("B  Back", 18, 211, 0.45f, colors.accentDark);
         }
         else
         {
-            UI::DrawText("3DS Multipurpose Loader", 18, 48, 0.82f, UI::COLOR_INK);
-            UI::DrawText("Selected app", 18, 91, 0.42f, UI::COLOR_MUTED);
-            UI::DrawText(Launcher::Name(selected), 18, 112, 0.95f, UI::COLOR_INK);
-            UI::DrawText(Launcher::Description(selected), 18, 151, 0.52f, UI::COLOR_MUTED);
-            UI::FillRect(18, 184, 364, 1, UI::COLOR_LINE);
-            UI::DrawText("A  Open", 18, 201, 0.43f, UI::COLOR_ACCENT_DK);
-            UI::DrawText("Hold B  Exit", 285, 201, 0.43f, UI::COLOR_MUTED);
+            UI::DrawText("3DS Multipurpose Loader", 18, 48, 0.82f, colors.ink);
+            UI::DrawText("Selected app", 18, 91, 0.42f, colors.muted);
+            UI::DrawText(Launcher::Name(selected), 18, 112, 0.95f, colors.ink);
+            UI::DrawText(Launcher::Description(selected), 18, 151, 0.52f, colors.muted);
+            UI::FillRect(18, 184, 364, 1, colors.line);
+            UI::DrawText("A  Open", 18, 201, 0.43f, colors.accentDark);
+            UI::DrawText("Hold B  Exit", 285, 201, 0.43f, colors.muted);
         }
 
-        C2D_TargetClear(UI::BottomTarget(), UI::COLOR_BACKGROUND);
+        C2D_TargetClear(UI::BottomTarget(), colors.background);
         C2D_SceneBegin(UI::BottomTarget());
 
         if (inModule)
-            Modules::Draw(selected);
+            Modules::Draw(selected, yacmPath);
         else
             Launcher::Draw(selected, animationFrame);
 

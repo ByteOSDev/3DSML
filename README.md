@@ -1,7 +1,7 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.1.0-beta.1`  
-**Status:** Early development / pre-hardware beta  
+**Current version:** `0.2.0-dev.1`
+**Status:** Active development / pre-hardware validation
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
 3DS Multipurpose Loader is a planned collection of utilities for Nintendo 3DS. It is designed around a two-screen interface inspired by the Nintendo 3DS and DSi menus. It is not intended to replace the system HOME Menu.
@@ -11,14 +11,14 @@
 The current development build contains:
 
 - A two-screen Citro2D/Citro3D rendering foundation.
-- A five-item launcher: Settings, YACM, Music, Notes, and Power.
+- A five-item launcher: Settings, YACM, Music, Notes, and Power, with persistent last-app selection.
 - D-pad navigation and touchscreen tile selection.
 - A selected-app information area on the top screen.
-- Placeholder module screens with B-button navigation back to the launcher.
-- A devkitPro/devkitARM build that produces a `.3dsx` executable.
-- Initial CIA packaging configuration; the generated CIA still requires a successful local build and console testing.
+- A functional Settings foundation with three low-memory palettes, animation preference, reset, and SD-backed persistence.
+- A functional YACM foundation that browses a bounded list of ordinary SD-card directories.
+- A devkitPro/devkitARM build that produces `.3dsx`, ELF, and CIA artifacts.
 
-**Important:** This is an early development build. The five modules are placeholders; their planned features are not implemented yet. The app has not yet been verified on physical 3DS hardware. Do not treat this beta as a finished title manager, music player, notes app, or power utility.
+**Important:** This is an early development build. Music, Notes, and Power remain placeholders. YACM is only an SD browser foundation and does not install titles or modify protected system content. The app has not yet been verified on physical 3DS hardware.
 
 ## Project goals
 
@@ -62,7 +62,7 @@ make clean
 make
 ```
 
-Output: `app/3DSML.3dsx` and `app/3DSML.elf`.
+Output: `app/3DSML.3dsx` and `app/3DSML.elf`. The default target now builds the `.3dsx` explicitly.
 
 ### Build the CIA
 
@@ -73,7 +73,7 @@ cd app
 make cia
 ```
 
-This generates `app/3DSML.cia`. The build creates a basic original 48x48 icon at `app/icon.png` if one does not already exist; replace that PNG with a custom 48x48 icon to personalize it.
+This generates `app/3DSML.cia`. The build creates the project 48x48 icon at `app/icon.png` if it does not already exist.
 
 The CIA uses a development/homebrew packaging configuration and a fixed project title ID. Do not change that ID between updates, or the console may treat later builds as a separate application. The CIA has not yet been validated on a physical console.
 
@@ -81,7 +81,7 @@ The CIA uses a development/homebrew packaging configuration and a fixed project 
 
 The current beta is intended for development testing only. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
 
-Do not install an unverified CIA or assume that a successful compile proves runtime compatibility.
+Do not install an unverified CIA or assume that a successful compile proves runtime compatibility. See [TESTING.md](TESTING.md) for the explicit physical-test checklist and remaining claims.
 
 ## Repository layout
 

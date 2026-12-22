@@ -1,14 +1,47 @@
 #include "ui.hpp"
+#include "settings.hpp"
 
 namespace
 {
     C2D_TextBuf textBuffer = nullptr;
     C3D_RenderTarget* topTarget = nullptr;
     C3D_RenderTarget* bottomTarget = nullptr;
+    UI::Palette palette = {
+        C2D_Color32(241, 237, 228, 255), C2D_Color32(255, 255, 255, 255),
+        C2D_Color32(37, 43, 53, 255), C2D_Color32(116, 125, 137, 255),
+        C2D_Color32(120, 101, 201, 255), C2D_Color32(89, 71, 167, 255),
+        C2D_Color32(226, 222, 214, 255)
+    };
 }
 
 namespace UI
 {
+    const Palette& Colors()
+    {
+        switch (Settings::Current().theme)
+        {
+            case Settings::Theme::Midnight:
+                palette = { C2D_Color32(24, 29, 43, 255), C2D_Color32(39, 47, 66, 255),
+                    C2D_Color32(238, 242, 248, 255), C2D_Color32(164, 177, 198, 255),
+                    C2D_Color32(83, 151, 214, 255), C2D_Color32(57, 116, 180, 255),
+                    C2D_Color32(65, 77, 101, 255) };
+                break;
+            case Settings::Theme::Mint:
+                palette = { C2D_Color32(229, 243, 238, 255), C2D_Color32(250, 255, 253, 255),
+                    C2D_Color32(28, 54, 54, 255), C2D_Color32(91, 121, 116, 255),
+                    C2D_Color32(52, 164, 143, 255), C2D_Color32(30, 119, 104, 255),
+                    C2D_Color32(199, 224, 216, 255) };
+                break;
+            default:
+                palette = { C2D_Color32(241, 237, 228, 255), C2D_Color32(255, 255, 255, 255),
+                    C2D_Color32(37, 43, 53, 255), C2D_Color32(116, 125, 137, 255),
+                    C2D_Color32(120, 101, 201, 255), C2D_Color32(89, 71, 167, 255),
+                    C2D_Color32(226, 222, 214, 255) };
+                break;
+        }
+        return palette;
+    }
+
     bool Initialize()
     {
         if (!C3D_Init(C3D_DEFAULT_CMDBUF_SIZE))
@@ -94,8 +127,15 @@ namespace UI
 
     void DrawStatusBar()
     {
-        FillRect(0, 0, 400, 22, COLOR_INK);
-        DrawText("3DSML", 12, 5, 0.48f, COLOR_PANEL);
-        DrawText("O3DS DEVELOPMENT BUILD", 260, 5, 0.38f, COLOR_PANEL);
+        FillRect(0, 0, 400, 22, palette.ink);
+        DrawText("3DSML", 12, 5, 0.48f, palette.panel);
+        DrawText("READY", 348, 5, 0.38f, palette.panel);
+    }
+
+    void DrawButton(const char* label, float x, float y, float width, bool selected)
+    {
+        FillRect(x, y, width, 25, selected ? palette.accent : palette.panel);
+        DrawCenteredText(label, x + width / 2.0f, y + 6, 0.42f,
+            selected ? palette.panel : palette.ink);
     }
 }

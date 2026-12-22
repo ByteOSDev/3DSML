@@ -68,7 +68,9 @@ clean:
 
 else
 
-.PHONY: cia
+.PHONY: all cia
+all: $(OUTPUT).3dsx
+
 cia: $(OUTPUT).cia
 
 $(TOPDIR)/icon.png: $(TOPDIR)/tools/generate_icon.py
@@ -78,7 +80,7 @@ $(OUTPUT).smdh: $(TOPDIR)/icon.png
 	smdhtool --create "$(APP_TITLE)" "$(APP_DESCRIPTION)" "$(APP_AUTHOR)" "$<" "$@"
 
 $(OUTPUT).cia: $(OUTPUT).elf $(OUTPUT).smdh $(TOPDIR)/cia.rsf
-	makerom -f cia -o "$@" -rsf "$(TOPDIR)/cia.rsf" -target t -elf "$(OUTPUT).elf" -icon "$(OUTPUT).smdh" -desc app:4 -major 0 -minor 1 -micro 0
+	makerom -f cia -o "$@" -rsf "$(TOPDIR)/cia.rsf" -target t -elf "$(OUTPUT).elf" -icon "$(OUTPUT).smdh" -desc app:4 -major 0 -minor 2 -micro 0
 
 $(OUTPUT).3dsx: $(OUTPUT).elf
 

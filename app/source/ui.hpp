@@ -5,13 +5,18 @@
 
 namespace UI
 {
-    constexpr u32 COLOR_BACKGROUND = C2D_Color32(241, 237, 228, 255);
-    constexpr u32 COLOR_PANEL      = C2D_Color32(255, 255, 255, 255);
-    constexpr u32 COLOR_INK        = C2D_Color32(37, 43, 53, 255);
-    constexpr u32 COLOR_MUTED      = C2D_Color32(116, 125, 137, 255);
-    constexpr u32 COLOR_ACCENT     = C2D_Color32(120, 101, 201, 255);
-    constexpr u32 COLOR_ACCENT_DK  = C2D_Color32(89, 71, 167, 255);
-    constexpr u32 COLOR_LINE       = C2D_Color32(226, 222, 214, 255);
+    struct Palette
+    {
+        u32 background;
+        u32 panel;
+        u32 ink;
+        u32 muted;
+        u32 accent;
+        u32 accentDark;
+        u32 line;
+    };
+
+    const Palette& Colors();
 
     bool Initialize();
     void Shutdown();
@@ -24,4 +29,5 @@ namespace UI
     void DrawText(const char* value, float x, float y, float scale, u32 color);
     void DrawCenteredText(const char* value, float centerX, float y, float scale, u32 color);
     void DrawStatusBar();
+    void DrawButton(const char* label, float x, float y, float width, bool selected);
 }
