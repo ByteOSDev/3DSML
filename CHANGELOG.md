@@ -2,6 +2,19 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-dev.5] — 2026-12-22
+
+Functionality pass over the module foundations. This is not a hardware-validated release.
+
+### Added
+- Native 3DS software-keyboard editing for text notes, with save/cancel behavior and preview refresh.
+- Bounded 16-bit PCM WAV playback through NDSP, including format validation and audio cleanup.
+- Actual libctru-backed Power off, Restart, and Sleep calls with returned error feedback.
+- Clearer UI boundaries for unsupported Music playback and system-specific Homebrew Launcher handoff.
+
+### Not yet included
+- Physical validation of power actions, audio decoding/playback, title installation, drawing notes, or Homebrew Launcher handoff.
+
 ## [0.2.0-dev.4] — 2026-12-22
 
 All-module foundation release. This is not a hardware-validated release.

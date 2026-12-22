@@ -3,6 +3,7 @@
 #include "ui.hpp"
 
 #include <dirent.h>
+#include <3ds/applets/swkbd.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <cstdio>
@@ -56,6 +57,11 @@ namespace
     bool noteOpen = false;
     int powerSelected = 0;
     char powerMessage[64] = "Choose an action";
+    u8* wavAllocation = nullptr;
+    u32 wavAllocationSize = 0;
+    ndspWaveBuf wavBuffer = {};
+    bool ndspReady = false;
+    char musicMessage[64] = "Select a 16-bit PCM WAV to play";
 
     void CopyString(char* destination, unsigned capacity, const char* source)
     {
@@ -69,6 +75,155 @@ namespace
         std::snprintf(statusMessage, sizeof(statusMessage), "%s", value);
     }
 
+    void BuildChildPath(char* output, unsigned outputSize, const char* path, const char* name);
+
+    u16 ReadU16(const u8* data)
+    {
+        return static_cast<u16>(data[0] | (data[1] << 8));
+    }
+
+    u32 ReadU32(const u8* data)
+    {
+        return static_cast<u32>(data[0] | (data[1] << 8) |
+            (data[2] << 16) | (data[3] << 24));
+    }
+
+    void StopWav()
+    {
+        if (ndspReady)
+            ndspChnWaveBufClear(0);
+        if (wavAllocation)
+            linearFree(wavAllocation);
+        wavAllocation = nullptr;
+        wavAllocationSize = 0;
+        wavBuffer = {};
+        if (ndspReady)
+        {
+            ndspExit();
+            ndspReady = false;
+        }
+    }
+
+    bool PlayWav(const char* path)
+    {
+        StopWav();
+        struct stat info = {};
+        if (stat(path, &info) != 0 || info.st_size <= 44 || info.st_size > 2 * 1024 * 1024)
+        {
+            std::snprintf(musicMessage, sizeof(musicMessage),
+                "WAV must be between 44 B and 2 MB");
+            return false;
+        }
+        const u32 fileSize = static_cast<u32>(info.st_size);
+        wavAllocation = static_cast<u8*>(linearAlloc(fileSize));
+        wavAllocationSize = wavAllocation ? fileSize : 0;
+        if (!wavAllocation)
+        {
+            std::snprintf(musicMessage, sizeof(musicMessage), "Not enough audio memory");
+            return false;
+        }
+        FILE* file = std::fopen(path, "rb");
+        if (!file || std::fread(wavAllocation, 1, fileSize, file) != fileSize)
+        {
+            if (file)
+                std::fclose(file);
+            StopWav();
+            std::snprintf(musicMessage, sizeof(musicMessage), "Could not read WAV");
+            return false;
+        }
+        std::fclose(file);
+        if (std::memcmp(wavAllocation, "RIFF", 4) != 0 ||
+            std::memcmp(wavAllocation + 8, "WAVE", 4) != 0)
+        {
+            StopWav();
+            std::snprintf(musicMessage, sizeof(musicMessage), "Not a RIFF WAV file");
+            return false;
+        }
+
+        u16 channels = 0;
+        u16 bits = 0;
+        u16 format = 0;
+        u32 sampleRate = 0;
+        u32 dataOffset = 0;
+        u32 dataSize = 0;
+        u32 offset = 12;
+        while (offset + 8 <= fileSize)
+        {
+            const u8* chunk = wavAllocation + offset;
+            const u32 chunkSize = ReadU32(chunk + 4);
+            const u32 next = offset + 8 + chunkSize + (chunkSize & 1);
+            if (next > fileSize)
+                break;
+            if (std::memcmp(chunk, "fmt ", 4) == 0 && chunkSize >= 16)
+            {
+                format = ReadU16(chunk + 8);
+                channels = ReadU16(chunk + 10);
+                sampleRate = ReadU32(chunk + 12);
+                bits = ReadU16(chunk + 22);
+            }
+            else if (std::memcmp(chunk, "data", 4) == 0)
+            {
+                dataOffset = offset + 8;
+                dataSize = chunkSize;
+            }
+            offset = next;
+        }
+        if (format != 1 || bits != 16 || (channels != 1 && channels != 2) ||
+            sampleRate == 0 || dataOffset == 0 || dataSize == 0 ||
+            dataOffset + dataSize > fileSize)
+        {
+            StopWav();
+            std::snprintf(musicMessage, sizeof(musicMessage),
+                "Only 16-bit PCM WAV is supported");
+            return false;
+        }
+        if (R_FAILED(ndspInit()))
+        {
+            StopWav();
+            std::snprintf(musicMessage, sizeof(musicMessage), "Audio service unavailable");
+            return false;
+        }
+        ndspReady = true;
+        ndspChnReset(0);
+        ndspChnSetInterp(0, NDSP_INTERP_LINEAR);
+        ndspChnSetRate(0, static_cast<float>(sampleRate));
+        ndspChnSetFormat(0, channels == 1 ? NDSP_FORMAT_MONO_PCM16 : NDSP_FORMAT_STEREO_PCM16);
+        float mix[12] = {};
+        mix[0] = 1.0f;
+        mix[1] = 1.0f;
+        ndspChnSetMix(0, mix);
+        DSP_FlushDataCache(wavAllocation + dataOffset, dataSize);
+        wavBuffer.data_vaddr = wavAllocation + dataOffset;
+        wavBuffer.nsamples = dataSize / (2 * channels);
+        ndspChnWaveBufAdd(0, &wavBuffer);
+        std::snprintf(musicMessage, sizeof(musicMessage), "Playing 16-bit PCM WAV");
+        return true;
+    }
+
+    void ActivateMusicSelection()
+    {
+        if (musicSelected >= musicEntryCount)
+            return;
+        char path[192] = {};
+        BuildChildPath(path, sizeof(path), "sdmc:/music", musicEntries[musicSelected].name);
+        const char* dot = std::strrchr(musicEntries[musicSelected].name, '.');
+        if (dot && (std::strcmp(dot, ".wav") == 0 || std::strcmp(dot, ".WAV") == 0))
+        {
+            PlayWav(path);
+            return;
+        }
+        if (musicQueueCount >= 4)
+        {
+            std::snprintf(musicMessage, sizeof(musicMessage), "Music queue full");
+            return;
+        }
+        std::snprintf(musicQueue[musicQueueCount], sizeof(musicQueue[musicQueueCount]),
+            "%s", musicEntries[musicSelected].name);
+        ++musicQueueCount;
+        std::snprintf(musicMessage, sizeof(musicMessage),
+            "Queued; decoder not enabled for this format");
+    }
+
     bool HasAudioExtension(const char* name)
     {
         const char* dot = std::strrchr(name, '.');
@@ -79,8 +234,6 @@ namespace
             std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0 ||
             std::strcmp(dot, ".m4a") == 0 || std::strcmp(dot, ".M4A") == 0;
     }
-
-    void BuildChildPath(char* output, unsigned outputSize, const char* path, const char* name);
 
     void LoadSimpleFiles(const char* path, SimpleEntry* output, int* count,
         bool (*accept)(const char*))
@@ -164,6 +317,42 @@ namespace
     {
         if (noteSelected < noteEntryCount)
             noteOpen = true;
+    }
+
+    void EditSelectedNote()
+    {
+        if (noteSelected >= noteEntryCount)
+            return;
+        char path[192] = {};
+        BuildChildPath(path, sizeof(path), "sdmc:/3ds/3DSML/notes",
+            noteEntries[noteSelected].name);
+        char text[2048] = {};
+        FILE* file = std::fopen(path, "rb");
+        if (file)
+        {
+            std::fread(text, 1, sizeof(text) - 1, file);
+            std::fclose(file);
+        }
+        SwkbdState keyboard = {};
+        swkbdInit(&keyboard, SWKBD_TYPE_NORMAL, 2, -1);
+        swkbdSetHintText(&keyboard, "Write your note");
+        swkbdSetInitialText(&keyboard, text);
+        swkbdSetButton(&keyboard, SWKBD_BUTTON_LEFT, "Cancel", false);
+        swkbdSetButton(&keyboard, SWKBD_BUTTON_RIGHT, "Save", true);
+        const SwkbdButton result = swkbdInputText(&keyboard, text, sizeof(text));
+        if (result == SWKBD_BUTTON_RIGHT)
+        {
+            file = std::fopen(path, "wb");
+            if (file)
+            {
+                std::fwrite(text, 1, std::strlen(text), file);
+                std::fclose(file);
+                SetStatus("Note saved");
+                LoadNotes();
+            }
+            else
+                SetStatus("Could not save note");
+        }
     }
 
     bool IsCia(const char* name)
@@ -416,6 +605,7 @@ namespace
             UI::DrawText("Create SD:/music and add MP3/WAV/OGG/M4A files.", 20, 116,
                 0.36f, colors.muted);
         }
+        UI::DrawText(musicMessage, 20, 174, 0.38f, colors.muted);
         UI::DrawText(musicQueueCount == 0 ? "Queue empty" : "Queue ready",
             20, 187, 0.42f, colors.accentDark);
     }
@@ -447,7 +637,7 @@ namespace
                 if (lineNumber == 0)
                     UI::DrawText("Blank note", 20, 80, 0.42f, colors.muted);
             }
-            UI::DrawText("B Notes   A editing foundation", 16, 219, 0.36f, colors.accentDark);
+            UI::DrawText("A Edit   B Notes", 16, 219, 0.36f, colors.accentDark);
             return;
         }
         UI::DrawText("Notes", 18, 18, 0.70f, colors.ink);
@@ -462,7 +652,7 @@ namespace
         }
         if (noteEntryCount == 0)
             UI::DrawText("No notes yet. Press X to create one.", 20, 90, 0.46f, colors.muted);
-        UI::DrawText("A Open   X New note   B Back", 16, 219, 0.36f, colors.muted);
+        UI::DrawText("A Open   X New   B Back", 16, 219, 0.36f, colors.muted);
     }
 
     void DrawPower(const UI::Palette& colors)
@@ -719,21 +909,13 @@ namespace Modules
             if (pressed & KEY_DOWN && musicSelected + 1 < musicEntryCount) ++musicSelected;
             if (pressed & KEY_X)
                 LoadMusic();
-            if ((pressed & KEY_A) && musicSelected < musicEntryCount && musicQueueCount < 4)
-            {
-                std::snprintf(musicQueue[musicQueueCount], sizeof(musicQueue[musicQueueCount]),
-                    "%s", musicEntries[musicSelected].name);
-                ++musicQueueCount;
-            }
+            if (pressed & KEY_A)
+                ActivateMusicSelection();
             if (touchPressed && touch.py >= 72 && touch.py < 210)
             {
                 musicSelected = (static_cast<int>(touch.py) - 72) / 11;
-                if (musicSelected < musicEntryCount && musicQueueCount < 4)
-                {
-                    std::snprintf(musicQueue[musicQueueCount], sizeof(musicQueue[musicQueueCount]),
-                        "%s", musicEntries[musicSelected].name);
-                    ++musicQueueCount;
-                }
+                if (musicSelected < musicEntryCount)
+                    ActivateMusicSelection();
             }
         }
         if (app == Launcher::App::Notes)
@@ -742,6 +924,8 @@ namespace Modules
                 LoadNotes();
             if (noteOpen)
             {
+                if (pressed & KEY_A)
+                    EditSelectedNote();
                 if (pressed & KEY_B)
                 {
                     noteOpen = false;
@@ -772,9 +956,33 @@ namespace Modules
             {
                 if (powerSelected == 4)
                     return Launcher::App::Count;
-                std::snprintf(powerMessage, sizeof(powerMessage),
-                    "'%s' needs hardware validation", powerSelected == 0 ? "Power off" :
-                    powerSelected == 1 ? "Restart" : powerSelected == 2 ? "Sleep" : "HB Launcher");
+                if (powerSelected == 0)
+                {
+                    const Result result = PTMSYSM_ShutdownAsync(0);
+                    if (R_SUCCEEDED(result))
+                        return Launcher::App::Count;
+                    std::snprintf(powerMessage, sizeof(powerMessage), "Shutdown failed: 0x%08lX",
+                        static_cast<unsigned long>(result));
+                }
+                else if (powerSelected == 1)
+                {
+                    const Result result = PTMSYSM_RebootAsync(0);
+                    if (R_SUCCEEDED(result))
+                        return Launcher::App::Count;
+                    std::snprintf(powerMessage, sizeof(powerMessage), "Restart failed: 0x%08lX",
+                        static_cast<unsigned long>(result));
+                }
+                else if (powerSelected == 2)
+                {
+                    PtmWakeEvents wakeEvents = {};
+                    const Result result = APT_SleepSystem(&wakeEvents);
+                    std::snprintf(powerMessage, sizeof(powerMessage),
+                        R_SUCCEEDED(result) ? "Sleep returned normally" : "Sleep failed: 0x%08lX",
+                        static_cast<unsigned long>(result));
+                }
+                else
+                    std::snprintf(powerMessage, sizeof(powerMessage),
+                        "HB Launcher needs system-specific handoff");
             }
             if (touchPressed && touch.py >= 72 && touch.py < 205)
             {
@@ -783,7 +991,16 @@ namespace Modules
             }
         }
         if (pressed & KEY_B || (touchPressed && touch.py >= 220 && touch.px < 160))
+        {
+            if (app == Launcher::App::Music)
+                StopWav();
             return Launcher::App::Count;
+        }
         return app;
+    }
+
+    void Shutdown()
+    {
+        StopWav();
     }
 }

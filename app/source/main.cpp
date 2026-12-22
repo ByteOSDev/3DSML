@@ -102,6 +102,7 @@ int main(int, char**)
         ++animationFrame;
     }
 
+    Modules::Shutdown();
     UI::Shutdown();
     gfxExit();
     return 0;

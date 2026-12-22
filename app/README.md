@@ -10,7 +10,7 @@ Run from this directory on the development Mac after installing devkitPro's 3DS 
 make
 ```
 
-The default build produces `3DSML.3dsx` and `3DSML.elf`. `make cia` additionally produces a development CIA package. Settings, YACM, Music, Notes, and Power each have an initial module foundation; hardware-sensitive playback, title installation, note editing/drawing, and power calls remain gated.
+The default build produces `3DSML.3dsx` and `3DSML.elf`. `make cia` additionally produces a development CIA package. Settings, YACM, Music, Notes, and Power each have an initial module foundation; hardware-sensitive playback, title installation, note drawing, and Homebrew Launcher handoff remain gated.
 
 ## Architecture
 

@@ -1,6 +1,6 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.2.0-dev.4`
+**Current version:** `0.2.0-dev.5`
 **Status:** Active development / pre-hardware validation
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
@@ -21,7 +21,7 @@ The current development build contains:
 - A bug-fix pass covering launcher state restoration, frame text rendering, settings-file validation, and filesystem edge cases.
 - Foundations for all five apps: Settings, YACM, Music, Notes, and Power now have distinct navigation and state instead of placeholder-only pages.
 
-**Important:** This is an early development build. YACM does not install titles or modify protected system content; selected CIA files are only staged in an in-memory queue. Music queues files but does not decode/play them. Notes currently creates and previews text files without an on-device editor. Power displays guarded actions without issuing unvalidated shutdown/restart calls. The app has not yet been verified on physical 3DS hardware.
+**Important:** This is an early development build. YACM does not install titles or modify protected system content; selected CIA files are only staged in an in-memory queue. Music can play bounded 16-bit PCM WAV files and queues other supported extensions without decoding them. Notes creates, edits, and previews text files through the native software keyboard; drawing is not implemented yet. Power uses libctru shutdown, restart, and sleep calls, but those actions have not been physically validated. The app has not yet been verified on physical 3DS hardware.
 
 ## Project goals
 
