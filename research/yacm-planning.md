@@ -6,7 +6,12 @@
 
 YACM means **Yet Another CIA Manager**. It is the title/content-management module inside **3DS Multipurpose Loader**.
 
-The user wants it to take inspiration from NSA, rather than simply reproduce NSA. The intended differentiator is customizability.
+The user wants it to take inspiration from NSA, rather than simply reproduce NSA. Two directions are confirmed:
+
+- **Customization level: Everything.** YACM should provide comprehensive customization of layout, themes/colors, controls, sorting/filtering, and configurable menus/actions.
+- **Feature ambition: More.** Aim to exceed NSA's feature set where practical. NSA is a reference point, not a ceiling.
+
+These decisions establish the ambition, not a promise that every proposed feature will be included in the first release.
 
 Reference: https://gbatemp.net/threads/release-nsa-a-modernized-fbi-send-games-and-saves-to-another-3ds-a-homebrew-store-and-a-web-manager.686795/
 
@@ -55,18 +60,30 @@ NSA describes itself as an open-source title manager forked from FBI 2.6.1. Its 
 - Keep catalog metadata separate from the core title manager so it can be updated independently.
 - Do not assume every catalog entry is compatible with O3DS.
 
-### G. Customization (proposed differentiator)
-Potential controls:
-- Reorder, hide, and show dashboard sections.
-- Choose grid or list view.
-- Change sort order and default filters.
-- Select compact or detailed title cards.
-- Choose accent color and light/dark appearance.
-- Toggle optional panels and metadata fields.
-- Configure which actions appear in context menus.
-- Save preferences persistently.
+### G. Comprehensive customization (confirmed direction)
+The user selected the highest customization level: **everything**. Plan a coherent customization system covering:
 
-Customization should not make essential actions difficult to find.
+**Layout**
+- Reorder, resize, hide, and show dashboard entries/sections where appropriate.
+- Choose grid, list, and other useful browsing layouts.
+- Configure the placement and visibility of optional panels.
+
+**Appearance**
+- Select themes, accent colors, light/dark modes, and display density.
+- Support module-specific appearance options as well as shared 3DSML styling.
+- Keep theme packs and user preferences separate from core application data.
+
+**Controls and navigation**
+- Configure available shortcuts and navigation behavior where technically supported.
+- Customize which actions are readily available in context menus and toolbars.
+- Offer sensible defaults and a reset-to-defaults option.
+
+**Organization**
+- Configure sorting, filters, grouping, and default library views.
+- Toggle metadata fields and optional information panels.
+- Persist preferences across launches.
+
+Customization should be broad without making essential tasks hard to find. Provide safe defaults, clear previews where useful, and recovery/reset paths if a layout becomes confusing.
 
 ## 3. O3DS constraints
 
@@ -80,35 +97,72 @@ O3DS is the minimum supported hardware. Design decisions should prioritize:
 
 NSA's feature set is a comparison point, not a guarantee that every feature is practical on O3DS.
 
-## 4. Suggested first-release scope
+## 4. Feature ambition and release strategy
 
-A reasonable starting proposal is:
+The user selected **more**: YACM should aim to provide more capability than NSA where practical. This means the research plan should look beyond NSA's current feature set, identify useful additions, and evaluate them against actual O3DS limits. It does not mean adding features indiscriminately or sacrificing reliability.
 
-**Core**
-1. Installed-title browser with search and sorting.
-2. Title details view.
-3. SD card file browser.
-4. Save-data backup/restore for supported categories.
-5. Customizable dashboard (reorder/hide sections, list/grid, appearance).
-6. Clear confirmation and error handling.
+A candidate feature map is:
 
-**Later, after core stability**
-- Local-network file receiving.
-- Browser-based local management.
-- Homebrew catalog integration.
-- Cross-console transfer features.
-- Additional advanced/system utilities.
+**Foundation**
+1. Installed-title library with search, sorting, filters, grouping, and detailed title information.
+2. Clear title/content actions with progress, validation, confirmations, and recoverable error handling.
+3. SD card file browser with multi-select and common file operations.
+4. Save-data backup/restore for supported categories, with metadata and overwrite protection.
+5. Fully customizable dashboard and persistent preferences.
+6. Accessibility/usability options such as adjustable density, clear focus states, and consistent controls.
 
-This is a recommendation for discussion, not a finalized scope.
+**Expanded capabilities to investigate**
+- Batch operations for appropriate file/title tasks.
+- Recently used items, favorites, pinned locations, and configurable quick actions.
+- Storage analysis and useful summaries of SD-card usage.
+- Better title grouping and relationship views for base titles, updates, and DLC.
+- Import/export of YACM settings and layouts.
+- A guided help/tutorial system.
+- Optional local-network file receiving and browser-based management.
+- Optional homebrew catalog integration with compatibility information.
+- Cross-console transfer workflows, if feasible and safe.
+- Additional file/media utilities that fit the 3DSML suite without duplicating its Music and Notes modules.
+
+This list is a research backlog, not a finalized implementation checklist. Each candidate needs a value, complexity, memory/network cost, and O3DS compatibility assessment.
+
+**Release planning**
+- First establish a dependable local foundation: title library, core title details/actions, SD browser, save tools, and the customization framework.
+- Add advanced features in independently testable modules.
+- Keep network services off until explicitly enabled; show a clear active state and provide an obvious stop control.
+- Do not expose risky system areas as ordinary file operations.
+- Do not let optional features consume memory or slow the core interface when they are unused.
+
+The exact first-release boundary remains open. “More than NSA” is the long-term ambition, not a reason to overload the first release.
 
 ## 5. Decisions to make
 
-1. Which groups are essential for the first release: title library, content actions, save tools, SD browser, remote features, homebrew catalog, customization?
-2. What does “more customizable” mean most: dashboard layout, appearance/themes, configurable actions, or all of these?
-3. Should YACM be a complete separate app-like module inside 3DSML, or open as a distinct full-screen experience?
-4. Should remote management and a homebrew catalog be postponed until the local O3DS experience is stable?
-5. Which actions should be excluded from the first release to keep the app simple and reliable?
+1. Which foundation features are mandatory for the first public release, and which can follow shortly after?
+2. Which expanded capabilities provide the most value beyond NSA, and which should be deferred?
+3. Should YACM be a complete app-like module inside 3DSML, or open as a distinct full-screen experience?
+4. What exact O3DS memory and performance budgets should each module meet?
+5. Which advanced/system actions should be excluded entirely, rather than merely deferred?
 
 ## 6. Design principle
 
 YACM should feel like a cohesive 3DSML module, not a direct NSA clone. Reuse the overall 3DSML design language while allowing YACM-specific layout preferences. The O3DS experience takes priority over feature count.
+
+
+## 7. Confirmed user decisions (2026-12-22)
+
+| Decision | Confirmed direction |
+|---|---|
+| Customization | **Everything** — comprehensive layout, theme/color, control, sorting/filtering, and configurable menu/action customization. |
+| Feature ambition | **More** — aim to exceed NSA's capabilities where practical. |
+
+The decisions above are binding product direction for future planning. They do not finalize the implementation scope or guarantee every proposed feature. The O3DS baseline is mandatory; New 3DS-specific enhancements may be optional only if they do not compromise O3DS. Prefer modular features, bounded memory use, lazy loading, optional services, and direct testing on original hardware.
+
+## 8. Evaluation checklist for every advanced feature
+
+Before adding a feature to a release, record:
+- User value and how it improves on the existing YACM/NSA experience.
+- O3DS compatibility evidence and real-hardware test status.
+- Peak memory use and impact on responsiveness.
+- SD storage requirements and data integrity behavior.
+- Whether it needs network access or background activity.
+- Failure handling, user confirmation, and recovery behavior.
+- Whether it belongs in the core, should be optional, or should be deferred.
