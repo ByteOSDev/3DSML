@@ -41,8 +41,8 @@ int main(int, char**)
             const bool touchedBack = touchPressed &&
                 touch.py >= 220 && touch.py <= 240 && touch.px <= 160;
 
-            selected = Modules::Update(selected, pressed, touchPressed, touch,
-                yacmPath, sizeof(yacmPath));
+            selected = Modules::Update(selected, pressed, touchPressed, touchDown,
+                touch, yacmPath, sizeof(yacmPath));
             if (selected == Launcher::App::Count || touchedBack)
             {
                 inModule = false;

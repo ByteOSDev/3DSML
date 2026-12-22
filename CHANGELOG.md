@@ -2,6 +2,22 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-beta.1] — 2026-12-22
+
+Major beta milestone for the integrated module workflows. Physical Original 3DS validation is still required.
+
+### Added
+- Real CIA installation through AM with a bounded static transfer buffer, explicit two-step queue confirmation, cancellation on write failure, and post-install queue removal.
+- Touch drawing notes saved as compact `.draw` files with up to 256 points and redraw-on-open behavior.
+- Native text-note editing through the 3DS software keyboard.
+- Bounded 16-bit PCM WAV playback through NDSP, with RIFF/WAVE validation, mono/stereo support, and cleanup on stop/exit.
+- Homebrew Launcher loader application handoff using the standard loader title ID, with failure feedback.
+
+### Safety and compatibility limits
+- MP3, OGG, and M4A are discovered and queued but do not decode in this build because the local devkitPro environment does not provide the optional decoder ports.
+- CIA installation, power calls, audio playback, drawing persistence, and Homebrew Launcher handoff all require physical-console validation.
+- The installer changes system title state; use only on a console and content you own and understand.
+
 ## [0.2.0-dev.5] — 2026-12-22
 
 Functionality pass over the module foundations. This is not a hardware-validated release.

@@ -9,5 +9,5 @@ namespace Modules
     void DrawTop(Launcher::App app, const char* path);
     void Draw(Launcher::App app, const char* path);
     Launcher::App Update(Launcher::App app, u32 pressed, bool touchPressed,
-        const touchPosition& touch, char* path, unsigned pathSize);
+        bool touchDown, const touchPosition& touch, char* path, unsigned pathSize);
 }

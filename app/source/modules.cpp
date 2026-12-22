@@ -34,6 +34,7 @@ namespace
     char currentPath[192] = "sdmc:/";
     char queuedFiles[MAX_QUEUE][192] = {};
     int queueCount = 0;
+    bool installConfirm = false;
     char statusMessage[64] = "Ready";
     int settingsSection = 0;
     int settingsItem = 0;
@@ -55,8 +56,13 @@ namespace
     int noteSelected = 0;
     bool notesLoaded = false;
     bool noteOpen = false;
+    bool noteDrawing = false;
+    struct DrawingPoint { u16 x; u16 y; };
+    DrawingPoint drawingPoints[256] = {};
+    int drawingPointCount = 0;
     int powerSelected = 0;
     char powerMessage[64] = "Choose an action";
+    u8 installBuffer[32 * 1024] = {};
     u8* wavAllocation = nullptr;
     u32 wavAllocationSize = 0;
     ndspWaveBuf wavBuffer = {};
@@ -73,6 +79,64 @@ namespace
     void SetStatus(const char* value)
     {
         std::snprintf(statusMessage, sizeof(statusMessage), "%s", value);
+    }
+
+    bool InstallCia(const char* path)
+    {
+        FILE* file = std::fopen(path, "rb");
+        if (!file)
+        {
+            SetStatus("CIA could not be opened");
+            return false;
+        }
+        Handle ciaHandle = 0;
+        Result result = AM_StartCiaInstall(MEDIATYPE_SD, &ciaHandle);
+        if (R_FAILED(result))
+        {
+            std::fclose(file);
+            std::snprintf(statusMessage, sizeof(statusMessage),
+                "CIA install start failed: 0x%08lX", static_cast<unsigned long>(result));
+            return false;
+        }
+        u64 offset = 0;
+        bool success = true;
+        while (true)
+        {
+            const size_t read = std::fread(installBuffer, 1, sizeof(installBuffer), file);
+            if (read == 0)
+            {
+                if (std::ferror(file))
+                    success = false;
+                break;
+            }
+            u32 written = 0;
+            result = FSFILE_Write(ciaHandle, &written, offset, installBuffer,
+                static_cast<u32>(read), 0);
+            if (R_FAILED(result) || written != read)
+            {
+                success = false;
+                break;
+            }
+            offset += written;
+        }
+        std::fclose(file);
+        if (!success)
+        {
+            AM_CancelCIAInstall(ciaHandle);
+            svcCloseHandle(ciaHandle);
+            SetStatus("CIA data write failed");
+            return false;
+        }
+        result = AM_FinishCiaInstall(ciaHandle);
+        svcCloseHandle(ciaHandle);
+        if (R_FAILED(result))
+        {
+            std::snprintf(statusMessage, sizeof(statusMessage),
+                "CIA install failed: 0x%08lX", static_cast<unsigned long>(result));
+            return false;
+        }
+        SetStatus("CIA installed successfully");
+        return true;
     }
 
     void BuildChildPath(char* output, unsigned outputSize, const char* path, const char* name);
@@ -261,11 +325,12 @@ namespace
         closedir(directory);
     }
 
-    bool IsTextNote(const char* name)
+    bool IsNoteFile(const char* name)
     {
         const char* dot = std::strrchr(name, '.');
         return dot && (std::strcmp(dot, ".txt") == 0 || std::strcmp(dot, ".md") == 0 ||
-            std::strcmp(dot, ".TXT") == 0 || std::strcmp(dot, ".MD") == 0);
+            std::strcmp(dot, ".TXT") == 0 || std::strcmp(dot, ".MD") == 0 ||
+            std::strcmp(dot, ".draw") == 0 || std::strcmp(dot, ".DRAW") == 0);
     }
 
     void LoadMusic()
@@ -285,7 +350,7 @@ namespace
     void LoadNotes()
     {
         EnsureNotesDirectory();
-        LoadSimpleFiles("sdmc:/3ds/3DSML/notes", noteEntries, &noteEntryCount, IsTextNote);
+        LoadSimpleFiles("sdmc:/3ds/3DSML/notes", noteEntries, &noteEntryCount, IsNoteFile);
         noteSelected = noteEntryCount > 0 ? noteSelected < noteEntryCount ? noteSelected : noteEntryCount - 1 : 0;
         notesLoaded = true;
     }
@@ -316,12 +381,80 @@ namespace
     void OpenSelectedNote()
     {
         if (noteSelected < noteEntryCount)
+        {
+            const char* dot = std::strrchr(noteEntries[noteSelected].name, '.');
+            noteDrawing = dot && (std::strcmp(dot, ".draw") == 0 ||
+                std::strcmp(dot, ".DRAW") == 0);
+            if (noteDrawing)
+            {
+                drawingPointCount = 0;
+                char path[192] = {};
+                BuildChildPath(path, sizeof(path), "sdmc:/3ds/3DSML/notes",
+                    noteEntries[noteSelected].name);
+                FILE* file = std::fopen(path, "rb");
+                if (file)
+                {
+                    u16 storedCount = 0;
+                    std::fread(&storedCount, sizeof(storedCount), 1, file);
+                    drawingPointCount = storedCount < 256 ? storedCount : 256;
+                    std::fread(drawingPoints, sizeof(DrawingPoint), drawingPointCount, file);
+                    std::fclose(file);
+                }
+            }
             noteOpen = true;
+        }
+    }
+
+    void SaveDrawing()
+    {
+        if (!noteDrawing || noteSelected >= noteEntryCount)
+            return;
+        char path[192] = {};
+        BuildChildPath(path, sizeof(path), "sdmc:/3ds/3DSML/notes",
+            noteEntries[noteSelected].name);
+        FILE* file = std::fopen(path, "wb");
+        if (!file)
+        {
+            SetStatus("Could not save drawing");
+            return;
+        }
+        const u16 count = static_cast<u16>(drawingPointCount);
+        std::fwrite(&count, sizeof(count), 1, file);
+        std::fwrite(drawingPoints, sizeof(DrawingPoint), drawingPointCount, file);
+        std::fclose(file);
+        SetStatus("Drawing saved");
+    }
+
+    void CreateDrawing()
+    {
+        EnsureNotesDirectory();
+        char path[192] = {};
+        for (int index = 1; index < 100; ++index)
+        {
+            std::snprintf(path, sizeof(path), "sdmc:/3ds/3DSML/notes/drawing-%02d.draw", index);
+            FILE* file = std::fopen(path, "rb");
+            if (file)
+            {
+                std::fclose(file);
+                continue;
+            }
+            file = std::fopen(path, "wb");
+            if (file)
+            {
+                const u16 count = 0;
+                std::fwrite(&count, sizeof(count), 1, file);
+                std::fclose(file);
+            }
+            SetStatus("Created a drawing note");
+            LoadNotes();
+            return;
+        }
+        SetStatus("Drawing limit reached");
     }
 
     void EditSelectedNote()
     {
-        if (noteSelected >= noteEntryCount)
+        if (noteSelected >= noteEntryCount || noteDrawing)
             return;
         char path[192] = {};
         BuildChildPath(path, sizeof(path), "sdmc:/3ds/3DSML/notes",
@@ -570,10 +703,9 @@ namespace
     void DrawQueue()
     {
         const UI::Palette& colors = UI::Colors();
-        UI::DrawText("Install queue foundation", 20, 119, 0.55f, colors.ink);
-        UI::DrawText("Selected CIA files are staged here for a future", 20, 143,
-            0.38f, colors.muted);
-        UI::DrawText("validated installer workflow.", 20, 157, 0.38f, colors.muted);
+        UI::DrawText("CIA install queue", 20, 119, 0.55f, colors.ink);
+        UI::DrawText(installConfirm ? "Press A again to install the first item" :
+            "A Install first   X Clear queue", 20, 143, 0.38f, colors.muted);
         for (int i = 0; i < queueCount; ++i)
         {
             const char* slash = std::strrchr(queuedFiles[i], '/');
@@ -582,8 +714,8 @@ namespace
         }
         if (queueCount == 0)
             UI::DrawText("Queue is empty", 22, 178, 0.42f, colors.muted);
-        UI::DrawText("No installation is performed in this build.", 20, 219,
-            0.36f, colors.accentDark);
+        UI::DrawText("B Browser   YACM validates each CIA through AM", 20, 219,
+            0.34f, colors.accentDark);
     }
 
     void DrawMusic(const UI::Palette& colors)
@@ -614,6 +746,17 @@ namespace
     {
         if (noteOpen)
         {
+            if (noteDrawing)
+            {
+                UI::DrawText("Drawing note", 18, 18, 0.70f, colors.ink);
+                UI::DrawText(noteEntries[noteSelected].name, 18, 47, 0.42f,
+                    colors.accentDark);
+                for (int i = 0; i < drawingPointCount; ++i)
+                    UI::FillRect(drawingPoints[i].x, drawingPoints[i].y, 3, 3, colors.accent);
+                UI::DrawText("Touch to draw   B Save and close", 16, 219, 0.36f,
+                    colors.accentDark);
+                return;
+            }
             UI::DrawText("Note preview", 18, 18, 0.70f, colors.ink);
             UI::DrawText(noteEntries[noteSelected].name, 18, 47, 0.42f, colors.accentDark);
             char path[192] = {};
@@ -652,7 +795,7 @@ namespace
         }
         if (noteEntryCount == 0)
             UI::DrawText("No notes yet. Press X to create one.", 20, 90, 0.46f, colors.muted);
-        UI::DrawText("A Open   X New   B Back", 16, 219, 0.36f, colors.muted);
+        UI::DrawText("A Open   X Text   Y Draw   B Back", 16, 219, 0.34f, colors.muted);
     }
 
     void DrawPower(const UI::Palette& colors)
@@ -813,7 +956,7 @@ namespace Modules
     }
 
     Launcher::App Update(Launcher::App app, u32 pressed, bool touchPressed,
-        const touchPosition& touch, char* path, unsigned pathSize)
+        bool touchDown, const touchPosition& touch, char* path, unsigned pathSize)
     {
         if (app == Launcher::App::YACM)
         {
@@ -862,8 +1005,35 @@ namespace Modules
                 }
                 CopyString(path, pathSize, currentPath);
             }
-            else if (pressed & KEY_B)
-                yacmView = VIEW_BROWSER;
+            else
+            {
+                if (pressed & KEY_X)
+                {
+                    queueCount = 0;
+                    installConfirm = false;
+                    SetStatus("Install queue cleared");
+                }
+                if (pressed & KEY_A)
+                {
+                    if (queueCount == 0)
+                        SetStatus("Install queue is empty");
+                    else if (!installConfirm)
+                        installConfirm = true;
+                    else if (InstallCia(queuedFiles[0]))
+                    {
+                        for (int index = 1; index < queueCount; ++index)
+                            std::snprintf(queuedFiles[index - 1], sizeof(queuedFiles[index - 1]),
+                                "%s", queuedFiles[index]);
+                        --queueCount;
+                        installConfirm = false;
+                    }
+                }
+                if (pressed & KEY_B)
+                {
+                    installConfirm = false;
+                    yacmView = VIEW_BROWSER;
+                }
+            }
             if (touchPressed && touch.py >= 220 && touch.px < 160)
                 return Launcher::App::Count;
             return app;
@@ -924,11 +1094,21 @@ namespace Modules
                 LoadNotes();
             if (noteOpen)
             {
+                if (noteDrawing && touchDown && touch.py < 215 && drawingPointCount < 256)
+                {
+                    drawingPoints[drawingPointCount++] = {
+                        static_cast<u16>(touch.px), static_cast<u16>(touch.py) };
+                }
+                if (noteDrawing && (pressed & KEY_X))
+                    drawingPointCount = 0;
                 if (pressed & KEY_A)
                     EditSelectedNote();
                 if (pressed & KEY_B)
                 {
+                    if (noteDrawing)
+                        SaveDrawing();
                     noteOpen = false;
+                    noteDrawing = false;
                     return app;
                 }
             }
@@ -938,6 +1118,8 @@ namespace Modules
                 if (pressed & KEY_DOWN && noteSelected + 1 < noteEntryCount) ++noteSelected;
                 if (pressed & KEY_X)
                     CreateNote();
+                if (pressed & KEY_Y)
+                    CreateDrawing();
                 if (pressed & KEY_A)
                     OpenSelectedNote();
                 if (touchPressed && touch.py >= 72 && touch.py < 210)
@@ -981,8 +1163,22 @@ namespace Modules
                         static_cast<unsigned long>(result));
                 }
                 else
-                    std::snprintf(powerMessage, sizeof(powerMessage),
-                        "HB Launcher needs system-specific handoff");
+                {
+                    constexpr u64 HOMEbrew_LAUNCHER_LOADER = 0x000400000F800100ULL;
+                    Result result = APT_PrepareToDoApplicationJump(0,
+                        HOMEbrew_LAUNCHER_LOADER, MEDIATYPE_SD);
+                    if (R_SUCCEEDED(result))
+                    {
+                        u8 hmac[0x20] = {};
+                        result = APT_DoApplicationJump(nullptr, 0, hmac);
+                    }
+                    if (R_FAILED(result))
+                        std::snprintf(powerMessage, sizeof(powerMessage),
+                            "HB Launcher handoff failed: 0x%08lX",
+                            static_cast<unsigned long>(result));
+                    else
+                        return Launcher::App::Count;
+                }
             }
             if (touchPressed && touch.py >= 72 && touch.py < 205)
             {

@@ -1,4 +1,4 @@
-# 3DSML 0.2.0-dev.5
+# 3DSML 0.2.0-beta.1
 
 **Release stage:** Development snapshot
 **Date:** 2026-12-22
@@ -15,11 +15,14 @@
 - Bug fixes for launcher restoration, shared text rendering, settings validation, and SD path/file metadata handling.
 - Native 3DS software-keyboard editing for text notes.
 - Bounded 16-bit PCM WAV playback through NDSP; other formats remain queue-only.
+- Explicit CIA queue confirmation and AM-backed installation.
+- Touch drawing notes saved as compact `.draw` files.
+- Homebrew Launcher loader handoff path with error feedback.
 - Libctru-backed Power off, Restart, and Sleep calls with error feedback.
 
 ## Important limitations
 
-This build is an early development snapshot. Music playback, YACM installation, note drawing, and Homebrew Launcher handoff remain incomplete. Power calls are implemented but not hardware-validated. The build has compiled successfully on the development Mac, but it has not been tested on a physical Nintendo 3DS.
+This is a major beta snapshot. MP3/OGG/M4A decoding remains unavailable in the local build, and all install, playback, drawing, power, and handoff paths require physical Original 3DS testing. The build has compiled successfully on the development Mac.
 
 A CIA package can be generated locally with `make cia`, but it is not hardware-validated. Use the `.3dsx` build for development testing only until the checklist is completed.
 
