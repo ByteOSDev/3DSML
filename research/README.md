@@ -38,17 +38,9 @@ The sketch labels the application **“3DS Multipurpose Loader”** in the top l
 
 The notes describe this as “Yet another CIA manager” and compare it to **NSA**, a modernized FBI-derived 3DS title manager. The user supplied the exact reference: https://gbatemp.net/threads/release-nsa-a-modernized-fbi-send-games-and-saves-to-another-3ds-a-homebrew-store-and-a-web-manager.686795/
 
-The intended direction is a customizable alternative inspired by NSA. NSA's described feature set includes title management and installation, title/save transfers between consoles, save backup/restore, a homebrew store, remote web management, SD file browsing, and theming. These are reference capabilities, not automatically confirmed 3DSML requirements.
+The intended direction is a highly customizable alternative inspired by NSA, with an ambition to exceed NSA's feature set where practical. The user confirmed **everything** for customization: dashboard layout, themes and colors, controls, sorting, and configurable menus/actions. The user also selected **more** for feature ambition: investigate and plan capabilities beyond NSA, while keeping O3DS performance, memory, safety, and reliability as hard constraints.
 
-### Open questions
-
-- Which NSA-inspired capabilities should YACM include in its first release?
-- What specifically should be customizable (layout, visible actions, sorting/filtering, theme, settings, or something else)?
-- Which CIA-manager functions are wanted (for example: browsing installed titles, viewing title information, managing installed content, or other functions)?
-- What specifically should be customizable?
-- Should this module be included in the first release, or planned for a later phase?
-
-No CIA installation, deletion, or system-modification behavior is specified as a final requirement yet.
+This is a product direction, not a promise that every conceivable feature will ship. The YACM planning document records candidate capabilities, prioritization, and technical gates. Exact first-release scope remains open. No CIA installation, deletion, or system-modification behavior is finalized yet.
 
 ## 4. Music player
 
@@ -202,7 +194,7 @@ The implementation structure should be adjusted after the toolchain and module b
 
 The following are the main blockers to a stable specification:
 
-1. **YACM scope:** Which NSA-inspired features are required for the first release, and what parts should be customizable?
+1. **YACM scope:** The direction is confirmed: full customization and feature ambition beyond NSA where practical. The exact first-release feature list and feasibility gates still need agreement.
 2. **Development environment:** Confirm the intended build machine/OS and whether devkitPro/devkitARM is already installed.
 3. **Launcher:** Confirm screen responsibilities, tile arrangement, status indicators, and navigation behavior.
 4. **Music:** Choose initial formats, storage location, playback expectations, and first-launch layout(s).
@@ -262,3 +254,15 @@ The thread describes six switchable retro themes, library browsing by ID3 tags (
 Useful reference points for 3DSML include persistent theme selection, distinct interface designs, tag-driven browsing, album-art support, playlists, favorites, a touch-operated click wheel, and investigating lid-closed playback against O3DS constraints. These remain research observations, not confirmed requirements.
 
 Source: https://gbatemp.net/threads/ntapedeck-3ds-your-mp3-player-for-the-nintendo-3ds.685572/
+
+
+## 15. Confirmed YACM direction (2026-12-22)
+
+The user confirmed two product decisions for YACM:
+
+- **Customization: Everything.** Plan for comprehensive user control over dashboard layout, themes/appearance/colors, controls, sorting/filtering, and configurable menus/actions. Customization should be persistent and discoverable, while preserving sensible defaults and keeping essential actions accessible.
+- **Feature ambition: More.** YACM should aim to offer more capability than NSA where practical, rather than deliberately limiting itself to a small essentials-only manager. NSA remains a reference point, not a ceiling or a feature checklist to copy.
+
+These are confirmed design ambitions, not a commitment to ship every candidate feature. O3DS compatibility, memory/performance limits, reliability, and clear user control remain hard constraints. Features that cannot meet those constraints should be redesigned, made optional, or deferred. The first-release scope and individual advanced features still require planning.
+
+See [YACM feature planning](yacm-planning.md) for the expanded candidate feature map and prioritization.
