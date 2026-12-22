@@ -1,0 +1,17 @@
+BasicInfo:
+  Title                   : "3DSML"
+  CompanyCode             : "00"
+  ProductCode             : "CTR-H-3DSM"
+  ContentType             : Application
+  Logo                    : Nintendo
+
+TitleInfo:
+  UniqueId                : 0x0FF3D5
+  Category                : Application
+
+Option:
+  UseOnSD                 : true
+  FreeProductCode         : true
+  EnableCrypt             : false
+  EnableCompress          : true
+  MediaFootPadding        : false
