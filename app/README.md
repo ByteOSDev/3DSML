@@ -10,7 +10,7 @@ Run from this directory on the development Mac after installing devkitPro's 3DS 
 make
 ```
 
-The default build produces `3DSML.3dsx` and `3DSML.elf`. `make cia` additionally produces a development CIA package. The launcher, Settings foundation, and YACM SD browser are implemented; Music, Notes, and Power remain placeholders.
+The default build produces `3DSML.3dsx` and `3DSML.elf`. `make cia` additionally produces a development CIA package. The launcher, three-section Settings foundation, and YACM Browser/Storage/Queue views are implemented; Music, Notes, and Power remain placeholders.
 
 ## Architecture
 

@@ -2,6 +2,29 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-dev.2] — 2026-12-22
+
+Large development update focused on the launcher experience, Settings, and YACM foundations. This is not a hardware-validated release.
+
+### Added
+- Three-section Settings navigation: General, Themes, and Launcher.
+- Settings touch controls, shoulder theme cycling, and clearer reset/animation controls.
+- YACM Browser, Storage, and Queue views with touch/D-pad navigation.
+- CIA-only filtering, directory-first sorting, file-size display, and refresh controls.
+- SD-card total/free-space overview using filesystem metadata only.
+- A bounded in-memory CIA staging queue with visible status feedback; installation is intentionally not performed.
+- Contextual top-screen information for YACM path, view, and queue status.
+
+### Fixed
+- Returning from a module now restores a valid launcher selection.
+- YACM bottom-row touch actions no longer collide with the back affordance.
+- Safe child-path construction avoids compiler truncation warnings.
+
+### Not yet included
+- Physical-console validation, title installation, save management, file deletion/rename, or persistent install queues.
+- Functional Music, Notes, and Power modules.
+- Launcher reordering/hiding, OTA updates, imported theme formats, profiles, and network services.
+
 ## [0.2.0-dev.1] — 2026-12-22
 
 Development work after the completed beta foundation. This is not a hardware-validated release.

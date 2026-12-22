@@ -18,7 +18,9 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 - Launcher hold-B exit behavior.
 - Settings persistence under `sdmc:/3ds/3DSML/settings.cfg`.
 - Theme switching and reset behavior.
+- Settings section navigation and shoulder/touch theme controls.
 - YACM directory browsing on a real SD card, including long names and empty folders.
+- YACM CIA-only filtering, sorting toggle, storage overview, and queue status.
 - Suspend/resume, lid close, and clean exit behavior.
 - Memory use and responsiveness on an Original 3DS.
 

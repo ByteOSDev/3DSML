@@ -38,12 +38,15 @@ int main(int, char**)
         if (inModule)
         {
             const bool touchedBack = touchPressed &&
-                touch.py >= 198 && touch.py <= 240 && touch.px <= 160;
+                touch.py >= 220 && touch.py <= 240 && touch.px <= 160;
 
             selected = Modules::Update(selected, pressed, touchPressed, touch,
                 yacmPath, sizeof(yacmPath));
             if (selected == Launcher::App::Count || touchedBack)
+            {
                 inModule = false;
+                selected = static_cast<Launcher::App>(Settings::Current().lastApp);
+            }
         }
         else
         {
@@ -73,14 +76,7 @@ int main(int, char**)
         UI::DrawStatusBar();
 
         if (inModule)
-        {
-            UI::DrawText(Launcher::Name(selected), 18, 48, 0.82f, colors.ink);
-            UI::DrawText(Launcher::Description(selected), 18, 83, 0.48f, colors.muted);
-            UI::FillRect(18, 116, 364, 1, colors.line);
-            UI::DrawText("3DS Multipurpose Loader", 18, 142, 0.62f, colors.ink);
-            UI::DrawText("v0.2.0 development build", 18, 169, 0.45f, colors.muted);
-            UI::DrawText("B  Back", 18, 211, 0.45f, colors.accentDark);
-        }
+            Modules::DrawTop(selected, yacmPath);
         else
         {
             UI::DrawText("3DS Multipurpose Loader", 18, 48, 0.82f, colors.ink);
