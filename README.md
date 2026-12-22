@@ -36,7 +36,7 @@ Scan the specific code for the file you want.
 
 #### Homebrew Launcher — `3DSML.3dsx`
 
-[![3DSML 3DSX download QR](docs/qr/3DSML-3dsx.svg)](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.6/3DSML.3dsx)
+<a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.6/3DSML.3dsx"><img src="docs/qr/3DSML-3dsx.svg" alt="3DSML 3DSX download QR" width="180"></a>
 
 [Direct `.3dsx` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.6/3DSML.3dsx)
 
@@ -44,7 +44,7 @@ Scan the specific code for the file you want.
 
 #### Installable title — `3DSML.cia`
 
-[![3DSML CIA download QR](docs/qr/3DSML-cia.svg)](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.6/3DSML.cia)
+<a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.6/3DSML.cia"><img src="docs/qr/3DSML-cia.svg" alt="3DSML CIA download QR" width="180"></a>
 
 [Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.6/3DSML.cia)
 
