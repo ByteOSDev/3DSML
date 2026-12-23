@@ -21,10 +21,13 @@ int main(int, char**)
     Launcher::SetSelected(selected);
     bool inModule = false;
     int animationFrame = 0;
+    int transitionFrame = 0;
     char yacmPath[192] = "sdmc:/";
 
     while (aptMainLoop())
     {
+        const bool wasInModule = inModule;
+        const Launcher::App wasSelected = selected;
         hidScanInput();
         const u32 pressed = hidKeysDown();
         const u32 held = hidKeysHeld();
@@ -91,6 +94,21 @@ int main(int, char**)
             Modules::Draw(selected, yacmPath);
         else
             Launcher::Draw(selected, animationFrame);
+
+        if (Settings::Current().animations &&
+            (inModule != wasInModule || (inModule && selected != wasSelected)))
+            transitionFrame = 6;
+        if (transitionFrame > 0)
+        {
+            const u8 alpha = static_cast<u8>(transitionFrame * 42);
+            C2D_SceneBegin(UI::TopTarget());
+            UI::DrawTransition(alpha, 400.0f);
+            C2D_SceneBegin(UI::BottomTarget());
+            UI::DrawTransition(alpha, 320.0f);
+            --transitionFrame;
+        }
+        else
+            transitionFrame = 0;
 
         UI::EndFrame();
         ++animationFrame;
