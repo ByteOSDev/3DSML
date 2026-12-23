@@ -1,5 +1,16 @@
 # Version history
 
+## [0.3.0-beta.2] — 2026-12-23
+
+### Fixed
+- Added support for compact beta tags such as `b0.3_2`.
+- Retained compatibility with SemVer-style tags such as `v0.3.0-beta.2`.
+- Normalized both tag formats before comparing the installed version with the latest release, preventing the updater from repeatedly reporting the same build as an update.
+- Kept the raw GitHub tag when constructing the release asset download URL.
+
+### Changed
+- Advanced the build version to `0.3.0-beta.2`.
+
 ## [0.3.0] — 2026-12-23
 
 Minor-version milestone combining the previous beta.14 launcher, updater, YACM, networking, and power-menu work.
