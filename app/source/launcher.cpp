@@ -21,7 +21,7 @@ namespace
         "Manage titles and files",
         "Play music from your SD",
         "Write and draw notes",
-        "Console power options", "Homebrew downloads", "Learn 3DS homebrew", "Manage updates"
+        "Console power options", "Homebrew downloads", "Learn 3DS homebrew", "Manage updates", "View OBJ models in 3D"
     };
 
     const u32 colors[APP_COUNT] = {
@@ -32,7 +32,8 @@ namespace
         C2D_Color32(104, 113, 127, 255),
         C2D_Color32(205, 135, 74, 255),
         C2D_Color32(74, 143, 184, 255),
-        C2D_Color32(92, 151, 112, 255)
+        C2D_Color32(92, 151, 112, 255),
+        C2D_Color32(117, 125, 164, 255)
     };
 
     int selectedIndex = 0;
