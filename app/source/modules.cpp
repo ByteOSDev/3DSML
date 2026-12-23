@@ -1843,7 +1843,7 @@ namespace
             FormatSize(title.size, size, sizeof(size));
             std::snprintf(version, sizeof(version), "%u", title.version);
             UI::DrawText("Title details", 16, 51, 0.60f, colors.ink);
-            UI::DrawText(title.productCode, 18, 84, 0.58f, colors.accentDark);
+            UI::DrawText("Installed title", 18, 84, 0.58f, colors.accentDark);
             UI::DrawText("Title ID", 18, 119, 0.40f, colors.muted);
             UI::DrawText(id, 18, 139, 0.42f, colors.ink);
             UI::DrawText("Version", 18, 165, 0.40f, colors.muted);
