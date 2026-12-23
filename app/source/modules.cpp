@@ -703,7 +703,7 @@ namespace
         swkbdSetButton(&keyboard, SWKBD_BUTTON_LEFT, "Cancel", false);
         swkbdSetButton(&keyboard, SWKBD_BUTTON_RIGHT, "Send", true);
         if (swkbdInputText(&keyboard, address, sizeof(address)) != SWKBD_BUTTON_RIGHT ||
-            address[0] == '\0')
+            address[0] == '\\0')
         {
             SetStatus("Nearby send cancelled");
             return;
@@ -726,19 +726,20 @@ namespace
         struct sockaddr_in destination = {};
         destination.sin_family = AF_INET;
         destination.sin_port = htons(TRANSFER_PORT);
-        inet_aton(address, &destination.sin_addr);
-        bool success = socketFd >= 0 && connect(socketFd,
+        const bool validAddress = inet_aton(address, &destination.sin_addr) != 0;
+        bool success = socketFd >= 0 && validAddress && connect(socketFd,
             reinterpret_cast<struct sockaddr*>(&destination), sizeof(destination)) == 0;
         FILE* file = success ? std::fopen(path, "rb") : nullptr;
         const u32 size = static_cast<u32>(info.st_size);
         const u16 nameLength = static_cast<u16>(std::strlen(entries[selectedEntry].name));
+        u32 sentBytes = 0;
         if (file && success)
         {
             success = SendAll(socketFd, "3DSMLCIA", 8) &&
                 SendAll(socketFd, &size, sizeof(size)) &&
                 SendAll(socketFd, &nameLength, sizeof(nameLength)) &&
                 SendAll(socketFd, entries[selectedEntry].name, nameLength);
-            while (success && !std::feof(file))
+            while (success && sentBytes < size)
             {
                 hidScanInput();
                 if (hidKeysHeld() & KEY_B)
@@ -747,12 +748,23 @@ namespace
                     SetStatus("Nearby send cancelled");
                     break;
                 }
-                const size_t read = std::fread(installBuffer, 1, sizeof(installBuffer), file);
-                if (read == 0)
+                const u32 remaining = size - sentBytes;
+                const size_t request = remaining < sizeof(installBuffer) ?
+                    remaining : sizeof(installBuffer);
+                const size_t read = std::fread(installBuffer, 1, request, file);
+                if (read == 0 || std::ferror(file))
+                {
+                    success = false;
                     break;
+                }
                 success = SendAll(socketFd, installBuffer, read);
+                sentBytes += static_cast<u32>(read);
             }
+            if (sentBytes != size)
+                success = false;
         }
+        else
+            success = false;
         if (file)
             std::fclose(file);
         if (socketFd >= 0)
@@ -760,8 +772,25 @@ namespace
         StopSoc();
         if (success)
             SetStatus("CIA sent nearby");
-        else if (statusMessage[0] == '\0' || std::strcmp(statusMessage, "Nearby send cancelled") != 0)
+        else if (std::strcmp(statusMessage, "Nearby send cancelled") != 0)
             SetStatus("Nearby send failed");
+    }
+
+    bool IsSafeTransferName(const char* name)
+    {
+        if (!name || !name[0] || std::strcmp(name, ".") == 0 ||
+            std::strcmp(name, "..") == 0)
+            return false;
+        for (const char* cursor = name; *cursor; ++cursor)
+        {
+            const char c = *cursor;
+            const bool safe = (c >= 'a' && c <= 'z') ||
+                (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+                c == '.' || c == '-' || c == '_';
+            if (!safe)
+                return false;
+        }
+        return true;
     }
 
     void ReceiveNearbyCia()
@@ -808,22 +837,31 @@ namespace
                 std::memcmp(magic, "3DSMLCIA", 8) == 0 &&
                 ReceiveAll(connection, &size, sizeof(size)) &&
                 ReceiveAll(connection, &nameLength, sizeof(nameLength)) &&
-                nameLength > 0 && nameLength < 48;
+                nameLength > 0 && nameLength < 48 &&
+                size > 0 && size <= MAX_TRANSFER_SIZE;
             char name[48] = {};
             if (success)
-                success = ReceiveAll(connection, name, nameLength) && IsCia(name) &&
-                    size > 0 && size <= MAX_TRANSFER_SIZE;
+                success = ReceiveAll(connection, name, nameLength) &&
+                    IsSafeTransferName(name) && IsCia(name);
+
             mkdir("sdmc:/3ds", 0777);
             mkdir("sdmc:/3ds/3DSML", 0777);
             mkdir("sdmc:/3ds/3DSML/inbox", 0777);
             char path[192] = {};
+            char temporaryPath[208] = {};
             if (success)
+            {
                 BuildChildPath(path, sizeof(path), "sdmc:/3ds/3DSML/inbox", name);
-            FILE* file = success ? std::fopen(path, "wb") : nullptr;
+                std::snprintf(temporaryPath, sizeof(temporaryPath), "%s.part", path);
+            }
+            FILE* file = success ? std::fopen(temporaryPath, "wb") : nullptr;
+            if (success && !file)
+                success = false;
             u32 remaining = size;
             while (file && remaining > 0)
             {
-                const u32 chunk = remaining < sizeof(installBuffer) ? remaining : sizeof(installBuffer);
+                const u32 chunk = remaining < sizeof(installBuffer) ?
+                    remaining : sizeof(installBuffer);
                 if (!ReceiveAll(connection, installBuffer, chunk) ||
                     std::fwrite(installBuffer, 1, chunk, file) != chunk)
                 {
@@ -832,8 +870,17 @@ namespace
                 }
                 remaining -= chunk;
             }
-            if (file)
-                std::fclose(file);
+            if (file && std::fclose(file) != 0)
+                success = false;
+            if (remaining != 0)
+                success = false;
+            if (success)
+            {
+                std::remove(path);
+                success = std::rename(temporaryPath, path) == 0;
+            }
+            if (!success && temporaryPath[0])
+                std::remove(temporaryPath);
             if (success)
                 SetStatus("CIA received in 3DSML inbox");
         }
@@ -842,8 +889,8 @@ namespace
         if (listener >= 0)
             close(listener);
         StopSoc();
-        if (!success && statusMessage[0] == '\0')
-            SetStatus("Nearby receive failed");
+        if (!success && std::strcmp(statusMessage, "Nearby receive cancelled") != 0)
+            SetStatus("Nearby receive failed; partial file removed");
     }
 
     void BuildChildPath(char* output, unsigned outputSize, const char* path, const char* name);
