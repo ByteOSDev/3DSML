@@ -304,8 +304,13 @@ namespace Settings
         std::snprintf(url, sizeof(url),
             "https://github.com/ByteOSDev/3DSML/releases/download/%s/3DSML.cia", latestTag);
         std::snprintf(path, sizeof(path), "sdmc:/3ds/3DSML/updates/3DSML-%s.cia", latestTag);
-        if (R_FAILED(httpcInit(0)))
+        const Result initResult = httpcInit(0);
+        if (R_FAILED(initResult))
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage),
+                "HTTP init failed: 0x%08lX", static_cast<unsigned long>(initResult));
             return false;
+        }
         httpcContext context = {};
         u32 status = 0;
         Result result = OpenGithubRequest(&context, url, &status);
@@ -351,8 +356,16 @@ namespace Settings
         httpcCloseContext(&context);
         httpcExit();
         const bool success = R_SUCCEEDED(result) && downloaded > 0;
-        std::snprintf(updateMessage, sizeof(updateMessage), success ?
-            "Downloaded CIA to updates" : "Update download failed");
+        if (success)
+            std::snprintf(updateMessage, sizeof(updateMessage), "Downloaded CIA to updates");
+        else if (R_FAILED(result))
+            std::snprintf(updateMessage, sizeof(updateMessage),
+                "Download failed: 0x%08lX", static_cast<unsigned long>(result));
+        else if (status != 200)
+            std::snprintf(updateMessage, sizeof(updateMessage), "HTTP status: %lu",
+                static_cast<unsigned long>(status));
+        else
+            std::snprintf(updateMessage, sizeof(updateMessage), "No update data received");
         return success;
     }
 
