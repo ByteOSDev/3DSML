@@ -1,34 +1,37 @@
-# 3DSML Beta 4 — v0.3.0-beta.4
+# 3DSML Beta 5 — v0.3.0-beta.5
 
 **Release stage:** Beta  
 **Target:** Original Nintendo 3DS (O3DS)
 
-Beta 4 focuses on launcher icon polish, more frequent automatic update checks, and improved HTTPS certificate handling.
+Beta 5 focuses on navigation and interface corrections ahead of the planned 0.4.0 3D milestone.
 
-## What's new
+## Launcher icons
+- Notes now has a centered document/page icon.
+- Help now has a centered question mark.
 
-- Automatic 3DSML update checks run when 3DSML starts and repeat every five minutes.
-- Automatic checking remains configurable in Settings. When disabled, scheduled checks do not run.
-- Failed or offline checks are retried on the next five-minute interval.
+## Settings and selection
+- Removed the shared animated selection underline that caused highlights to drift between controls.
+- Settings resets its selected item when changing sections.
+- Up/down navigation is limited to the General settings rows.
 
-## Launcher improvements
+## YACM Installed Titles
+- Corrected title-list row spacing and touch hitboxes.
+- Added visible placeholder tiles and replaced raw CTR product-code labels with title-ID labels.
+- The placeholder tiles are not original game icons. Localized SMDH names and real title artwork still need to be extracted.
 
-- Replaced the Settings symbol with a gear.
-- Updated the Music symbol to a recognizable music note.
-- Changed the Notes symbol to a question mark.
-- Redesigned the Store symbol as a shopping bag.
-- Reworked the Updater symbol into a connected downward arrow.
+## Notes
+- Centered the selected-row highlight.
+- Removed the animated underline.
+- Aligned touchscreen selection with the visible rows.
 
-## HTTPS and updater fixes
+## HTTPS diagnostics
+- TLS failure messaging now points to the system date/time and the Luma3DS CA bundle at `sdmc:/config/ssl/cacert.pem`.
+- This is a diagnostic improvement, not confirmation that the certificate issue is fixed. TLS verification remains enabled.
 
-- Built-in root certificates are now attempted independently, so one unavailable certificate does not prevent the remaining roots from being added.
-- Improved handling of the optional Luma3DS certificate bundle.
-- HTTPS certificate verification remains enabled.
+## Deferred to 0.4.0
+- Stereoscopic 3D support using the 3DS top-screen 3D effect.
+- 3D model rendering support.
 
-## Notes and limitations
-
-- Automatic checks are limited to 3DSML releases.
-- The Luma3DS and GodMode9 updater options are not included in this Beta 4 change set.
-- The HTTPS changes need testing on physical 3DS hardware; they are not yet confirmed to resolve every certificate-chain error.
-- This is a beta build and should be tested on an Original Nintendo 3DS before being treated as hardware-validated.
-
+## Testing status
+- Source changes have been committed to `main`.
+- A local devkitPro build and physical Original 3DS testing are still required.
