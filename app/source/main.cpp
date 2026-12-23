@@ -63,7 +63,8 @@ int main(int, char**)
         }
         else
         {
-            if (UI::PopupVisible())
+            const bool popupWasVisible = UI::PopupVisible();
+            if (popupWasVisible)
             {
                 if (pressed & (KEY_A | KEY_B))
                     UI::DismissPopup();
@@ -71,7 +72,7 @@ int main(int, char**)
             else
                 selected = Launcher::Update(pressed, held, touchPressed, touch);
 
-            if (!UI::PopupVisible() &&
+            if (!popupWasVisible &&
                 ((pressed & KEY_A) || (touchPressed && Launcher::TouchHitApp(touch))))
             {
                 inModule = true;
@@ -79,7 +80,7 @@ int main(int, char**)
                 Settings::Save();
             }
 
-            if (!UI::PopupVisible() && (pressed & (KEY_START | KEY_X)))
+            if (!popupWasVisible && (pressed & (KEY_START | KEY_X)))
                 break;
         }
 
