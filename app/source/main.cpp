@@ -75,6 +75,12 @@ int main(int, char**)
             if (!popupWasVisible &&
                 ((pressed & KEY_A) || (touchPressed && Launcher::TouchHitApp(touch))))
             {
+                if (selected == Launcher::App::Power)
+                    UI::DrawLoadingScreen("Power options", "Opening the power menu");
+                else if (selected == Launcher::App::Store)
+                    UI::DrawLoadingScreen("Store", "Opening the homebrew catalog");
+                else if (selected == Launcher::App::Updater)
+                    UI::DrawLoadingScreen("Updater", "Opening update checker");
                 inModule = true;
                 Settings::SetLastApp(static_cast<u8>(selected));
                 Settings::Save();
