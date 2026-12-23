@@ -1,6 +1,7 @@
 #include "modules.hpp"
 #include "audio_decoder.hpp"
 #include "settings.hpp"
+#include "network.hpp"
 #include "ui.hpp"
 
 #include <dirent.h>
@@ -189,15 +190,7 @@ namespace
         httpcContext context = {};
         Result result = httpcOpenContext(&context, HTTPC_METHOD_GET, url, 1);
         if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_CyberTrust);
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_AddTrust_External_CA);
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_COMODO);
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_USERTrust);
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_DigiCert_EV);
+            result = Network::AddTrustedCertificates(&context);
         if (R_SUCCEEDED(result))
             result = httpcAddRequestHeaderField(&context, "User-Agent", "3DSML Store");
         if (R_SUCCEEDED(result))
@@ -221,15 +214,7 @@ namespace
                 context = {};
                 result = httpcOpenContext(&context, HTTPC_METHOD_GET, redirect, 1);
                 if (R_SUCCEEDED(result))
-                    result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_CyberTrust);
-                if (R_SUCCEEDED(result))
-                    result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_AddTrust_External_CA);
-                if (R_SUCCEEDED(result))
-                    result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_COMODO);
-                if (R_SUCCEEDED(result))
-                    result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_USERTrust);
-                if (R_SUCCEEDED(result))
-                    result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_DigiCert_EV);
+                    result = Network::AddTrustedCertificates(&context);
                 if (R_SUCCEEDED(result))
                     result = httpcAddRequestHeaderField(&context, "User-Agent", "3DSML Store");
                 if (R_SUCCEEDED(result))
@@ -2085,9 +2070,12 @@ namespace
                 0.62f, settingsItem == 0 ? colors.accentDark : colors.ink);
             UI::DrawText("Disable motion for a calmer interface", 18, 145,
                 0.38f, colors.muted);
-            UI::DrawText("Updates are managed in the Updater app.", 18, 171, 0.42f, colors.muted);
-            UI::DrawText("Open Updater from the home screen.", 18, 192, 0.38f, colors.accentDark);
-            UI::DrawText("A Toggle   B Back", 18, 219, 0.36f, colors.accentDark);
+            UI::DrawText("Auto update check", 18, 166, 0.42f, colors.muted);
+            UI::DrawText(Settings::Current().autoCheckUpdates ? "On" : "Off", 18, 184,
+                0.54f, settingsItem == 1 ? colors.accentDark : colors.ink);
+            UI::DrawText("Checks only for 3DSML releases when Wi-Fi is connected.", 18, 203,
+                0.31f, colors.muted);
+            UI::DrawText("A Toggle   B Back", 18, 222, 0.34f, colors.accentDark);
         }
         else if (settingsSection == 1)
         {
@@ -2162,9 +2150,9 @@ namespace Modules
         if (app == Launcher::App::Updater)
         {
             UI::DrawText("Updater", 18, 48, 0.86f, colors.ink);
-            UI::DrawText("Updates for 3DSML and homebrew", 18, 82, 0.48f, colors.muted);
-            UI::DrawText("Luma3DS and Rosalina are updated together.", 18, 119, 0.42f, colors.accentDark);
-            UI::DrawText("GodMode9 needs verified archive extraction.", 18, 147, 0.38f, colors.muted);
+            UI::DrawText("Checks only for 3DSML releases.", 18, 82, 0.48f, colors.muted);
+            UI::DrawText("Other apps and system components are not checked.", 18, 119,
+                0.38f, colors.muted);
             UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
             return;
         }
@@ -2228,25 +2216,20 @@ namespace Modules
         if (app == Launcher::App::Updater)
         {
             UI::DrawText("Updater", 18, 12, 0.68f, colors.ink);
-            const char* updaterItems[] = {
-                "3DSML", "Homebrew apps", "Luma3DS / Rosalina",
-                "GodMode9", "Switch build"
-            };
-            for (int i = 0; i < 5; ++i)
-            {
-                const float y = 43.0f + i * 25.0f;
-                UI::DrawButton(updaterItems[i], 12, y, 296, updaterSelection == i);
-            }
-            UI::DrawText(Settings::UpdateChannelName(), 18, 174, 0.36f, colors.muted);
-            UI::DrawText(Settings::UpdateMessage(), 18, 193, 0.32f, colors.accentDark);
-            UI::DrawText("A Check updates   X Check all   B Back", 8, 220, 0.28f, colors.muted);
+            UI::DrawButton("3DSML updates", 12, 43, 296, updaterSelection == 0);
+            char channelLabel[48] = {};
+            std::snprintf(channelLabel, sizeof(channelLabel), "Channel: %s",
+                Settings::UpdateChannelName());
+            UI::DrawButton(channelLabel, 12, 76, 296, updaterSelection == 1);
+            UI::DrawText(Settings::UpdateMessage(), 18, 119, 0.38f, colors.accentDark);
+            UI::DrawText("A Select   X Check 3DSML   B Back", 10, 219, 0.38f, colors.muted);
             if (updatePrompt)
             {
                 UI::FillRect(18, 70, 284, 94, colors.line);
                 UI::FillRect(20, 72, 280, 90, colors.panel);
                 UI::DrawText("Update available", 32, 82, 0.58f, colors.ink);
                 UI::DrawText(Settings::UpdateMessage(), 32, 111, 0.34f, colors.muted);
-                UI::DrawText("A Download   B Later", 32, 139, 0.38f, colors.accentDark);
+                UI::DrawText("A Download   B Later", 32, 139, 0.46f, colors.accentDark);
             }
             UI::DrawPopup();
             return;
@@ -2346,8 +2329,8 @@ namespace Modules
                 }
                 return app;
             }
-            if (pressed & KEY_LEFT) yacmView = (yacmView + 4) % 5;
-            if (pressed & KEY_RIGHT) yacmView = (yacmView + 1) % 5;
+            if (pressed & (KEY_LEFT | KEY_L)) yacmView = (yacmView + 4) % 5;
+            if (pressed & (KEY_RIGHT | KEY_R)) yacmView = (yacmView + 1) % 5;
             if (touchPressed && touch.py >= 16 && touch.py < 45)
             {
                 if (touch.px < 70) yacmView = VIEW_BROWSER;
@@ -2367,11 +2350,6 @@ namespace Modules
                     ciaOnly = !ciaOnly;
                     LoadDirectory(currentPath);
                     SetStatus(ciaOnly ? "CIA filter enabled" : "CIA filter disabled");
-                }
-                if (pressed & KEY_L)
-                {
-                    directoriesFirst = !directoriesFirst;
-                    SortEntries();
                 }
                 if (touchPressed && touch.py >= 64 && touch.py < 205)
                 {
@@ -2485,18 +2463,17 @@ namespace Modules
                 if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
                 return app;
             }
-            if (pressed & KEY_LEFT) settingsSection = (settingsSection + 3) % 4;
-            if (pressed & KEY_RIGHT) settingsSection = (settingsSection + 1) % 4;
+            if (pressed & (KEY_LEFT | KEY_L)) settingsSection = (settingsSection + 3) % 4;
+            if (pressed & (KEY_RIGHT | KEY_R)) settingsSection = (settingsSection + 1) % 4;
             if (touchPressed && touch.py >= 16 && touch.py < 45)
                 settingsSection = touch.px < 80 ? 0 : touch.px < 156 ? 1 :
                     touch.px < 232 ? 2 : 3;
-            const int maxSettingsItem = 0;
+            const int maxSettingsItem = settingsSection == 0 ? 1 : 0;
             if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
             if (pressed & KEY_DOWN && settingsItem < maxSettingsItem) ++settingsItem;
-            if (settingsSection == 1 && (pressed & (KEY_A | KEY_L | KEY_R)))
+            if (settingsSection == 1 && (pressed & KEY_A))
             {
-                if (pressed & KEY_L) Settings::PreviousTheme();
-                else Settings::NextTheme();
+                Settings::NextTheme();
                 Settings::Save();
             }
             if (settingsSection == 1 && touchPressed && touch.py >= 60 && touch.py < 140)
@@ -2506,7 +2483,10 @@ namespace Modules
             }
             if (settingsSection == 0 && (pressed & KEY_A))
             {
-                Settings::SetAnimations(!Settings::Current().animations);
+                if (settingsItem == 0)
+                    Settings::SetAnimations(!Settings::Current().animations);
+                else
+                    Settings::ToggleAutoCheckUpdates();
                 Settings::Save();
             }
             if (pressed & KEY_X)
@@ -2537,7 +2517,7 @@ namespace Modules
                 return app;
             }
             if (pressed & KEY_UP && updaterSelection > 0) --updaterSelection;
-            if (pressed & KEY_DOWN && updaterSelection < 4) ++updaterSelection;
+            if (pressed & KEY_DOWN && updaterSelection < 1) ++updaterSelection;
             if (pressed & KEY_A && updaterSelection == 0)
             {
                 if (!Settings::CheckForUpdates())
@@ -2548,12 +2528,6 @@ namespace Modules
                     UI::ShowPopup("No updates found", Settings::UpdateMessage());
             }
             if (pressed & KEY_A && updaterSelection == 1)
-                return Launcher::App::Store;
-            if (pressed & KEY_A && updaterSelection == 2)
-                UI::ShowPopup("Luma3DS / Rosalina", "Rosalina is part of Luma3DS boot.firm. Verified package staging is not implemented yet.");
-            if (pressed & KEY_A && updaterSelection == 3)
-                UI::ShowPopup("GodMode9", "Verified archive extraction and safe file placement are required before automatic updates can be enabled.");
-            if (pressed & KEY_A && updaterSelection == 4)
                 Settings::ToggleUpdateChannel();
             if (pressed & KEY_X)
             {
@@ -2562,7 +2536,7 @@ namespace Modules
                 else if (Settings::UpdateAvailable())
                     updatePrompt = true;
                 else
-                    UI::ShowPopup("No updates found", "3DSML is up to date. Additional component checks are coming.");
+                    UI::ShowPopup("No updates found", Settings::UpdateMessage());
             }
         }
         if (app == Launcher::App::Music)
