@@ -158,6 +158,14 @@ namespace
     {
         FILE* file = std::fopen(path, "r");
         if (!file) return false;
+        std::fseek(file,0,SEEK_END);
+        const long fileSize=std::ftell(file);
+        std::rewind(file);
+        if (fileSize<=0 || fileSize>512L*1024L)
+        {
+            std::fclose(file);
+            return false;
+        }
         unsigned positionCount=0, normalCount=0, texcoordCount=0;
         vertexCount=0;
         materialR=0.72f; materialG=0.78f; materialB=0.96f;
@@ -373,7 +381,8 @@ namespace ModelViewer
             if (index==selectedModel) UI::DrawSelection(10,y-3,300,21);
             UI::DrawText(modelNames[index],18,y,0.40f,index==selectedModel?colors.panel:colors.ink);
         }
-        UI::DrawText("Up/Down Select  A Load  X Rescan",12,216,0.34f,colors.accentDark);
+        UI::DrawText("Up/Down Select  Left/Right Rotate",10,207,0.30f,colors.accentDark);
+        UI::DrawText("A Load  X Rescan  B Back",10,223,0.30f,colors.accentDark);
     }
 
     bool Update(u32 pressed,bool touchPressed,const touchPosition& touch)
