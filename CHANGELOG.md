@@ -1,17 +1,22 @@
 # Version history
 
-## Unreleased — Beta 4
-
-### Added
-- Automatic 3DSML update checks at startup and every five minutes afterward, when automatic checks are enabled in Settings.
-
-### Improved
-- Reworked launcher icons: a gear for Settings, a music note for Music, a question mark for Notes, a clearer shopping bag for Store, and a connected download arrow for Updater.
-- Automatic update checks now retry on a five-minute cadence after offline or failed attempts.
+## Unreleased — Beta 5
 
 ### Fixed
-- HTTPS setup now attempts each built-in root certificate independently, so one unavailable system certificate does not block the remaining roots.
-- Luma3DS's optional PEM certificate bundle now reports successful certificate additions to the shared HTTPS setup.
+- Corrected the launcher icons: Notes now uses a centered page symbol, and Help now uses a centered question mark.
+- Removed the shared animated selection underline that caused highlights to drift between controls.
+- Reset Settings item navigation when switching sections, preventing stale row positions from carrying between tabs.
+- Aligned YACM Installed Titles touch hitboxes with the visible rows.
+- Centered Notes list highlights and aligned their touch hitboxes with the displayed rows.
+
+### Improved
+- YACM Installed Titles now shows a visible placeholder tile and a readable title-ID label instead of displaying raw CTR product-code strings as the main title.
+- HTTPS failure diagnostics now point to the console clock and Luma3DS CA bundle location.
+
+### Limitations
+- Actual localized title names and original SMDH artwork are not yet extracted for installed titles; the visible tile is a placeholder, not the title's real icon.
+- The certificate diagnostic is improved, but the remaining TLS error still needs the exact on-console error code and physical-console testing. TLS verification remains enabled.
+- Stereoscopic 3D and 3D-model rendering are deferred to the 0.4.0 milestone.
 
 ## [0.3.0-beta.3] — 2026-12-23
 
