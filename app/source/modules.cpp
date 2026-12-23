@@ -704,7 +704,7 @@ namespace
         swkbdSetButton(&keyboard, SWKBD_BUTTON_LEFT, "Cancel", false);
         swkbdSetButton(&keyboard, SWKBD_BUTTON_RIGHT, "Send", true);
         if (swkbdInputText(&keyboard, address, sizeof(address)) != SWKBD_BUTTON_RIGHT ||
-            address[0] == '\\0')
+            address[0] == '\0')
         {
             SetStatus("Nearby send cancelled");
             return;
