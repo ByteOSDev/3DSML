@@ -336,6 +336,9 @@ namespace ModelViewer
         C3D_TexEnvInit(environment);
         C3D_TexEnvSrc(environment,C3D_Both,GPU_PRIMARY_COLOR,0,0);
         C3D_TexEnvFunc(environment,C3D_Both,GPU_REPLACE);
+        C3D_DepthMap(true,-1.0f,0.0f);
+        C3D_DepthTest(true,GPU_GEQUAL,GPU_WRITE_ALL);
+        C3D_CullFace(GPU_CULL_NONE);
         C3D_Mtx modelView;
         Mtx_Identity(&modelView);
         Mtx_Translate(&modelView,eyeOffset,0.0f,-3.5f,true);
