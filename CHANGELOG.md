@@ -2,6 +2,18 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-beta.13] — 2026-12-23
+
+Release candidate refresh.
+
+### Changed
+- Advanced the project version to `0.2.0-beta.13` for this release build.
+- Updated the README download links and release notes for the beta.13 assets.
+- Carried forward the beta.12 updater diagnostics, certificate-root support, Store catalog browsing, and 3DS-style status bar.
+
+### Testing
+- The beta.13 release still requires physical Original 3DS validation. A successful local compile and CIA package do not establish runtime compatibility.
+
 ## [0.2.0-beta.12] — 2026-12-22
 
 Updater diagnostics and 3DS-style status bar.
