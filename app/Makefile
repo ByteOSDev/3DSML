@@ -116,7 +116,7 @@ $(OUTPUT).3dsx: $(OUTPUT).elf
 
 $(OUTPUT).elf: $(OFILES)
 
-$(OFILES_BIN): $(HFILES)
+$(CPPFILES:.cpp=.o): $(HFILES)
 
 %.shbin: %.v.pica
 	picasso -o "$@" "$<"
