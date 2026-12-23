@@ -1,9 +1,13 @@
 # Version history
 
-## Unreleased
+## Unreleased — Beta 4
+
+### Added
+- Automatic 3DSML update checks at startup and every five minutes afterward, when automatic checks are enabled in Settings.
 
 ### Improved
-- Reworked the launcher icons: a gear for Settings, a music note for Music, a question mark for Notes, a clearer shopping bag for Store, and a connected download arrow for Updater.
+- Reworked launcher icons: a gear for Settings, a music note for Music, a question mark for Notes, a clearer shopping bag for Store, and a connected download arrow for Updater.
+- Automatic update checks now retry on a five-minute cadence after offline or failed attempts.
 
 ### Fixed
 - HTTPS setup now attempts each built-in root certificate independently, so one unavailable system certificate does not block the remaining roots.
