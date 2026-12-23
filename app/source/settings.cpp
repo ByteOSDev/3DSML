@@ -176,6 +176,12 @@ namespace Settings
     {
         Result result = httpcOpenContext(context, HTTPC_METHOD_GET, url, 1);
         if (R_SUCCEEDED(result))
+            result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_CyberTrust);
+        if (R_SUCCEEDED(result))
+            result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_AddTrust_External_CA);
+        if (R_SUCCEEDED(result))
+            result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_COMODO);
+        if (R_SUCCEEDED(result))
             result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_USERTrust);
         // GitHub may serve a chain rooted in DigiCert on some edge nodes.
         // Keep certificate verification enabled while accepting both roots
