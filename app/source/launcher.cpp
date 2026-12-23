@@ -1,9 +1,11 @@
 #include "launcher.hpp"
 #include "ui.hpp"
+#include "settings.hpp"
+#include <cmath>
 
 namespace
 {
-    constexpr int APP_COUNT = 7;
+    constexpr int APP_COUNT = 8;
     constexpr float TILE_X = 16.0f;
     constexpr float TILE_Y = 96.0f;
     constexpr float TILE_W = 88.0f;
@@ -19,7 +21,7 @@ namespace
         "Manage titles and files",
         "Play music from your SD",
         "Write and draw notes",
-        "Console power options", "Homebrew downloads", "Learn 3DS homebrew"
+        "Console power options", "Homebrew downloads", "Learn 3DS homebrew", "Manage updates"
     };
 
     const u32 colors[APP_COUNT] = {
@@ -29,10 +31,13 @@ namespace
         C2D_Color32(209, 138, 88, 255),
         C2D_Color32(104, 113, 127, 255),
         C2D_Color32(205, 135, 74, 255),
-        C2D_Color32(74, 143, 184, 255)
+        C2D_Color32(74, 143, 184, 255),
+        C2D_Color32(92, 151, 112, 255)
     };
 
     int selectedIndex = 0;
+    float pageIndicatorX = TILE_X + TILE_W / 2.0f;
+    bool pageIndicatorReady = false;
 
     int FirstVisible(int selected)
     {
@@ -97,7 +102,7 @@ namespace Launcher
         return static_cast<App>(selectedIndex);
     }
 
-    void Draw(App selected, int)
+    void Draw(App selected, int animationFrame)
     {
         const int selectedId = static_cast<int>(selected);
         const int firstVisible = FirstVisible(selectedId);
@@ -113,13 +118,13 @@ namespace Launcher
             const float x = TILE_X + slot * (TILE_W + TILE_GAP);
             const bool active = appIndex == selectedId;
 
-            UI::FillRect(x - (active ? 2 : 0), TILE_Y - (active ? 5 : 0),
-                TILE_W + (active ? 4 : 0), TILE_H + (active ? 10 : 0),
-                active ? palette.accent : palette.panel);
+            const float bob = active && Settings::Current().animations ?
+                std::sin(static_cast<float>(animationFrame) * 0.075f) * 1.2f : 0.0f;
+            UI::FillRect(x, TILE_Y + bob, TILE_W, TILE_H, active ? palette.accent : palette.panel);
 
-            UI::FillRect(x + 18, TILE_Y + 10, TILE_W - 36, 42, colors[appIndex]);
+            UI::FillRect(x + 18, TILE_Y + 10 + bob, TILE_W - 36, 42, colors[appIndex]);
             const float iconX = x + TILE_W / 2.0f;
-            const float iconY = TILE_Y + 31.0f;
+            const float iconY = TILE_Y + 31.0f + bob;
             const u32 iconInk = C2D_Color32(255, 255, 255, 235);
             if (appIndex == 0) // settings gear/card
             {
@@ -162,18 +167,33 @@ namespace Launcher
                 UI::DrawLine(iconX - 7, iconY - 5, iconX - 4, iconY - 12, 3.0f, iconInk);
                 UI::DrawLine(iconX + 7, iconY - 5, iconX + 4, iconY - 12, 3.0f, iconInk);
             }
-            else // help
+            else if (appIndex == 6) // help
             {
                 UI::FillRect(iconX - 13, iconY - 13, 26, 26, iconInk);
                 UI::DrawLine(iconX - 6, iconY - 5, iconX + 5, iconY - 5, 2.5f, colors[appIndex]);
                 UI::DrawLine(iconX - 6, iconY + 2, iconX + 7, iconY + 2, 2.5f, colors[appIndex]);
             }
-            UI::DrawCenteredText(names[appIndex], x + TILE_W / 2, TILE_Y + 62,
+            else // updater icon
+            {
+                UI::FillRect(iconX - 2, iconY - 13, 4, 17, iconInk);
+                UI::DrawLine(iconX - 9, iconY - 1, iconX, iconY + 8, 3.0f, iconInk);
+                UI::DrawLine(iconX + 9, iconY - 1, iconX, iconY + 8, 3.0f, iconInk);
+                UI::FillRect(iconX - 14, iconY + 10, 28, 4, iconInk);
+            }
+            UI::DrawCenteredText(names[appIndex], x + TILE_W / 2, TILE_Y + 62 + bob,
                 0.43f, active ? palette.panel : palette.ink);
         }
 
-        UI::FillRect(16, 202, 288, 1, palette.line);
-        UI::DrawText("LEFT / RIGHT  Select", 16, 214, 0.40f, palette.muted);
-        UI::DrawText("A Open   START/X Quit", 154, 214, 0.38f, palette.muted);
+        const float targetX = TILE_X + (selectedId - firstVisible) * (TILE_W + TILE_GAP) + TILE_W / 2.0f;
+        if (!pageIndicatorReady) { pageIndicatorX = targetX; pageIndicatorReady = true; }
+        if (Settings::Current().animations) pageIndicatorX += (targetX - pageIndicatorX) * 0.24f;
+        else pageIndicatorX = targetX;
+        UI::FillRect(pageIndicatorX - 17, 188, 34, 3, palette.accent);
+        for (int dot = 0; dot < APP_COUNT; ++dot)
+            UI::FillRect(120.0f + dot * 11.0f, 196, dot == selectedId ? 7.0f : 5.0f,
+                5.0f, dot == selectedId ? palette.accentDark : palette.line);
+        UI::FillRect(16, 205, 288, 1, palette.line);
+        UI::DrawText("LEFT / RIGHT  Select", 16, 216, 0.40f, palette.muted);
+        UI::DrawText("A Open   START/X Quit", 154, 216, 0.38f, palette.muted);
     }
 }
