@@ -1,37 +1,40 @@
-# 3DSML Beta 5 — v0.3.0-beta.5
+# 3DSML Beta 1 — v0.4.0-beta.1
 
 **Release stage:** Beta  
 **Target:** Original Nintendo 3DS (O3DS)
 
-Beta 5 focuses on navigation and interface corrections ahead of the planned 0.4.0 3D milestone.
+This milestone introduces the first stereoscopic 3D rendering and custom model-viewing support.
 
-## Launcher icons
-- Notes now has a centered document/page icon.
-- Help now has a centered question mark.
+## 3D Model Viewer
+- Added a dedicated 3D Viewer app to the launcher.
+- Added Citro3D rendering with separate left-eye and right-eye passes on the top screen.
+- Stereo depth separation follows the physical 3D slider.
+- Added a built-in cube so the viewer can be tested without downloading a model.
+- Added Wavefront OBJ model loading from `sdmc:/3ds/3DSML/models/`.
+- Added polygon triangulation, negative vertex-index handling, vertex-normal lighting, and basic MTL diffuse-color support.
+- Added model selection and rotation controls.
 
-## Settings and selection
-- Removed the shared animated selection underline that caused highlights to drift between controls.
-- Settings resets its selected item when changing sections.
-- Up/down navigation is limited to the General settings rows.
+## Limitations
+- Texture coordinates are parsed but texture images and MTL texture maps are not rendered.
+- MTL support currently reads a diffuse `Kd` color; advanced material properties are not supported.
+- The OBJ loader has fixed memory limits intended for Original 3DS hardware.
+- This source revision has not yet been compiled locally or tested on a physical console.
 
-## YACM Installed Titles
-- Corrected title-list row spacing and touch hitboxes.
-- Added visible placeholder tiles and replaced raw CTR product-code labels with title-ID labels.
-- The placeholder tiles are not original game icons. Localized SMDH names and real title artwork still need to be extracted.
+## Controls
+- Up/Down: select a model.
+- A: load the selected model.
+- Left/Right: rotate the current model.
+- X: rescan the models folder.
+- B: return to the launcher.
+- Use the physical 3D slider to adjust the top-screen stereoscopic effect.
 
-## Notes
-- Centered the selected-row highlight vertically within each 16-pixel row.
-- Removed the separate underline/bottom-rule styling; selection is now one filled rectangle.
-- Matched touchscreen row hitboxes to the same 16-pixel spacing.
+## SD-card models
+Place `.obj` files in:
 
-## HTTPS diagnostics
-- TLS failure messaging now points to the system date/time and the Luma3DS CA bundle at `sdmc:/config/ssl/cacert.pem`.
-- This is a diagnostic improvement, not confirmation that the certificate issue is fixed. TLS verification remains enabled.
+`sdmc:/3ds/3DSML/models/`
 
-## Deferred to 0.4.0
-- Stereoscopic 3D support using the 3DS top-screen 3D effect.
-- 3D model rendering support.
+The viewer also reads a referenced `.mtl` file in the same folder for its first diffuse `Kd` color. Keep models modest in size for the Original 3DS.
 
 ## Testing status
-- Source changes have been committed to `main`.
-- A local devkitPro build and physical Original 3DS testing are still required.
+- Source changes are committed directly to `main`.
+- A local devkitPro build and physical Original 3DS test are required before publishing release binaries.
