@@ -142,6 +142,11 @@ Do not install an unverified CIA or assume that a successful compile proves runt
 └── VERSION
 ```
 
+Third-party source and attribution rules are documented in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). NSA/FBI code is not copied
+wholesale; compatible YACM behavior is ported selectively with its required
+license notices.
+
 ## Versioning
 
 The project uses semantic-version-style version numbers with prerelease labels while development is underway. See [CHANGELOG.md](CHANGELOG.md) for the recorded history.
