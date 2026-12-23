@@ -1999,10 +1999,10 @@ namespace
         UI::DrawText("SD:/3ds/3DSML/notes", 18, 46, 0.40f, colors.accentDark);
         for (int i = 0; i < noteEntryCount; ++i)
         {
-            const float y = 78.0f + i * 13.0f;
+            const float rowTop = 76.0f + i * 14.0f;
             if (i == noteSelected)
-                UI::DrawSelection(14, y - 2, 292, 15);
-            UI::DrawText(noteEntries[i].name, 22, y, 0.44f,
+                UI::DrawSelection(14, rowTop, 292, 14);
+            UI::DrawText(noteEntries[i].name, 22, rowTop + 2.0f, 0.44f,
                 i == noteSelected ? colors.panel : colors.ink);
         }
         if (noteEntryCount == 0)
@@ -2641,9 +2641,9 @@ namespace Modules
                     actionSelection = 0;
                     actionConfirm = false;
                 }
-                if (touchPressed && touch.py >= 72 && touch.py < 210)
+                if (touchPressed && touch.py >= 76 && touch.py < 216)
                 {
-                    noteSelected = (static_cast<int>(touch.py) - 72) / 13;
+                    noteSelected = (static_cast<int>(touch.py) - 76) / 14;
                     if (noteSelected < noteEntryCount)
                     {
                         actionMenu = ActionMenu::Note;
