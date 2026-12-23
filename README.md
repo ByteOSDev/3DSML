@@ -1,6 +1,6 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.2.0-beta.12`
+**Current version:** `0.2.0-beta.13`
 **Status:** Active development / pre-hardware validation
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
@@ -42,19 +42,15 @@ Scan the specific code for the file you want.
 
 #### Homebrew Launcher — `3DSML.3dsx`
 
-<a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.12/3DSML.3dsx"><img src="docs/qr/3DSML-3dsx.svg" alt="3DSML 3DSX download QR" width="180"></a>
-
-[Direct `.3dsx` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.12/3DSML.3dsx)
+[Direct `.3dsx` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.13/3DSML.3dsx)
 
 ---
 
 #### Installable title — `3DSML.cia`
 
-<a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.12/3DSML.cia"><img src="docs/qr/3DSML-cia.svg" alt="3DSML CIA download QR" width="180"></a>
+[Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.13/3DSML.cia)
 
-[Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.12/3DSML.cia)
-
-The QR images are versioned in `docs/qr/` and point to the beta.12 GitHub release assets. Every published release also includes its own release-specific QR pair; see [the complete QR index](docs/qr/RELEASE_QR_CODES.md).
+The QR images are versioned in `docs/qr/` and point to the beta.13 GitHub release assets. Every published release also includes its own release-specific QR pair; see [the complete QR index](docs/qr/RELEASE_QR_CODES.md).
 
 **Important:** This is a hardware-unvalidated beta. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays bounded 16-bit PCM WAV files and has streaming Ogg Vorbis/MP3 backends when their optional ports are installed. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
 
