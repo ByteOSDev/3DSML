@@ -10,7 +10,9 @@
 - [ ] Refresh the title list and verify selection and scrolling remain in range.
 - [ ] Confirm the 3D slider changes stereo depth smoothly from minimum to maximum, with no visible split when disabled.
 - [ ] Load the bundled sample cube and at least one small external OBJ/MTL model.
-- [ ] Verify malformed OBJ files fail without crashing or corrupting the built-in cube.
+- [ ] Verify malformed OBJ files fail without crashing and restore the built-in cube.
+- [ ] Verify uppercase `.OBJ` files are discovered and folders ending in `.obj` are ignored.
+- [ ] Test WAV files with malformed or truncated RIFF chunks and confirm playback rejects them cleanly.
 
 
 
