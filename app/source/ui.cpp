@@ -1,6 +1,7 @@
 #include "ui.hpp"
 #include "settings.hpp"
 #include <cstdio>
+#include <cmath>
 
 namespace
 {
@@ -9,6 +10,7 @@ namespace
     C3D_RenderTarget* bottomTarget = nullptr;
     bool ptmuReady = false;
     bool popupVisible = false;
+    unsigned long long uiFrame = 0;
     char popupTitle[48] = {};
     char popupMessage[128] = {};
     UI::Palette palette = {
@@ -105,6 +107,7 @@ namespace UI
 
     void BeginFrame()
     {
+        ++uiFrame;
         if (textBuffer)
             C2D_TextBufClear(textBuffer);
         C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
@@ -222,6 +225,14 @@ namespace UI
     void DrawButton(const char* label, float x, float y, float width, bool selected)
     {
         FillRect(x, y, width, 25, selected ? palette.accent : palette.panel);
+        if (selected && Settings::Current().animations)
+        {
+            const float wave = 0.5f + 0.5f *
+                std::sin(static_cast<float>(uiFrame) * 0.09f);
+            const u8 alpha = static_cast<u8>(90.0f + wave * 120.0f);
+            FillRect(x + 2, y + 22, width - 4, 2,
+                C2D_Color32(255, 255, 255, alpha));
+        }
         DrawCenteredText(label, x + width / 2.0f, y + 6, 0.42f,
             selected ? palette.panel : palette.ink);
     }
