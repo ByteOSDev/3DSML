@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cmath>
+#include <algorithm>
 #include <dirent.h>
 #include <sys/stat.h>
 
@@ -37,6 +38,7 @@ namespace
     int projectionLocation = -1;
     int modelViewLocation = -1;
     C3D_Mtx projection = {};
+    void* vertexBuffer = nullptr;
 
     float Clamp(float value)
     {
@@ -79,6 +81,12 @@ namespace
             Clamp(materialB*diffuse), 1.0f};
     }
 
+    void UploadVertices()
+    {
+        if (vertexBuffer && vertexCount)
+            std::memcpy(vertexBuffer, outputVertices, vertexCount * sizeof(Vertex));
+    }
+
     void LoadBuiltInCube()
     {
         vertexCount = 0;
@@ -98,6 +106,7 @@ namespace
             for (unsigned i=0; i<6; ++i) AddVertex(p[faces[face][i]], normal);
         }
         std::snprintf(loadedName, sizeof(loadedName), "Built-in cube");
+        UploadVertices();
     }
 
     bool ParseFaceIndex(const char* token, int& position, int& texcoord, int& normal)
@@ -229,6 +238,7 @@ namespace
         }
         const char* base=std::strrchr(path,'/');
         std::snprintf(loadedName,sizeof(loadedName),"%s",base?base+1:path);
+        UploadVertices();
         return true;
     }
 
@@ -270,11 +280,7 @@ namespace ModelViewer
         shaderDvlb=DVLB_ParseFile((u32*)model_viewer_shbin,model_viewer_shbin_size);
         if (!shaderDvlb) return false;
         shaderProgramInit(&shaderProgram);
-        if (shaderProgramSetVsh(&shaderProgram,&shaderDvlb->DVLE[0])!=0)
-        {
-            shaderProgramFree(&shaderProgram); DVLB_Free(shaderDvlb); shaderDvlb=nullptr;
-            return false;
-        }
+        shaderProgramSetVsh(&shaderProgram,&shaderDvlb->DVLE[0]);
         C3D_BindProgram(&shaderProgram);
         projectionLocation=shaderInstanceGetUniformLocation(shaderProgram.vertexShader,"projection");
         modelViewLocation=shaderInstanceGetUniformLocation(shaderProgram.vertexShader,"modelView");
@@ -287,6 +293,15 @@ namespace ModelViewer
         C3D_TexEnvSrc(environment,C3D_Both,GPU_PRIMARY_COLOR,0,0);
         C3D_TexEnvFunc(environment,C3D_Both,GPU_REPLACE);
         Mtx_PerspTilt(&projection,45.0f*3.14159265f/180.0f,400.0f/240.0f,0.1f,100.0f,false);
+        vertexBuffer=linearAlloc(sizeof(Vertex)*MAX_OUTPUT);
+        if (!vertexBuffer)
+        {
+            shaderProgramFree(&shaderProgram); DVLB_Free(shaderDvlb); shaderDvlb=nullptr;
+            return false;
+        }
+        C3D_BufInfo* bufferInfo=C3D_GetBufInfo();
+        BufInfo_Init(bufferInfo);
+        BufInfo_Add(bufferInfo,vertexBuffer,sizeof(Vertex),2,0x10);
         ScanModels();
         LoadBuiltInCube();
         initialized=true;
@@ -296,6 +311,8 @@ namespace ModelViewer
     void Shutdown()
     {
         if (!initialized) return;
+        if (vertexBuffer) linearFree(vertexBuffer);
+        vertexBuffer=nullptr;
         shaderProgramFree(&shaderProgram);
         DVLB_Free(shaderDvlb);
         shaderDvlb=nullptr;
