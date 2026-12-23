@@ -2,6 +2,11 @@
 
 ## Unreleased — 0.4.0 Beta 2
 
+### Added
+- Added Ocean, Sunset, Monochrome, Lavender, and Forest color presets alongside Warm, Midnight, and Mint.
+- Added Regular, List, and Grid launcher layouts; Grid supports one, two, or three visible icon rows.
+- Persisted launcher layout and grid-row settings, with migration from the previous settings-file format.
+
 ### Improved
 - Expanded YACM Installed Titles capacity from 32 to 128 entries.
 - Replaced opaque title-ID row labels with CTR product codes; title IDs remain available in details.
