@@ -52,4 +52,17 @@ Place `.obj` files in:
 Place any referenced `.mtl` files in the same folder.
 
 ## QR downloads
-QR codes will be added once the beta 2 `.3dsx` and `.cia` release assets have been uploaded.
+
+Scan the appropriate code with FBI's QR installer. These codes point to the beta 2 release assets; the release must be published with both files for the downloads to resolve.
+
+### Homebrew Launcher (.3dsx)
+
+![3DSML beta 2 3DSX QR code](https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fb0.4_2%2F3DSML.3dsx)
+
+[Download 3DSML.3dsx](https://github.com/ByteOSDev/3DSML/releases/download/b0.4_2/3DSML.3dsx)
+
+### Installable title (.cia)
+
+![3DSML beta 2 CIA QR code](https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fb0.4_2%2F3DSML.cia)
+
+[Download 3DSML.cia](https://github.com/ByteOSDev/3DSML/releases/download/b0.4_2/3DSML.cia)
