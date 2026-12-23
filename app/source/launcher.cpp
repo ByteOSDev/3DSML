@@ -146,12 +146,16 @@ namespace Launcher
             const float iconX = x + TILE_W / 2.0f;
             const float iconY = TILE_Y + 31.0f + bob;
             const u32 iconInk = C2D_Color32(255, 255, 255, 235);
-            if (appIndex == 0) // settings gear/card
+            if (appIndex == 0) // settings gear
             {
-                UI::FillRect(iconX - 14, iconY - 10, 28, 20, iconInk);
-                UI::FillRect(iconX - 9, iconY - 5, 18, 10, colors[appIndex]);
-                UI::FillRect(iconX - 18, iconY - 2, 4, 4, iconInk);
-                UI::FillRect(iconX + 14, iconY - 2, 4, 4, iconInk);
+                UI::FillRect(iconX - 3, iconY - 16, 6, 32, iconInk);
+                UI::FillRect(iconX - 16, iconY - 3, 32, 6, iconInk);
+                UI::FillRect(iconX - 12, iconY - 12, 8, 8, iconInk);
+                UI::FillRect(iconX + 4, iconY - 12, 8, 8, iconInk);
+                UI::FillRect(iconX - 12, iconY + 4, 8, 8, iconInk);
+                UI::FillRect(iconX + 4, iconY + 4, 8, 8, iconInk);
+                UI::FillRect(iconX - 8, iconY - 8, 16, 16, iconInk);
+                UI::FillRect(iconX - 4, iconY - 4, 8, 8, colors[appIndex]);
             }
             else if (appIndex == 1) // folder
             {
@@ -159,19 +163,17 @@ namespace Launcher
                 UI::FillRect(iconX - 12, iconY - 11, 12, 5, iconInk);
                 UI::FillRect(iconX - 10, iconY - 5, 20, 2, colors[appIndex]);
             }
-            else if (appIndex == 2) // single music note
+            else if (appIndex == 2) // eighth note
             {
-                UI::FillRect(iconX + 4, iconY - 13, 3, 22, iconInk);
-                UI::FillRect(iconX - 7, iconY - 13, 14, 4, iconInk);
-                UI::FillRect(iconX - 7, iconY - 9, 3, 7, iconInk);
-                UI::FillRect(iconX - 1, iconY + 5, 10, 5, iconInk);
+                UI::FillRect(iconX + 3, iconY - 14, 4, 22, iconInk);
+                UI::DrawLine(iconX + 5, iconY - 14, iconX + 14, iconY - 9, 4.0f, iconInk);
+                UI::DrawLine(iconX + 14, iconY - 9, iconX + 14, iconY - 3, 4.0f, iconInk);
+                UI::FillRect(iconX - 8, iconY + 5, 12, 6, iconInk);
+                UI::FillRect(iconX + 8, iconY + 7, 10, 6, iconInk);
             }
-            else if (appIndex == 3) // note
+            else if (appIndex == 3) // help-style question mark
             {
-                UI::FillRect(iconX - 12, iconY - 13, 24, 26, iconInk);
-                UI::FillRect(iconX - 8, iconY - 7, 15, 3, colors[appIndex]);
-                UI::FillRect(iconX - 8, iconY, 15, 3, colors[appIndex]);
-                UI::FillRect(iconX - 8, iconY + 7, 10, 3, colors[appIndex]);
+                UI::DrawCenteredText("?", iconX, iconY - 13, 1.45f, iconInk);
             }
             else if (appIndex == 4) // power
             {
@@ -184,24 +186,24 @@ namespace Launcher
                 UI::DrawLine(iconX + 14, iconY + 7, iconX + 13, iconY - 1, 3.0f, iconInk);
                 UI::DrawLine(iconX + 13, iconY - 1, iconX + 8, iconY - 7, 3.0f, iconInk);
             }
-            else if (appIndex == 5) // store bag
+            else if (appIndex == 5) // shopping bag
             {
-                UI::FillRect(iconX - 13, iconY - 5, 26, 18, iconInk);
-                UI::DrawLine(iconX - 7, iconY - 5, iconX - 4, iconY - 12, 3.0f, iconInk);
-                UI::DrawLine(iconX + 7, iconY - 5, iconX + 4, iconY - 12, 3.0f, iconInk);
+                UI::FillRect(iconX - 14, iconY - 5, 28, 19, iconInk);
+                UI::DrawLine(iconX - 8, iconY - 5, iconX - 6, iconY - 12, 3.0f, iconInk);
+                UI::DrawLine(iconX - 6, iconY - 12, iconX + 6, iconY - 12, 3.0f, iconInk);
+                UI::DrawLine(iconX + 6, iconY - 12, iconX + 8, iconY - 5, 3.0f, iconInk);
+                UI::FillRect(iconX - 2, iconY + 1, 4, 8, colors[appIndex]);
             }
             else if (appIndex == 6) // help
             {
-                UI::FillRect(iconX - 13, iconY - 13, 26, 26, iconInk);
-                UI::DrawLine(iconX - 6, iconY - 5, iconX + 5, iconY - 5, 2.5f, colors[appIndex]);
-                UI::DrawLine(iconX - 6, iconY + 2, iconX + 7, iconY + 2, 2.5f, colors[appIndex]);
+                UI::DrawCenteredText("?", iconX, iconY - 13, 1.45f, iconInk);
             }
-            else // updater icon
+            else // updater icon: one continuous down arrow over a tray
             {
-                UI::FillRect(iconX - 2, iconY - 13, 4, 17, iconInk);
-                UI::DrawLine(iconX - 9, iconY - 1, iconX, iconY + 8, 3.0f, iconInk);
-                UI::DrawLine(iconX + 9, iconY - 1, iconX, iconY + 8, 3.0f, iconInk);
-                UI::FillRect(iconX - 14, iconY + 10, 28, 4, iconInk);
+                UI::FillRect(iconX - 2, iconY - 14, 4, 20, iconInk);
+                UI::DrawLine(iconX - 10, iconY - 2, iconX, iconY + 9, 4.5f, iconInk);
+                UI::DrawLine(iconX, iconY + 9, iconX + 10, iconY - 2, 4.5f, iconInk);
+                UI::FillRect(iconX - 15, iconY + 11, 30, 4, iconInk);
             }
             UI::DrawCenteredText(names[appIndex], x + TILE_W / 2, TILE_Y + 62 + bob,
                 0.43f, active ? palette.panel : palette.ink);
