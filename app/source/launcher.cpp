@@ -159,13 +159,12 @@ namespace Launcher
                 UI::FillRect(iconX - 12, iconY - 11, 12, 5, iconInk);
                 UI::FillRect(iconX - 10, iconY - 5, 20, 2, colors[appIndex]);
             }
-            else if (appIndex == 2) // double music note
+            else if (appIndex == 2) // single music note
             {
-                UI::FillRect(iconX + 8, iconY - 13, 3, 22, iconInk);
-                UI::FillRect(iconX - 7, iconY - 9, 3, 18, iconInk);
-                UI::FillRect(iconX - 7, iconY - 13, 18, 4, iconInk);
-                UI::FillRect(iconX - 10, iconY + 4, 7, 4, iconInk);
-                UI::FillRect(iconX + 5, iconY, 7, 4, iconInk);
+                UI::FillRect(iconX + 4, iconY - 13, 3, 22, iconInk);
+                UI::FillRect(iconX - 7, iconY - 13, 14, 4, iconInk);
+                UI::FillRect(iconX - 7, iconY - 9, 3, 7, iconInk);
+                UI::FillRect(iconX - 1, iconY + 5, 10, 5, iconInk);
             }
             else if (appIndex == 3) // note
             {
@@ -213,7 +212,7 @@ namespace Launcher
             UI::FillRect(120.0f + dot * 11.0f, 196, dot == selectedId ? 7.0f : 5.0f,
                 5.0f, dot == selectedId ? palette.accentDark : palette.line);
         UI::FillRect(16, 205, 288, 1, palette.line);
-        UI::DrawText("LEFT / RIGHT  Select", 16, 216, 0.40f, palette.muted);
+        UI::DrawText("D-PAD / L/R  Select", 16, 216, 0.40f, palette.muted);
         UI::DrawText("A Open   START/X Quit", 154, 216, 0.38f, palette.muted);
     }
 }
