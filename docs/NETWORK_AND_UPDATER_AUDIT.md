@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-23  
 **Target:** Original Nintendo 3DS (ARMv6K / libctru)  
-**Status:** Source review only. The latest 0.3.0 changes have not yet been compiled or tested on hardware.
+**Status:** Source review only. The current main-branch changes have not yet been compiled or tested on hardware.
 
 ## Confirmed issues carried forward from beta.13
 
