@@ -8,6 +8,7 @@
 - Reset Settings item navigation when switching sections, preventing stale row positions from carrying between tabs.
 - Aligned YACM Installed Titles touch hitboxes with the visible rows.
 - Centered Notes list highlights and aligned their touch hitboxes with the displayed rows.
+- Removed the extra Notes-list underline styling; each selected row now uses one clean filled highlight.
 
 ### Improved
 - YACM Installed Titles now shows a visible placeholder tile and a readable title-ID label instead of displaying raw CTR product-code strings as the main title.
