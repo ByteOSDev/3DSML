@@ -32,6 +32,7 @@ namespace UI
     void DrawStatusBar();
     void DrawTransition(u8 alpha, float width);
     void DrawButton(const char* label, float x, float y, float width, bool selected);
+    void DrawSelection(float x, float y, float width, float height);
     void ShowPopup(const char* title, const char* message);
     void DrawPopup();
     void DismissPopup();
