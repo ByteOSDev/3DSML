@@ -2,11 +2,11 @@
 
 **Audit date:** 2026-12-23  
 **Target:** Original Nintendo 3DS (ARMv6K / libctru)  
-**Status:** Source review only. The latest beta.14 changes have not yet been compiled or tested on hardware.
+**Status:** Source review only. The latest 0.3.0 changes have not yet been compiled or tested on hardware.
 
-## Confirmed issues found in beta.13
+## Confirmed issues carried forward from beta.13
 
-### Fixed in this branch
+### Implemented in this branch
 
 1. **Release checks assumed compact JSON.** The updater searched for the exact substring "tag_name":"". GitHub's Releases API returns normal JSON with whitespace between keys, colons, and values (for example, "tag_name": "v0.2.0-beta.13"). The parser now skips JSON whitespace and reads the prerelease value separately.
 2. **Store downloads did not follow release-asset redirects.** The Store accepted only HTTP 200 from the original URL. GitHub release assets commonly redirect to object storage, so a valid catalog entry could fail with a 3xx response. The Store now follows one absolute HTTPS redirect and checks the final status.
