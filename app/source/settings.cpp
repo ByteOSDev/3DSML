@@ -319,15 +319,19 @@ namespace Settings
 
     bool DownloadLatestUpdate()
     {
-        if (latestTag[0] == '\0' && !CheckForUpdates())
+        if (latestTag[0] == '\\0' && !CheckForUpdates())
             return false;
+
         mkdir("sdmc:/3ds/3DSML", 0777);
         mkdir("sdmc:/3ds/3DSML/updates", 0777);
         char url[192] = {};
         char path[192] = {};
+        char temporaryPath[208] = {};
         std::snprintf(url, sizeof(url),
             "https://github.com/ByteOSDev/3DSML/releases/download/%s/3DSML.cia", latestTag);
         std::snprintf(path, sizeof(path), "sdmc:/3ds/3DSML/updates/3DSML-%s.cia", latestTag);
+        std::snprintf(temporaryPath, sizeof(temporaryPath), "%s.part", path);
+
         const Result initResult = httpcInit(0);
         if (R_FAILED(initResult))
         {
@@ -335,61 +339,107 @@ namespace Settings
                 "HTTP init failed: 0x%08lX", static_cast<unsigned long>(initResult));
             return false;
         }
+
         httpcContext context = {};
         u32 status = 0;
         Result result = OpenGithubRequest(&context, url, &status);
-        // GitHub release assets redirect to an object-storage URL. Reopen the
-        // redirected URL with the same libctru-compatible TLS settings.
-        if (R_SUCCEEDED(result) && status >= 300 && status < 400)
+        for (int redirectCount = 0; R_SUCCEEDED(result) &&
+            status >= 300 && status < 400 && redirectCount < 3; ++redirectCount)
         {
             char redirect[512] = {};
-            if (R_SUCCEEDED(httpcGetResponseHeader(&context, "Location", redirect,
-                sizeof(redirect))))
+            if (R_FAILED(httpcGetResponseHeader(&context, "Location",
+                redirect, sizeof(redirect))) ||
+                std::strncmp(redirect, "https://", 8) != 0)
             {
-                httpcCloseContext(&context);
-                context = {};
-                status = 0;
-                result = OpenGithubRequest(&context, redirect, &status);
+                result = -1;
+                break;
             }
+            httpcCloseContext(&context);
+            context = {};
+            status = 0;
+            result = OpenGithubRequest(&context, redirect, &status);
         }
-        FILE* file = R_SUCCEEDED(result) ? std::fopen(path, "wb") : nullptr;
-        constexpr u32 MAX_UPDATE_SIZE = 2 * 1024 * 1024;
-        u8* buffer = file ? static_cast<u8*>(std::malloc(MAX_UPDATE_SIZE)) : nullptr;
+
+        constexpr u32 MAX_UPDATE_SIZE = 8 * 1024 * 1024;
+        u32 contentSize = 0;
+        if (R_SUCCEEDED(result) && status == 200)
+            httpcGetDownloadSizeState(&context, nullptr, &contentSize);
+        if (contentSize > MAX_UPDATE_SIZE)
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage),
+                "Update exceeds 8 MB safety limit");
+            httpcCloseContext(&context);
+            httpcExit();
+            return false;
+        }
+
+        FILE* file = (R_SUCCEEDED(result) && status == 200) ?
+            std::fopen(temporaryPath, "wb") : nullptr;
+        u8 buffer[16 * 1024] = {};
         u32 downloaded = 0;
-        while (file && buffer && status == 200 && downloaded < MAX_UPDATE_SIZE)
+        bool writeFailed = false;
+        unsigned emptyReads = 0;
+        while (file && downloaded < MAX_UPDATE_SIZE)
         {
             u32 read = 0;
-            const u32 requestSize = (MAX_UPDATE_SIZE - downloaded) < 0x1000 ?
-                MAX_UPDATE_SIZE - downloaded : 0x1000;
-            result = httpcDownloadData(&context, buffer + downloaded, requestSize, &read);
-            downloaded += read;
-            if (read == 0)
+            result = httpcDownloadData(&context, buffer, sizeof(buffer), &read);
+            if (read)
+            {
+                emptyReads = 0;
+                if (std::fwrite(buffer, 1, read, file) != read)
+                {
+                    writeFailed = true;
+                    break;
+                }
+                downloaded += read;
+            }
+            if (R_FAILED(result) &&
+                result != static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
                 break;
-            if (R_FAILED(result) && result !=
-                static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
-                break;
-            if (result != static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
+            if (result == static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
+            {
+                if (read == 0)
+                {
+                    if (++emptyReads > 300)
+                        break;
+                    svcSleepThread(10000000);
+                }
+                continue;
+            }
+            if (read == 0 || R_SUCCEEDED(result))
                 break;
         }
-        if (file && buffer && downloaded > 0)
-            std::fwrite(buffer, 1, downloaded, file);
-        if (buffer)
-            std::free(buffer);
-        if (file)
-            std::fclose(file);
+
+        if (file && std::fclose(file) != 0)
+            writeFailed = true;
         httpcCloseContext(&context);
         httpcExit();
-        const bool success = R_SUCCEEDED(result) && downloaded > 0;
+
+        bool success = !writeFailed && downloaded > 0 &&
+            downloaded < MAX_UPDATE_SIZE && R_SUCCEEDED(result) &&
+            (contentSize == 0 || downloaded == contentSize);
         if (success)
-            std::snprintf(updateMessage, sizeof(updateMessage), "Downloaded CIA to updates");
-        else if (R_FAILED(result))
+        {
+            std::remove(path);
+            success = std::rename(temporaryPath, path) == 0;
+        }
+        if (!success)
+            std::remove(temporaryPath);
+
+        if (success)
             std::snprintf(updateMessage, sizeof(updateMessage),
-                "Download failed: 0x%08lX", static_cast<unsigned long>(result));
+                "CIA downloaded to updates folder");
+        else if (writeFailed)
+            std::snprintf(updateMessage, sizeof(updateMessage), "SD card write failed");
         else if (status != 200)
             std::snprintf(updateMessage, sizeof(updateMessage), "HTTP status: %lu",
                 static_cast<unsigned long>(status));
+        else if (downloaded >= MAX_UPDATE_SIZE)
+            std::snprintf(updateMessage, sizeof(updateMessage),
+                "Update exceeds 8 MB safety limit");
         else
-            std::snprintf(updateMessage, sizeof(updateMessage), "No update data received");
+            std::snprintf(updateMessage, sizeof(updateMessage),
+                "Incomplete download; temporary file removed");
         return success;
     }
 
