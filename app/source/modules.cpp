@@ -41,7 +41,7 @@ namespace
     int yacmView = VIEW_BROWSER;
     bool directoryLoaded = false;
     bool ciaOnly = false;
-    bool hideNumericTitles = true;
+    bool hideNumericTitles = false;
     bool directoriesFirst = true;
     char currentPath[192] = "sdmc:/";
     char queuedFiles[MAX_QUEUE][192] = {};
@@ -63,7 +63,7 @@ namespace
     bool titleDetails = false;
     bool installConfirm = false;
     bool installActive = false;
-    enum class ActionMenu { None, Note, Cia, Title };
+    enum class ActionMenu { None, Note, Cia, File, Title };
     ActionMenu actionMenu = ActionMenu::None;
     int actionSelection = 0;
     bool actionConfirm = false;
@@ -189,6 +189,12 @@ namespace
         httpcContext context = {};
         Result result = httpcOpenContext(&context, HTTPC_METHOD_GET, url, 1);
         if (R_SUCCEEDED(result))
+            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_CyberTrust);
+        if (R_SUCCEEDED(result))
+            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_AddTrust_External_CA);
+        if (R_SUCCEEDED(result))
+            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_COMODO);
+        if (R_SUCCEEDED(result))
             result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_USERTrust);
         if (R_SUCCEEDED(result))
             result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_DigiCert_EV);
@@ -214,6 +220,12 @@ namespace
                 httpcCloseContext(&context);
                 context = {};
                 result = httpcOpenContext(&context, HTTPC_METHOD_GET, redirect, 1);
+        if (R_SUCCEEDED(result))
+            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_CyberTrust);
+        if (R_SUCCEEDED(result))
+            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_AddTrust_External_CA);
+        if (R_SUCCEEDED(result))
+            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_COMODO);
                 if (R_SUCCEEDED(result))
                     result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_USERTrust);
                 if (R_SUCCEEDED(result))
@@ -304,8 +316,15 @@ namespace
             std::snprintf(storeMessage, sizeof(storeMessage), "SD card write failed");
         else if (R_FAILED(result) &&
             result != static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
-            std::snprintf(storeMessage, sizeof(storeMessage), "Request failed: 0x%08lX",
-                static_cast<unsigned long>(result));
+        {
+            if (static_cast<u32>(result) == 0xDBA0A03C ||
+                static_cast<u32>(result) == 0xD8A0A03C)
+                std::snprintf(storeMessage, sizeof(storeMessage),
+                    "HTTPS certificate error. Check system date/time and Wi-Fi.");
+            else
+                std::snprintf(storeMessage, sizeof(storeMessage), "Request failed: 0x%08lX",
+                    static_cast<unsigned long>(result));
+        }
         else if (status != 200)
             std::snprintf(storeMessage, sizeof(storeMessage), "HTTP status: %lu",
                 static_cast<unsigned long>(status));
@@ -913,10 +932,18 @@ namespace
     void LoadInstalledTitles()
     {
         installedTitleCount = 0;
+        if (R_FAILED(amInit()))
+        {
+            titlesLoaded = true;
+            SetStatus("Title service unavailable");
+            return;
+        }
         u32 total = 0;
         if (R_FAILED(AM_GetTitleCount(MEDIATYPE_SD, &total)))
         {
+            amExit();
             titlesLoaded = true;
+            SetStatus("Could not read installed-title count");
             return;
         }
         const u32 count = total < MAX_INSTALLED_TITLES ? total : MAX_INSTALLED_TITLES;
@@ -924,13 +951,17 @@ namespace
         u32 read = 0;
         if (R_FAILED(AM_GetTitleList(&read, MEDIATYPE_SD, count, titleIds)))
         {
+            amExit();
             titlesLoaded = true;
+            SetStatus("Could not list SD titles");
             return;
         }
         AM_TitleInfo info[MAX_INSTALLED_TITLES] = {};
         if (R_FAILED(AM_GetTitleInfo(MEDIATYPE_SD, read, titleIds, info)))
         {
+            amExit();
             titlesLoaded = true;
+            SetStatus("Could not read SD title metadata");
             return;
         }
         for (u32 index = 0; index < read && installedTitleCount < MAX_INSTALLED_TITLES; ++index)
@@ -947,6 +978,7 @@ namespace
             std::snprintf(output.productCode, sizeof(output.productCode), "%s",
                 productCode[0] ? productCode : "(unnamed title)");
         }
+        amExit();
         selectedTitle = installedTitleCount > 0 ?
             (selectedTitle < installedTitleCount ? selectedTitle : installedTitleCount - 1) : 0;
         titleScroll = selectedTitle > 9 ? selectedTitle - 9 : 0;
@@ -1425,6 +1457,51 @@ namespace
         }
     }
 
+    void RenameFile()
+    {
+        if (selectedEntry >= entryCount || entries[selectedEntry].directory)
+            return;
+        char name[48] = {};
+        std::snprintf(name, sizeof(name), "%s", entries[selectedEntry].name);
+        SwkbdState keyboard = {};
+        swkbdInit(&keyboard, SWKBD_TYPE_NORMAL, 2, -1);
+        swkbdSetHintText(&keyboard, "New filename");
+        swkbdSetInitialText(&keyboard, name);
+        swkbdSetButton(&keyboard, SWKBD_BUTTON_LEFT, "Cancel", false);
+        swkbdSetButton(&keyboard, SWKBD_BUTTON_RIGHT, "Rename", true);
+        if (swkbdInputText(&keyboard, name, sizeof(name)) != SWKBD_BUTTON_RIGHT ||
+            name[0] == '\0' || std::strchr(name, '/') || std::strchr(name, '\\'))
+        {
+            SetStatus("Rename cancelled or invalid");
+            return;
+        }
+        char oldPath[192] = {}, newPath[192] = {};
+        BuildChildPath(oldPath, sizeof(oldPath), currentPath, entries[selectedEntry].name);
+        BuildChildPath(newPath, sizeof(newPath), currentPath, name);
+        if (std::rename(oldPath, newPath) != 0)
+            SetStatus("Could not rename file");
+        else
+        {
+            SetStatus("File renamed");
+            LoadDirectory(currentPath);
+        }
+    }
+
+    void DeleteFile()
+    {
+        if (selectedEntry >= entryCount || entries[selectedEntry].directory)
+            return;
+        char path[192] = {};
+        BuildChildPath(path, sizeof(path), currentPath, entries[selectedEntry].name);
+        if (std::remove(path) != 0)
+            SetStatus("Could not delete file");
+        else
+        {
+            SetStatus("File deleted");
+            LoadDirectory(currentPath);
+        }
+    }
+
     void DeleteCia()
     {
         if (selectedEntry >= entryCount || entries[selectedEntry].directory)
@@ -1444,12 +1521,8 @@ namespace
     {
         if (selectedEntry >= entryCount || entries[selectedEntry].directory)
             return;
-        if (!IsCia(entries[selectedEntry].name))
-        {
-            SetStatus("Selected file is not a CIA");
-            return;
-        }
-        actionMenu = ActionMenu::Cia;
+        actionMenu = IsCia(entries[selectedEntry].name) ?
+            ActionMenu::Cia : ActionMenu::File;
         actionSelection = 0;
         actionConfirm = false;
     }
@@ -1489,6 +1562,29 @@ namespace
         }
         else if (actionSelection == 5)
             SendNearbyCia();
+        actionMenu = ActionMenu::None;
+        actionConfirm = false;
+    }
+
+    void ExecuteFileAction()
+    {
+        if (selectedEntry >= entryCount || entries[selectedEntry].directory)
+        {
+            actionMenu = ActionMenu::None;
+            return;
+        }
+        if (actionSelection == 0)
+            RenameFile();
+        else if (actionSelection == 1)
+        {
+            if (!actionConfirm)
+            {
+                actionConfirm = true;
+                SetStatus("Press A again to delete this file");
+                return;
+            }
+            DeleteFile();
+        }
         actionMenu = ActionMenu::None;
         actionConfirm = false;
     }
@@ -1690,7 +1786,7 @@ namespace
         UI::DrawButton("TITLES", 70, 16, 58, active == VIEW_TITLES);
         UI::DrawButton("SD", 132, 16, 58, active == VIEW_STORAGE);
         UI::DrawButton("QUEUE", 194, 16, 58, active == VIEW_QUEUE);
-        UI::DrawButton("SEND", 256, 16, 56, active == VIEW_TRANSFER);
+        UI::DrawButton("RECEIVE", 252, 16, 60, active == VIEW_TRANSFER);
         UI::FillRect(8, 44, 304, 1, colors.line);
     }
 
@@ -1703,12 +1799,12 @@ namespace
         {
             const float y = 70.0f + i * 14.0f;
             if (i == selectedEntry)
-                UI::DrawSelection(14, y - 3, 292, 14);
+                UI::DrawSelection(14, y - 2, 292, 15);
             char size[20] = {};
             FormatSize(entries[i].size, size, sizeof(size));
             UI::DrawText(entries[i].directory ? ">" : " ", 18, y, 0.38f,
                 i == selectedEntry ? colors.panel : colors.muted);
-            UI::DrawText(entries[i].name, 30, y, 0.38f,
+            UI::DrawText(entries[i].name, 30, y - 1, 0.38f,
                 i == selectedEntry ? colors.panel : colors.ink);
             if (!entries[i].directory)
                 UI::DrawText(size, 246, y, 0.34f,
@@ -1717,7 +1813,8 @@ namespace
         if (entryCount == 0)
             UI::DrawText(ciaOnly ? "No CIA files here" : "No readable entries", 22, 78,
                 0.46f, colors.muted);
-        UI::DrawText("A Actions  B Back  X Refresh  Y CIA", 16, 219, 0.36f, colors.muted);
+        if (actionMenu == ActionMenu::None)
+            UI::DrawText("A Actions  B Back  X Refresh  Y CIA", 16, 219, 0.36f, colors.muted);
     }
 
     void DrawStorage()
@@ -1735,12 +1832,12 @@ namespace
         char freeText[24] = {};
         FormatSize(total, totalText, sizeof(totalText));
         FormatSize(free, freeText, sizeof(freeText));
-        UI::DrawText("SD card overview", 20, 119, 0.55f, colors.ink);
-        UI::DrawText("Total", 20, 148, 0.42f, colors.muted);
-        UI::DrawText(totalText, 170, 148, 0.52f, colors.ink);
-        UI::DrawText("Free", 20, 174, 0.42f, colors.muted);
-        UI::DrawText(freeText, 170, 174, 0.52f, colors.ink);
-        UI::DrawText("This view reads metadata only; no scan is cached.", 20, 204,
+        UI::DrawText("SD card overview", 20, 58, 0.55f, colors.ink);
+        UI::DrawText("Total", 20, 88, 0.42f, colors.muted);
+        UI::DrawText(totalText, 170, 88, 0.52f, colors.ink);
+        UI::DrawText("Free", 20, 116, 0.42f, colors.muted);
+        UI::DrawText(freeText, 170, 116, 0.52f, colors.ink);
+        UI::DrawText("This view reads metadata only; no scan is cached.", 20, 148,
             0.38f, colors.muted);
     }
 
@@ -1810,17 +1907,17 @@ namespace
     void DrawQueue()
     {
         const UI::Palette& colors = UI::Colors();
-        UI::DrawText("CIA install queue", 20, 119, 0.55f, colors.ink);
+        UI::DrawText("CIA install queue", 20, 58, 0.55f, colors.ink);
         UI::DrawText(installConfirm ? "Press A again to install the first item" :
-            "A Install first   X Clear queue", 20, 143, 0.38f, colors.muted);
+            "A Install first   X Clear queue", 20, 84, 0.38f, colors.muted);
         for (int i = 0; i < queueCount; ++i)
         {
             const char* slash = std::strrchr(queuedFiles[i], '/');
-            UI::DrawText(slash ? slash + 1 : queuedFiles[i], 22, 177 + i * 10,
+            UI::DrawText(slash ? slash + 1 : queuedFiles[i], 22, 112 + i * 18,
                 0.38f, colors.ink);
         }
         if (queueCount == 0)
-            UI::DrawText("Queue is empty", 22, 178, 0.42f, colors.muted);
+            UI::DrawText("Queue is empty", 22, 112, 0.42f, colors.muted);
         UI::DrawText("B Browser   YACM validates each CIA through AM", 20, 219,
             0.34f, colors.accentDark);
     }
@@ -1914,37 +2011,51 @@ namespace
     {
         const char* ciaActions[6] = { "Add to queue", "Install", "Install and delete",
             "Rename", "Delete", "Send nearby" };
+        const char* fileActions[2] = { "Rename", "Delete" };
         const char* noteActions[4] = { "Open", "Edit", "Rename", "Delete" };
         const char* titleActions[2] = { "Details", "Delete title" };
         const int count = actionMenu == ActionMenu::Cia ? 6 :
-            actionMenu == ActionMenu::Title ? 2 : 4;
+            (actionMenu == ActionMenu::Title || actionMenu == ActionMenu::File) ? 2 : 4;
         const char** labels = actionMenu == ActionMenu::Cia ? ciaActions :
-            actionMenu == ActionMenu::Title ? titleActions : noteActions;
-        UI::FillRect(8, 36, 304, actionMenu == ActionMenu::Title ? 116 : 184,
-            colors.panel);
-        UI::FillRect(8, 36, 304, 2, colors.accent);
+            actionMenu == ActionMenu::Title ? titleActions :
+            actionMenu == ActionMenu::File ? fileActions : noteActions;
+        const bool fileSheet = actionMenu == ActionMenu::Cia || actionMenu == ActionMenu::File;
+        const float panelHeight = actionMenu == ActionMenu::Cia ? 194.0f :
+            actionMenu == ActionMenu::File ? 132.0f :
+            actionMenu == ActionMenu::Title ? 116.0f : 184.0f;
+        UI::FillRect(8, 34, 304, panelHeight, colors.panel);
+        UI::FillRect(8, 34, 304, 2, colors.accent);
         UI::DrawText(actionMenu == ActionMenu::Cia ? "CIA actions" :
+            actionMenu == ActionMenu::File ? "File actions" :
             actionMenu == ActionMenu::Title ? "Title actions" : "Note actions",
-            20, 49, 0.60f, colors.ink);
+            20, 43, 0.58f, colors.ink);
+        float firstY = 78.0f;
+        if (fileSheet && selectedEntry < entryCount)
+        {
+            UI::DrawText(entries[selectedEntry].name, 20, 64, 0.34f, colors.muted);
+            firstY = 91.0f;
+        }
         for (int i = 0; i < count; ++i)
         {
-            const float y = 78.0f + i * 25.0f;
+            const float y = firstY + i * (actionMenu == ActionMenu::Cia ? 20.0f : 25.0f);
             if (i == actionSelection)
                 UI::DrawSelection(16, y - 3, 288, 21);
-            UI::DrawText(labels[i], 28, y, 0.46f,
+            UI::DrawText(labels[i], 28, y, 0.43f,
                 i == actionSelection ? colors.panel : colors.ink);
         }
+        const float hintY = fileSheet ? 226.0f :
+            actionMenu == ActionMenu::Title ? 128.0f : 207.0f;
         UI::DrawText(actionConfirm ? "A confirm delete   B cancel" : "A choose   B cancel",
-            18, actionMenu == ActionMenu::Title ? 128 : 207, 0.36f, colors.accentDark);
+            18, hintY, 0.36f, colors.accentDark);
     }
 
     void DrawPower(const UI::Palette& colors)
     {
-        const char* actions[5] = { "Power off", "Restart", "Sleep", "HB Launcher", "Back" };
+        const char* actions[4] = { "Power off", "Restart", "HB Launcher", "Back" };
         UI::DrawText("Power menu", 18, 18, 0.70f, colors.ink);
         UI::DrawText("System actions are guarded until hardware validation.", 18, 47,
             0.38f, colors.muted);
-        for (int i = 0; i < 5; ++i)
+        for (int i = 0; i < 4; ++i)
         {
             const float y = 78.0f + i * 23.0f;
             if (i == powerSelected)
@@ -2088,7 +2199,8 @@ namespace Modules
         {
             if (!directoryLoaded)
                 LoadDirectory(path);
-            DrawTabs(colors, yacmView);
+            if (actionMenu == ActionMenu::None)
+                DrawTabs(colors, yacmView);
             if (yacmView == VIEW_BROWSER)
                 DrawBrowser(path);
             else if (yacmView == VIEW_TITLES)
@@ -2099,7 +2211,8 @@ namespace Modules
                 DrawQueue();
             else
                 DrawTransfer();
-            if (actionMenu == ActionMenu::Cia || actionMenu == ActionMenu::Title)
+            if (actionMenu == ActionMenu::Cia || actionMenu == ActionMenu::File ||
+                actionMenu == ActionMenu::Title)
                 DrawActionMenu(colors);
             return;
         }
@@ -2205,23 +2318,29 @@ namespace Modules
                     ExecuteTitleAction();
                 return app;
             }
-            if (actionMenu == ActionMenu::Cia)
+            if (actionMenu == ActionMenu::Cia || actionMenu == ActionMenu::File)
             {
+                const int maxAction = actionMenu == ActionMenu::Cia ? 5 : 1;
+                const int firstY = actionMenu == ActionMenu::Cia ? 88 : 91;
+                const int rowGap = actionMenu == ActionMenu::Cia ? 20 : 25;
                 if (pressed & KEY_UP && actionSelection > 0) --actionSelection;
-                if (pressed & KEY_DOWN && actionSelection < 5) ++actionSelection;
-                if (touchPressed && touch.py >= 72 && touch.py < 205)
+                if (pressed & KEY_DOWN && actionSelection < maxAction) ++actionSelection;
+                if (touchPressed && touch.py >= firstY - 8 && touch.py < firstY + (maxAction + 1) * rowGap)
                 {
-                    actionSelection = (static_cast<int>(touch.py) - 72) / 25;
-                    if (actionSelection > 5) actionSelection = 5;
+                    actionSelection = (static_cast<int>(touch.py) - firstY + 8) / rowGap;
+                    if (actionSelection > maxAction) actionSelection = maxAction;
                 }
-                if (pressed & KEY_B || (touchPressed && touch.py >= 205))
+                if (pressed & KEY_B || (touchPressed && touch.py >= 216))
                 {
                     actionMenu = ActionMenu::None;
                     actionConfirm = false;
                 }
                 else if (pressed & KEY_A ||
-                    (touchPressed && touch.py >= 72 && touch.py < 205))
-                    ExecuteCiaAction();
+                    (touchPressed && touch.py >= firstY - 8 && touch.py < firstY + (maxAction + 1) * rowGap))
+                {
+                    if (actionMenu == ActionMenu::Cia) ExecuteCiaAction();
+                    else ExecuteFileAction();
+                }
                 return app;
             }
             if (pressed & KEY_LEFT) yacmView = (yacmView + 4) % 5;
@@ -2532,14 +2651,19 @@ namespace Modules
         if (app == Launcher::App::Power)
         {
             if (pressed & KEY_UP && powerSelected > 0) --powerSelected;
-            if (pressed & KEY_DOWN && powerSelected < 4) ++powerSelected;
+            if (pressed & KEY_DOWN && powerSelected < 3) ++powerSelected;
             if (pressed & KEY_A)
             {
-                if (powerSelected == 4)
+                if (powerSelected == 3)
                     return Launcher::App::Count;
                 if (powerSelected == 0)
                 {
-                    const Result result = PTMSYSM_ShutdownAsync(0);
+                    Result result = ptmSysmInit();
+                    if (R_SUCCEEDED(result))
+                    {
+                        result = PTMSYSM_ShutdownAsync(0);
+                        if (R_FAILED(result)) ptmSysmExit();
+                    }
                     if (R_SUCCEEDED(result))
                         return Launcher::App::Count;
                     std::snprintf(powerMessage, sizeof(powerMessage), "Shutdown failed: 0x%08lX",
@@ -2547,7 +2671,12 @@ namespace Modules
                 }
                 else if (powerSelected == 1)
                 {
-                    const Result result = PTMSYSM_RebootAsync(0);
+                    Result result = ptmSysmInit();
+                    if (R_SUCCEEDED(result))
+                    {
+                        result = PTMSYSM_RebootAsync(0);
+                        if (R_FAILED(result)) ptmSysmExit();
+                    }
                     if (R_SUCCEEDED(result))
                         return Launcher::App::Count;
                     std::snprintf(powerMessage, sizeof(powerMessage), "Restart failed: 0x%08lX",
@@ -2555,17 +2684,9 @@ namespace Modules
                 }
                 else if (powerSelected == 2)
                 {
-                    PtmWakeEvents wakeEvents = {};
-                    const Result result = APT_SleepSystem(&wakeEvents);
-                    std::snprintf(powerMessage, sizeof(powerMessage),
-                        R_SUCCEEDED(result) ? "Sleep returned normally" : "Sleep failed: 0x%08lX",
-                        static_cast<unsigned long>(result));
-                }
-                else
-                {
-                    constexpr u64 HOMEbrew_LAUNCHER_LOADER = 0x000400000F800100ULL;
+                    constexpr u64 HOMEBREW_LAUNCHER_LOADER = 0x000400000D921E00ULL;
                     Result result = APT_PrepareToDoApplicationJump(0,
-                        HOMEbrew_LAUNCHER_LOADER, MEDIATYPE_SD);
+                        HOMEBREW_LAUNCHER_LOADER, MEDIATYPE_SD);
                     if (R_SUCCEEDED(result))
                     {
                         u8 hmac[0x20] = {};
@@ -2582,7 +2703,7 @@ namespace Modules
             if (touchPressed && touch.py >= 72 && touch.py < 205)
             {
                 powerSelected = (static_cast<int>(touch.py) - 72) / 23;
-                if (powerSelected > 4) powerSelected = 4;
+                if (powerSelected > 3) powerSelected = 3;
             }
         }
         if (app == Launcher::App::Store)
@@ -2637,10 +2758,10 @@ namespace Modules
         }
         if (app == Launcher::App::Help)
         {
-            if (pressed & KEY_LEFT)
-                helpSection = (helpSection + 5) % 6;
-            if (pressed & KEY_RIGHT)
-                helpSection = (helpSection + 1) % 6;
+            if ((pressed & KEY_LEFT) && helpSection > 0)
+                --helpSection;
+            if ((pressed & KEY_RIGHT) && helpSection < 5)
+                ++helpSection;
             if (touchPressed && touch.py >= 55 && touch.py < 210)
             {
                 const int topic = (static_cast<int>(touch.py) - 55) / 26;
