@@ -13,6 +13,7 @@ namespace Launcher
         Power,
         Store,
         Help,
+        Updater,
         Count
     };
 
