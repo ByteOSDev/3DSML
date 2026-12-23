@@ -32,25 +32,25 @@ The current development build contains:
 - GitHub updater requests use the libctru-compatible proxy/TLS flow and follow release-asset redirects.
 - Settings displays the build version directly from `VERSION`.
 - The updater uses libctru HTTP/HTTPS with certificate validation, GitHub API status diagnostics, and release redirect handling.
-- The top bar shows 3DSML, an idle-operation label, Wi-Fi strength, and battery level; `IDLE` does not mean that Wi-Fi is connected.
+- The top bar shows a centered clock, Wi-Fi strength, and battery percentage inside the battery icon.
 - Store parses UniStore catalogs, filters 3DSX/CIA entries, and downloads selected files into a controlled 3DSML folder.
 - Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety.
 
 ### Downloads
 
-The links below become active after the beta.13 release is published.
+The links below become active after the beta.14 release is published.
 
 #### Homebrew Launcher — `3DSML.3dsx`
 
-[Direct `.3dsx` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.13/3DSML.3dsx)
+[Direct `.3dsx` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.3dsx)
 
 ---
 
 #### Installable title — `3DSML.cia`
 
-[Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.13/3DSML.cia)
+[Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.cia)
 
-Previous release QR assets are indexed in [the QR archive](docs/qr/RELEASE_QR_CODES.md).
+QR codes for current and previous builds are indexed in [the QR archive](docs/qr/RELEASE_QR_CODES.md).
 
 **Important:** This is a hardware-unvalidated beta. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays bounded 16-bit PCM WAV files and has streaming Ogg Vorbis/MP3 backends when their optional ports are installed. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
 
