@@ -1,5 +1,14 @@
 # Version history
 
+## Unreleased
+
+### Improved
+- Reworked the launcher icons: a gear for Settings, a music note for Music, a question mark for Notes, a clearer shopping bag for Store, and a connected download arrow for Updater.
+
+### Fixed
+- HTTPS setup now attempts each built-in root certificate independently, so one unavailable system certificate does not block the remaining roots.
+- Luma3DS's optional PEM certificate bundle now reports successful certificate additions to the shared HTTPS setup.
+
 ## [0.3.0-beta.3] — 2026-12-23
 
 Battery, loading-state, power-menu, and updater usability update.
