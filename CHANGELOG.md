@@ -1,6 +1,24 @@
 # Version history
 
-## Unreleased — Beta 5
+## Unreleased — 0.4.0 Beta 1
+
+### Added
+- Added a dedicated 3D Model Viewer launcher app.
+- Added Citro3D vertex-shader rendering with separate left-eye and right-eye top-screen passes.
+- Connected stereoscopic depth separation to the physical 3D slider; non-3D interface content is duplicated identically to both eyes.
+- Added an SD-card model folder at `sdmc:/3ds/3DSML/models/` and a built-in cube for immediate testing.
+- Added bounded Wavefront OBJ loading with polygon fan triangulation, negative vertex indices, vertex normals, and basic MTL diffuse-color (`Kd`) support.
+- Added model selection and rotation controls.
+
+### Limitations
+- OBJ texture coordinates are read but texture images/material maps are not rendered. The initial MTL support applies a diffuse color rather than full material definitions.
+- The model loader is intentionally bounded for Original 3DS memory; large OBJ files may exceed its vertex limits.
+- Local devkitPro compilation and physical Original 3DS stereoscopic testing are still required.
+
+### Changed
+- Advanced the project version to `0.4.0-beta.1`.
+
+## [0.3.0-beta.5] — 2026-12-23
 
 ### Fixed
 - Corrected the launcher icons: Notes now uses a centered page symbol, and Help now uses a centered question mark.
