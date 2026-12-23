@@ -1,4 +1,5 @@
 #include "modules.hpp"
+#include "model_viewer.hpp"
 #include "audio_decoder.hpp"
 #include "settings.hpp"
 #include "network.hpp"
@@ -2194,6 +2195,11 @@ namespace Modules
             UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
             return;
         }
+        if (app == Launcher::App::ModelViewer)
+        {
+            ModelViewer::DrawInfo();
+            return;
+        }
         UI::DrawText(Launcher::Name(app), 18, 48, 0.86f, colors.ink);
         UI::DrawText(Launcher::Description(app), 18, 83, 0.48f, colors.muted);
         UI::FillRect(18, 116, 364, 1, colors.line);
@@ -2286,6 +2292,12 @@ namespace Modules
             DrawHelp(colors);
             return;
         }
+        if (app == Launcher::App::ModelViewer)
+        {
+            ModelViewer::DrawControls();
+            UI::DrawPopup();
+            return;
+        }
         UI::DrawText("This module is planned for a later v0.2 release slice.", 18, 40,
             0.48f, colors.ink);
         UI::DrawText("Shared launcher, theme, and storage foundations are ready.", 18, 66,
@@ -2299,6 +2311,9 @@ namespace Modules
         AudioDecoder::Update();
         if ((pressed & KEY_START) && !installActive)
             return Launcher::App::Count;
+        if (app == Launcher::App::ModelViewer)
+            return ModelViewer::Update(pressed, touchPressed, touch) ?
+                app : Launcher::App::Count;
         if (app == Launcher::App::YACM)
         {
             if (std::strcmp(currentPath, path) != 0)
@@ -2807,6 +2822,7 @@ namespace Modules
         aptSetHomeAllowed(true);
         StopWav();
         AudioDecoder::Shutdown();
+        ModelViewer::Shutdown();
     }
 
     bool IsInstallActive()
