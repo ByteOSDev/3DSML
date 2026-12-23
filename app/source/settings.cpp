@@ -254,7 +254,7 @@ namespace Settings
             if (!colon)
                 return false;
             const char* value = colon + 1;
-            while (*value == ' ' || *value == '\\t' || *value == '\\r' || *value == '\\n')
+            while (*value == ' ' || *value == '\t' || *value == '\r' || *value == '\n')
                 ++value;
             if (*value != '"')
             {
@@ -273,8 +273,8 @@ namespace Settings
                 if (prereleaseColon)
                 {
                     const char* prereleaseValue = prereleaseColon + 1;
-                    while (*prereleaseValue == ' ' || *prereleaseValue == '\\t' ||
-                        *prereleaseValue == '\\r' || *prereleaseValue == '\\n')
+                    while (*prereleaseValue == ' ' || *prereleaseValue == '\t' ||
+                        *prereleaseValue == '\r' || *prereleaseValue == '\n')
                         ++prereleaseValue;
                     prerelease = std::strncmp(prereleaseValue, "true", 4) == 0;
                 }
@@ -285,7 +285,7 @@ namespace Settings
                 const size_t length = static_cast<size_t>(end - (value + 1));
                 const size_t copy = length < tagCapacity - 1 ? length : tagCapacity - 1;
                 std::memcpy(tag, value + 1, copy);
-                tag[copy] = '\\0';
+                tag[copy] = '\0';
                 return copy > 0;
             }
             cursor = end + 1;
@@ -319,7 +319,7 @@ namespace Settings
 
     bool DownloadLatestUpdate()
     {
-        if (latestTag[0] == '\\0' && !CheckForUpdates())
+        if (latestTag[0] == '\0' && !CheckForUpdates())
             return false;
 
         mkdir("sdmc:/3ds/3DSML", 0777);
