@@ -207,8 +207,37 @@ namespace UI
         char batteryText[8] = {};
         std::snprintf(batteryText, sizeof(batteryText), "%u%%",
             static_cast<unsigned>(battery > 5 ? 100 : battery * 20));
-        DrawCenteredText(batteryText, 365, 8, 0.28f,
-            charging ? colors.accent : icon);
+        // Keep the percentage high-contrast and large enough to read at a glance.
+        DrawCenteredText(batteryText, 365, 7, 0.40f, C2D_Color32(255, 255, 255, 255));
+    }
+
+    void DrawLoadingScreen(const char* title, const char* message)
+    {
+        const Palette& colors = Colors();
+        for (int frame = 0; frame < 8; ++frame)
+        {
+            BeginFrame();
+            C2D_TargetClear(TopTarget(), colors.background);
+            C2D_SceneBegin(TopTarget());
+            DrawStatusBar();
+            DrawCenteredText(title ? title : "Loading", 200, 76, 0.82f, colors.ink);
+            DrawCenteredText(message ? message : "Please wait", 200, 116, 0.42f, colors.muted);
+
+            C2D_TargetClear(BottomTarget(), colors.background);
+            C2D_SceneBegin(BottomTarget());
+            const float centerX = 160.0f;
+            const float centerY = 105.0f;
+            for (int dot = 0; dot < 8; ++dot)
+            {
+                const int active = (frame + dot) % 8;
+                const float x = centerX + (dot - 3.5f) * 15.0f;
+                const u32 shade = active < 3 ? colors.accent : colors.line;
+                FillRect(x, centerY, 8, 8, shade);
+            }
+            DrawCenteredText("3DSML", 160, 132, 0.42f, colors.muted);
+            EndFrame();
+            gspWaitForVBlank();
+        }
     }
 
     void ShowPopup(const char* title, const char* message)
