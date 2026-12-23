@@ -264,26 +264,10 @@ namespace UI
 
     void DrawSelection(float x, float y, float width, float height)
     {
-        if (!buttonReady)
-        {
-            buttonX = x; buttonY = y; buttonW = width; buttonReady = true;
-        }
-        if (Settings::Current().animations)
-        {
-            buttonX += (x - buttonX) * 0.30f;
-            buttonY += (y - buttonY) * 0.30f;
-            buttonW += (width - buttonW) * 0.30f;
-        }
-        else
-        {
-            buttonX = x; buttonY = y; buttonW = width;
-        }
-        FillRect(buttonX, buttonY, buttonW, height, palette.accent);
-        const float wave = 0.5f + 0.5f *
-            std::sin(static_cast<float>(uiFrame) * 0.09f);
-        const u8 alpha = static_cast<u8>(90.0f + wave * 120.0f);
-        FillRect(buttonX + 2, buttonY + height - 3, buttonW - 4, 2,
-            C2D_Color32(255, 255, 255, alpha));
+        // Selection is drawn at its actual row position. A single shared
+        // animated rectangle caused multiple controls to pull it around.
+        // Keep the highlight clean and aligned with the selected item.
+        FillRect(x, y, width, height, palette.accent);
     }
 
     void DrawButton(const char* label, float x, float y, float width, bool selected)
