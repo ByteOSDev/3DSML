@@ -1,6 +1,6 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.2.0-beta.13`
+**Current version:** `0.2.0-beta.14`
 **Status:** Active development / pre-hardware validation
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
@@ -11,13 +11,13 @@
 The current development build contains:
 
 - A two-screen Citro2D/Citro3D rendering foundation.
-- A seven-item launcher: Settings, YACM, Music, Notes, Power, Store, and Help, with persistent last-app selection.
+- An eight-item launcher: Settings, YACM, Music, Notes, Power, Store, Help, and Updater, with persistent last-app selection.
 - D-pad navigation and touchscreen tile selection.
 - A selected-app information area on the top screen.
 - A functional Settings foundation with three low-memory palettes, animation preference, reset, update-channel selection, and SD-backed persistence.
-- A four-section Settings screen covering General, Themes, Console, and Apps, with a GitHub release check and staged CIA update download.
+- A four-section Settings screen covering General, Themes, Console, and Apps, with a dedicated Updater app with release checks and staged CIA downloads.
 - A functional YACM foundation with bounded directory browsing, CIA filtering, sorting, storage overview, a visible install queue, and CIA context actions.
-- YACM Installed Titles view using AM title metadata, with a default filter that hides unnamed/numeric-only entries and a toggle to show all titles.
+- YACM Installed Titles view using AM title metadata, with SD title metadata enumeration, product-code/title-ID fallback labels, and a toggle to filter numeric-only entries.
 - Bounded nearby CIA transfer over the local network: send a selected CIA by IPv4 address or receive one into the 3DSML inbox.
 - A devkitPro/devkitARM build that produces `.3dsx`, ELF, and CIA artifacts.
 - A bug-fix pass covering launcher state restoration, frame text rendering, settings-file validation, and filesystem edge cases.
