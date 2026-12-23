@@ -116,6 +116,7 @@ namespace
     StoreEntry storeEntries[MAX_STORE_ENTRIES] = {};
     int storeEntryCount = 0;
     int storeSelected = 0;
+    int storeScroll = 0;
     int storeFormat = 0; // 0 = 3DSX, 1 = CIA
     bool storeLoaded = false;
     bool storeScanned = false;
@@ -338,6 +339,7 @@ namespace
     {
         storeEntryCount = 0;
         storeSelected = 0;
+        storeScroll = 0;
         storeScanned = true;
         FILE* file = std::fopen(storePath, "rb");
         if (!file)
@@ -485,10 +487,10 @@ namespace
         }
         else
         {
-            for (int index = 0; index < storeEntryCount && index < 10; ++index)
+            for (int index = storeScroll; index < storeEntryCount && index < storeScroll + 10; ++index)
             {
                 const StoreEntry& entry = storeEntries[index];
-                const float y = 65 + index * 14;
+                const float y = 65 + (index - storeScroll) * 14;
                 if (index == storeSelected)
                     UI::FillRect(8, y - 2, 304, 15, colors.accent);
                 UI::DrawText(entry.title, 14, y, 0.34f,
@@ -2487,9 +2489,16 @@ namespace Modules
         {
             if (!storeScanned)
                 LoadStoreCatalog();
-            if (pressed & KEY_UP && storeSelected > 0) --storeSelected;
-            if (pressed & KEY_DOWN && storeSelected + 1 < storeEntryCount &&
-                storeSelected < 9) ++storeSelected;
+            if (pressed & KEY_UP && storeSelected > 0)
+            {
+                --storeSelected;
+                if (storeSelected < storeScroll) storeScroll = storeSelected;
+            }
+            if (pressed & KEY_DOWN && storeSelected + 1 < storeEntryCount)
+            {
+                ++storeSelected;
+                if (storeSelected >= storeScroll + 10) storeScroll = storeSelected - 9;
+            }
             if (pressed & KEY_Y)
             {
                 storeFormat = storeFormat == 0 ? 1 : 0;
@@ -2506,7 +2515,8 @@ namespace Modules
                 if (std::strstr(storeMessage, "failed") || std::strstr(storeMessage, "unavailable") ||
                     std::strstr(storeMessage, "status") || std::strstr(storeMessage, "No data") ||
                     std::strstr(storeMessage, "Invalid") || std::strstr(storeMessage, "too large") ||
-                    std::strstr(storeMessage, "Not enough"))
+                    std::strstr(storeMessage, "Not enough") || std::strstr(storeMessage, "Incomplete") ||
+                    std::strstr(storeMessage, "exceeds") || std::strstr(storeMessage, "write failed"))
                     UI::ShowPopup("Store download failed", storeMessage);
             }
             else if (pressed & KEY_X)
@@ -2520,8 +2530,8 @@ namespace Modules
             }
             if (touchPressed && touch.py >= 62 && touch.py < 205)
             {
-                const int index = (static_cast<int>(touch.py) - 62) / 14;
-                if (index >= 0 && index < storeEntryCount && index < 10)
+                const int index = storeScroll + (static_cast<int>(touch.py) - 62) / 14;
+                if (index >= storeScroll && index < storeEntryCount && index < storeScroll + 10)
                     storeSelected = index;
             }
         }
