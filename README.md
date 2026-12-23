@@ -1,6 +1,6 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.3.0`
+**Current version:** `0.3.0-beta.3`
 **Status:** Active development / pre-hardware validation
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
@@ -37,21 +37,21 @@ The current development build contains:
 - Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety. Its topic navigation does not wrap around.
 - Power menu includes Power off, Restart, and Homebrew Launcher; Sleep was removed.
 
-### Downloads — v0.2.0-beta.14
+### Downloads — v0.3.0-beta.3
 
-The links below become active after the 0.3.0 release is published.
+The links below become active after the Beta 3 release is published.
 The QR codes are displayed large and centered below. On a GitHub release page, look in the **release description** for the **QR Codes** section; it appears above the Assets list. If that section is not shown, use the [QR archive](docs/qr/RELEASE_QR_CODES.md).
 
 #### Homebrew Launcher (`.3dsx`)
 
 [Direct `.3dsx` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0/3DSML.3dsx)
-<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.3dsx" alt="Beta.14 3DSX download QR code" width="420" /></p>
-<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.3dsx">Download 3DSML.3dsx</a></p>
+<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.3.0-beta.3%2F3DSML.3dsx" alt="Beta 3 3DSX download QR code" width="420" /></p>
+<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0-beta.3/3DSML.3dsx">Download 3DSML.3dsx</a></p>
 
 #### Installable title (`.cia`)
 
-<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.cia" alt="Beta.14 CIA download QR code" width="420" /></p>
-<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.cia">Download 3DSML.cia</a></p>
+<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.3.0-beta.3%2F3DSML.cia" alt="Beta 3 CIA download QR code" width="420" /></p>
+<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0-beta.3/3DSML.cia">Download 3DSML.cia</a></p>
 
 [Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0/3DSML.cia)
 
@@ -130,7 +130,7 @@ The CIA uses a development/homebrew packaging configuration and a fixed project 
 
 ## Installation and testing
 
-Version 0.3.0 is intended for development testing only. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
+Version 0.3.0-beta.3 is intended for development testing only. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
 
 Do not install an unverified CIA or assume that a successful compile proves runtime compatibility. See [TESTING.md](TESTING.md) for the explicit physical-test checklist and remaining claims.
 
