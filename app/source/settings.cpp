@@ -336,6 +336,41 @@ namespace Settings
         return false;
     }
 
+    // Accept both the conventional SemVer-style tags (v0.3.0-beta.2)
+    // and the compact project tags (b0.3_2). The compact form omits the
+    // patch number, so b0.3_2 is normalized to 0.3.0-beta.2.
+    static bool NormalizeVersion(const char* input, char* output, size_t capacity)
+    {
+        if (!input || !*input || !output || capacity == 0)
+            return false;
+
+        if (input[0] == 'b')
+        {
+            unsigned major = 0, minor = 0, patch = 0, beta = 0;
+            int consumed = 0;
+            if (std::sscanf(input, "b%u.%u_%u%n", &major, &minor, &beta, &consumed) == 3 &&
+                input[consumed] == '\\0')
+            {
+                std::snprintf(output, capacity, "%u.%u.0-beta.%u", major, minor, beta);
+                return true;
+            }
+            consumed = 0;
+            if (std::sscanf(input, "b%u.%u.%u_%u%n", &major, &minor, &patch, &beta,
+                &consumed) == 4 && input[consumed] == '\\0')
+            {
+                std::snprintf(output, capacity, "%u.%u.%u-beta.%u",
+                    major, minor, patch, beta);
+                return true;
+            }
+            return false;
+        }
+
+        if (input[0] == 'v')
+            ++input;
+        const int written = std::snprintf(output, capacity, "%s", input);
+        return written > 0 && static_cast<size_t>(written) < capacity;
+    }
+
     bool CheckForUpdates()
     {
         static char response[16384] = {};
@@ -350,10 +385,21 @@ namespace Settings
                 "No GitHub releases found" : "No stable release found");
             return false;
         }
-        char currentTag[40] = {};
-        std::snprintf(currentTag, sizeof(currentTag), "v%s", CURRENT_VERSION);
-        updateAvailable = std::strcmp(latestTag, currentTag) != 0 &&
-            std::strcmp(latestTag, CURRENT_VERSION) != 0;
+        char normalizedLatest[48] = {};
+        char normalizedCurrent[48] = {};
+        const bool latestParsed = NormalizeVersion(latestTag, normalizedLatest,
+            sizeof(normalizedLatest));
+        const bool currentParsed = NormalizeVersion(CURRENT_VERSION, normalizedCurrent,
+            sizeof(normalizedCurrent));
+        if (latestParsed && currentParsed)
+            updateAvailable = std::strcmp(normalizedLatest, normalizedCurrent) != 0;
+        else
+        {
+            char currentTag[40] = {};
+            std::snprintf(currentTag, sizeof(currentTag), "v%s", CURRENT_VERSION);
+            updateAvailable = std::strcmp(latestTag, currentTag) != 0 &&
+                std::strcmp(latestTag, CURRENT_VERSION) != 0;
+        }
         if (!updateAvailable)
             std::snprintf(updateMessage, sizeof(updateMessage),
                 "Latest: %s (current)", latestTag);
