@@ -2,6 +2,7 @@
 #include "settings.hpp"
 #include <cstdio>
 #include <cmath>
+#include <ctime>
 
 namespace
 {
@@ -176,7 +177,12 @@ namespace UI
         FillRect(0, 0, 400, 24, bar);
         FillRect(0, 23, 400, 1, colors.accentDark);
         DrawText("3DSML", 10, 5, 0.48f, icon);
-        DrawText("IDLE", 278, 6, 0.32f, C2D_Color32(190, 197, 208, 255));
+        const std::time_t now = std::time(nullptr);
+        std::tm* localTime = std::localtime(&now);
+        char clockText[8] = "--:--";
+        if (localTime)
+            std::strftime(clockText, sizeof(clockText), "%H:%M", localTime);
+        DrawCenteredText(clockText, 200, 5, 0.42f, icon);
 
         // Small HOME-menu-like Wi-Fi meter. A zero strength means disconnected.
         const u8 wifi = osGetWifiStrength();
@@ -195,11 +201,14 @@ namespace UI
             PTMU_GetBatteryLevel(&battery);
             PTMU_GetBatteryChargeState(&charging);
         }
-        FillRect(352, 8, 24, 11, C2D_Color32(93, 98, 108, 255));
-        FillRect(376, 11, 2, 5, icon);
-        for (int index = 0; index < 5; ++index)
-            if (index < battery)
-                FillRect(354 + index * 4, 10, 3, 7, charging ? colors.accent : icon);
+        FillRect(346, 6, 38, 14, C2D_Color32(93, 98, 108, 255));
+        FillRect(384, 10, 3, 6, icon);
+        FillRect(348, 8, 34, 10, bar);
+        char batteryText[8] = {};
+        std::snprintf(batteryText, sizeof(batteryText), "%u%%",
+            static_cast<unsigned>(battery > 5 ? 100 : battery * 20));
+        DrawCenteredText(batteryText, 365, 8, 0.28f,
+            charging ? colors.accent : icon);
     }
 
     void ShowPopup(const char* title, const char* message)
