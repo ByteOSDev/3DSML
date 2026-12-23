@@ -165,7 +165,7 @@ namespace Launcher
                 const bool active = appIndex == selectedId;
                 UI::FillRect(x, y, 72, 49, active ? palette.accent : palette.panel);
                 UI::FillRect(x + 18, y + 3, 36, 27, colors[appIndex]);
-                char letter[2] = { names[appIndex][0], '\\0' };
+                char letter[2] = { names[appIndex][0], '\0' };
                 UI::DrawCenteredText(letter, x + 36, y + 8, 0.76f, C2D_Color32(255,255,255,255));
                 UI::DrawCenteredText(names[appIndex], x + 36, y + 34, 0.34f, active ? palette.panel : palette.ink);
             }
