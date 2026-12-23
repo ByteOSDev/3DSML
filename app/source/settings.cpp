@@ -11,11 +11,23 @@ namespace
 {
     constexpr const char* SETTINGS_PATH = "sdmc:/3ds/3DSML/settings.cfg";
     constexpr u32 SETTINGS_MAGIC = 0x334D4C53;
-    constexpr u8 SETTINGS_VERSION = 3;
+    constexpr u8 SETTINGS_VERSION = 4;
     constexpr const char* RELEASES_URL =
         "https://api.github.com/repos/ByteOSDev/3DSML/releases";
     constexpr const char* CURRENT_VERSION = THREEDSML_VERSION;
     struct DiskState
+    {
+        u32 magic;
+        u8 version;
+        u8 theme;
+        u8 animations;
+        u8 lastApp;
+        u8 updatePrereleases;
+        u8 autoCheckUpdates;
+        u8 layout;
+        u8 gridRows;
+    };
+    struct LegacyDiskStateV3
     {
         u32 magic;
         u8 version;
@@ -42,7 +54,7 @@ namespace
         u8 animations;
         u8 lastApp;
     };
-    Settings::State state = { Settings::Theme::Warm, true, 0, false, true };
+    Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, true, 0, false, true };
     char updateMessage[96] = "Not checked";
     char latestTag[32] = {};
     bool updateAvailable = false;
@@ -53,7 +65,7 @@ namespace Settings
 {
     void Load()
     {
-        state = { Theme::Warm, true, 0, false, true };
+        state = { Theme::Warm, Layout::Regular, 3, true, 0, false, true };
         FILE* file = std::fopen(SETTINGS_PATH, "rb");
         if (!file)
             return;
@@ -72,10 +84,27 @@ namespace Settings
             state.lastApp = disk.lastApp < 9 ? disk.lastApp : 0;
             state.updatePrereleases = disk.updatePrereleases != 0;
             state.autoCheckUpdates = disk.autoCheckUpdates != 0;
+            if (disk.layout < static_cast<unsigned char>(Layout::Count))
+                state.layout = static_cast<Layout>(disk.layout);
+            state.gridRows = disk.gridRows >= 1 && disk.gridRows <= 3 ? disk.gridRows : 3;
         }
         else
         {
             std::rewind(file);
+            LegacyDiskStateV3 legacyV3 = {};
+            if (fileSize == static_cast<long>(sizeof(legacyV3)) &&
+                std::fread(&legacyV3, sizeof(legacyV3), 1, file) == 1 &&
+                legacyV3.magic == SETTINGS_MAGIC && legacyV3.version == 3)
+            {
+                if (legacyV3.theme < static_cast<unsigned char>(Theme::Count))
+                    state.theme = static_cast<Theme>(legacyV3.theme);
+                state.animations = legacyV3.animations != 0;
+                state.lastApp = legacyV3.lastApp < 9 ? legacyV3.lastApp : 0;
+                state.updatePrereleases = legacyV3.updatePrereleases != 0;
+                state.autoCheckUpdates = legacyV3.autoCheckUpdates != 0;
+            }
+            else
+                std::rewind(file);
             LegacyDiskStateV2 legacyV2 = {};
             if (fileSize == static_cast<long>(sizeof(legacyV2)) &&
                 std::fread(&legacyV2, sizeof(legacyV2), 1, file) == 1 &&
@@ -132,7 +161,9 @@ namespace Settings
             static_cast<unsigned char>(state.animations ? 1 : 0),
             state.lastApp,
             static_cast<unsigned char>(state.updatePrereleases ? 1 : 0),
-            static_cast<unsigned char>(state.autoCheckUpdates ? 1 : 0)
+            static_cast<unsigned char>(state.autoCheckUpdates ? 1 : 0),
+            static_cast<unsigned char>(state.layout),
+            state.gridRows
         };
         if (std::fwrite(&disk, sizeof(disk), 1, file) != 1)
         {
@@ -167,8 +198,39 @@ namespace Settings
         {
             case Theme::Midnight: return "Midnight";
             case Theme::Mint: return "Mint";
+            case Theme::Ocean: return "Ocean";
+            case Theme::Sunset: return "Sunset";
+            case Theme::Mono: return "Monochrome";
+            case Theme::Lavender: return "Lavender";
+            case Theme::Forest: return "Forest";
             default: return "Warm";
         }
+    }
+
+    Layout NextLayout()
+    {
+        state.layout = static_cast<Layout>((static_cast<unsigned>(state.layout) + 1) % static_cast<unsigned>(Layout::Count));
+        return state.layout;
+    }
+
+    const char* LayoutName()
+    {
+        switch (state.layout)
+        {
+            case Layout::List: return "List";
+            case Layout::Grid: return "Grid";
+            default: return "Regular";
+        }
+    }
+
+    void SetLayout(Layout layout)
+    {
+        if (static_cast<unsigned>(layout) < static_cast<unsigned>(Layout::Count)) state.layout = layout;
+    }
+
+    void SetGridRows(u8 rows)
+    {
+        state.gridRows = rows < 1 ? 1 : rows > 3 ? 3 : rows;
     }
 
     void SetAnimations(bool enabled)
@@ -183,7 +245,7 @@ namespace Settings
 
     void Reset()
     {
-        state = { Theme::Warm, true, 0, false, true };
+        state = { Theme::Warm, Layout::Regular, 3, true, 0, false, true };
         Save();
     }
 
