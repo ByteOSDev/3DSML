@@ -2090,37 +2090,44 @@ namespace
             UI::DrawText("Version", 18, 62, 0.42f, colors.muted);
             UI::DrawText(Settings::VersionName(), 18, 80, 0.54f, colors.ink);
             UI::DrawText("Animations", 18, 106, 0.46f, colors.muted);
-            UI::DrawText(Settings::Current().animations ? "On" : "Off", 18, 124,
-                0.62f, settingsItem == 0 ? colors.accentDark : colors.ink);
-            UI::DrawText("Disable motion for a calmer interface", 18, 145,
-                0.38f, colors.muted);
+            UI::DrawText(Settings::Current().animations ? "On" : "Off", 18, 124, 0.62f, settingsItem == 0 ? colors.accentDark : colors.ink);
+            UI::DrawText("Disable motion for a calmer interface", 18, 145, 0.38f, colors.muted);
             UI::DrawText("Auto update check", 18, 166, 0.42f, colors.muted);
-            UI::DrawText(Settings::Current().autoCheckUpdates ? "On" : "Off", 18, 184,
-                0.54f, settingsItem == 1 ? colors.accentDark : colors.ink);
-            UI::DrawText("Checks only for 3DSML releases when Wi-Fi is connected.", 18, 203,
-                0.31f, colors.muted);
+            UI::DrawText(Settings::Current().autoCheckUpdates ? "On" : "Off", 18, 184, 0.54f, settingsItem == 1 ? colors.accentDark : colors.ink);
+            UI::DrawText("Checks only for 3DSML releases when Wi-Fi is connected.", 18, 203, 0.31f, colors.muted);
             UI::DrawText("A Toggle   B Back", 18, 222, 0.34f, colors.accentDark);
         }
         else if (settingsSection == 1)
         {
-            UI::DrawText("Active theme", 18, 62, 0.48f, colors.muted);
-            UI::DrawText(Settings::ThemeName(), 18, 86, 0.68f, colors.ink);
-            UI::DrawText("A or L/R cycles the low-memory palettes", 18, 112,
-                0.38f, colors.muted);
-            UI::DrawText("Themes apply across every module", 18, 137,
-                0.38f, colors.muted);
-            UI::DrawText("A Change   B Back", 18, 219, 0.36f, colors.accentDark);
+            UI::DrawText("Color preset", 18, 57, 0.42f, colors.muted);
+            UI::DrawText(Settings::ThemeName(), 18, 74, 0.62f, colors.ink);
+            UI::DrawText("A Change preset", 18, 96, 0.34f, colors.accentDark);
+            UI::DrawText("Launcher layout", 18, 119, 0.42f, colors.muted);
+            UI::DrawButton("REGULAR", 18, 137, 88, Settings::Current().layout == Settings::Layout::Regular);
+            UI::DrawButton("LIST", 112, 137, 88, Settings::Current().layout == Settings::Layout::List);
+            UI::DrawButton("GRID", 206, 137, 88, Settings::Current().layout == Settings::Layout::Grid);
+            if (Settings::Current().layout == Settings::Layout::Grid)
+            {
+                UI::DrawText("Grid icon rows", 18, 171, 0.38f, colors.muted);
+                for (int row = 1; row <= 3; ++row)
+                {
+                    char label[12] = {};
+                    std::snprintf(label, sizeof(label), "%d ROW", row);
+                    UI::DrawButton(label, 18 + (row - 1) * 94, 187, 88, Settings::Current().gridRows == row);
+                }
+            }
+            else UI::DrawText("Grid row count: 1 / 2 / 3", 18, 184, 0.36f, colors.muted);
+            UI::DrawText("Anemone QR theme import is not enabled yet.", 18, 211, 0.29f, colors.muted);
+            UI::DrawText("A Change   B Back", 18, 229, 0.32f, colors.accentDark);
         }
         else if (settingsSection == 2)
         {
-            UI::DrawCenteredText("Nothing yet, updates soon to come!", 160, 112,
-                0.43f, colors.muted);
+            UI::DrawCenteredText("Console options are not available yet.", 160, 112, 0.43f, colors.muted);
             UI::DrawText("B Back", 18, 219, 0.36f, colors.accentDark);
         }
         else
         {
-            UI::DrawCenteredText("Nothing yet, updates soon to come!", 160, 112,
-                0.43f, colors.muted);
+            UI::DrawCenteredText("App settings are not available yet.", 160, 112, 0.43f, colors.muted);
             UI::DrawText("B Back", 18, 219, 0.36f, colors.accentDark);
         }
     }
@@ -2500,52 +2507,42 @@ namespace Modules
         }
         if (app == Launcher::App::Settings)
         {
-            if (UI::PopupVisible())
-            {
-                if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
-                return app;
-            }
+            if (UI::PopupVisible()) { if (pressed & (KEY_A | KEY_B)) UI::DismissPopup(); return app; }
             int nextSection = settingsSection;
             if (pressed & (KEY_LEFT | KEY_L)) nextSection = (settingsSection + 3) % 4;
             if (pressed & (KEY_RIGHT | KEY_R)) nextSection = (settingsSection + 1) % 4;
-            if (touchPressed && touch.py >= 16 && touch.py < 45)
-                nextSection = touch.px < 80 ? 0 : touch.px < 156 ? 1 :
-                    touch.px < 232 ? 2 : 3;
-            if (nextSection != settingsSection)
-            {
-                settingsSection = nextSection;
-                settingsItem = 0;
-            }
+            if (touchPressed && touch.py >= 16 && touch.py < 45) nextSection = touch.px < 80 ? 0 : touch.px < 156 ? 1 : touch.px < 232 ? 2 : 3;
+            if (nextSection != settingsSection) { settingsSection = nextSection; settingsItem = 0; }
             if (settingsSection == 0)
             {
                 if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
                 if (pressed & KEY_DOWN && settingsItem < 1) ++settingsItem;
+                if (pressed & KEY_A) { if (settingsItem == 0) Settings::SetAnimations(!Settings::Current().animations); else Settings::ToggleAutoCheckUpdates(); Settings::Save(); }
             }
-            else
-                settingsItem = 0;
-            if (settingsSection == 1 && (pressed & KEY_A))
+            else if (settingsSection == 1)
             {
-                Settings::NextTheme();
-                Settings::Save();
+                if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
+                if (pressed & KEY_DOWN && settingsItem < 2) ++settingsItem;
+                if ((pressed & KEY_A) && settingsItem == 0) { Settings::NextTheme(); Settings::Save(); }
+                else if ((pressed & KEY_A) && settingsItem == 1) { Settings::NextLayout(); Settings::Save(); }
+                else if ((pressed & KEY_A) && settingsItem == 2 && Settings::Current().layout == Settings::Layout::Grid) { Settings::SetGridRows(Settings::Current().gridRows % 3 + 1); Settings::Save(); }
+                if (touchPressed)
+                {
+                    if (touch.py >= 57 && touch.py < 112) { Settings::NextTheme(); Settings::Save(); }
+                    else if (touch.py >= 137 && touch.py < 163)
+                    {
+                        if (touch.px < 108) Settings::SetLayout(Settings::Layout::Regular);
+                        else if (touch.px < 202) Settings::SetLayout(Settings::Layout::List);
+                        else Settings::SetLayout(Settings::Layout::Grid);
+                        Settings::Save();
+                    }
+                    else if (touch.py >= 187 && touch.py < 213 && Settings::Current().layout == Settings::Layout::Grid)
+                    {
+                        Settings::SetGridRows(static_cast<u8>((touch.px - 18) / 94 + 1)); Settings::Save();
+                    }
+                }
             }
-            if (settingsSection == 1 && touchPressed && touch.py >= 60 && touch.py < 140)
-            {
-                Settings::NextTheme();
-                Settings::Save();
-            }
-            if (settingsSection == 0 && (pressed & KEY_A))
-            {
-                if (settingsItem == 0)
-                    Settings::SetAnimations(!Settings::Current().animations);
-                else
-                    Settings::ToggleAutoCheckUpdates();
-                Settings::Save();
-            }
-            if (pressed & KEY_X)
-            {
-                if (settingsSection != 0)
-                    Settings::Reset();
-            }
+            if (pressed & KEY_X) Settings::Reset();
         }
         if (app == Launcher::App::Updater)
         {
