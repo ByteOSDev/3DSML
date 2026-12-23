@@ -1997,12 +1997,17 @@ namespace
         }
         UI::DrawText("Notes", 18, 18, 0.70f, colors.ink);
         UI::DrawText("SD:/3ds/3DSML/notes", 18, 46, 0.40f, colors.accentDark);
+        // Use one consistent row height for the background, label, and
+        // touch hitbox. The selection is a single filled rectangle; no
+        // separate underline or bottom rule is drawn.
+        constexpr float noteListTop = 76.0f;
+        constexpr float noteRowHeight = 16.0f;
         for (int i = 0; i < noteEntryCount; ++i)
         {
-            const float rowTop = 76.0f + i * 14.0f;
+            const float rowTop = noteListTop + i * noteRowHeight;
             if (i == noteSelected)
-                UI::DrawSelection(14, rowTop, 292, 14);
-            UI::DrawText(noteEntries[i].name, 22, rowTop + 2.0f, 0.44f,
+                UI::DrawSelection(14, rowTop, 292, noteRowHeight);
+            UI::DrawText(noteEntries[i].name, 22, rowTop + 3.0f, 0.44f,
                 i == noteSelected ? colors.panel : colors.ink);
         }
         if (noteEntryCount == 0)
@@ -2641,9 +2646,9 @@ namespace Modules
                     actionSelection = 0;
                     actionConfirm = false;
                 }
-                if (touchPressed && touch.py >= 76 && touch.py < 216)
+                if (touchPressed && touch.py >= 76 && touch.py < 204)
                 {
-                    noteSelected = (static_cast<int>(touch.py) - 76) / 14;
+                    noteSelected = (static_cast<int>(touch.py) - 76) / 16;
                     if (noteSelected < noteEntryCount)
                     {
                         actionMenu = ActionMenu::Note;
