@@ -16,7 +16,7 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 - Beta.5 still needs direct testing for START/X exit behavior, HOME blocking during CIA install, and hold-B cancellation.
 - Beta.6 needs testing for Installed Titles enumeration, numeric-title filter toggling, local-network CIA send/receive on port 5050, inbox file integrity, and QR download links.
 - Beta.7 needs testing with Wi-Fi enabled: updater check on the Stable-only and All-builds channels, current-version `Latest` text, and redirected CIA staging.
-- Beta.12 needs confirmation that Settings shows `0.2.0-beta.12`, both QR codes resolve to the beta.12 assets, updater diagnostics work with Wi-Fi on/off, the top status bar reflects Wi-Fi/battery state, Store parses Universal-DB, 3DSX/CIA filtering works, selected downloads are intact, custom HTTPS repository entry works, and Help topics remain legible.
+- Beta.14 needs confirmation that the top bar clock and battery percentage render correctly, the IDLE label is gone, and all eight launcher labels and transitions work.
 - This evidence does not replace the full checklist below; the exact console model, build hash, decoder state, and action results were not recorded for every path.
 
 ## Still requires physical Original 3DS testing
@@ -42,7 +42,7 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 - Homebrew Launcher handoff on systems with the standard loader title installed.
 - Notes folder creation, blank-note creation, list navigation, preview, and return-to-list behavior.
 - Power menu selection and guarded status messages; no action should alter system power before validation.
-- Physical validation of Power off, Restart, Sleep, error return handling, and recovery to 3DSML where applicable.
+- Physical validation of Power off and Restart after PTM service initialization, and Homebrew Launcher handoff. Sleep was removed from the Power menu.
 - Native keyboard note editing, cancellation, saving, reopening, and UTF-8 text behavior.
 - Suspend/resume, lid close, and clean exit behavior.
 - Memory use and responsiveness on an Original 3DS.
@@ -53,10 +53,15 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 - Beta.14 branch: confirm launcher dots for all eight apps, indicator/tile motion, shared button highlights, and app open/close fade transitions with animations enabled and disabled.
 - Beta.14 branch: confirm nearby CIA transfers reject unsafe filenames, send the exact original file size, and remove partial .part files after disconnects.
 - Beta.14 branch: confirm Installed Titles list scrolling beyond the first ten entries and correct touch selection after scrolling.
-- Help topic navigation with D-pad, touchscreen, and clear text on the Original 3DS.
+- Help topic navigation with D-pad, touchscreen, no wrap-around, and clear text on the Original 3DS.
+- YACM: confirm AM service initialization lists SD titles; numeric-only entries are visible by default; product codes/title IDs display; localized names and per-title icons remain a known limitation.
+- YACM: confirm Receive tab, CIA and non-CIA action sheets, filename label, hidden tabs/footer, touch selection, and no overlap with the bottom hint.
+- YACM: confirm SD storage and queue views start at the top of the screen.
+- Store and Updater: test HTTPS with the additional built-in root certificates and confirm TLS verification remains enabled.
+- Power: confirm Sleep is absent, HB Launcher opens the Homebrew Launcher rather than another title, and shutdown/restart no longer return the prior uninitialized PTM service error.
 - Store catalog parsing for Universal-DB and a second trusted UniStore, including catalogs near the 2 MiB bound.
 - Store selected 3DSX/CIA download integrity, failed-download cleanup, and no automatic installation.
 - Updater GitHub API access, timeout behavior, HTTP error messaging, certificate validation, and release-asset redirect handling.
-- Top status bar Wi-Fi/battery display and `IDLE` meaning on an Original 3DS.
+- Top status bar clock, Wi-Fi, and battery percentage on an Original 3DS.
 
 New Nintendo 3DS behavior has not been separately tested either. No hardware compatibility claim is made until these checks are recorded with console model, build format, and result.
