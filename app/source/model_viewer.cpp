@@ -252,7 +252,7 @@ namespace
             outputVertices[i].z=(outputVertices[i].z-cz)*scale;
         }
         const char* base=std::strrchr(path,'/');
-        std::snprintf(loadedName,sizeof(loadedName),"%s",base?base+1:path);
+        std::snprintf(loadedName,sizeof(loadedName),"%.63s",base?base+1:path);
         UploadVertices();
         return true;
     }
@@ -271,7 +271,7 @@ namespace
         {
             const char* dot=std::strrchr(entry->d_name,'.');
             if (!dot || std::strcmp(dot,".obj")!=0) continue;
-            std::snprintf(modelNames[modelCount],sizeof(modelNames[modelCount]),"%s",entry->d_name);
+            std::snprintf(modelNames[modelCount],sizeof(modelNames[modelCount]),"%.63s",entry->d_name);
             ++modelCount;
         }
         closedir(dir);
