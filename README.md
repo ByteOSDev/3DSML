@@ -112,6 +112,20 @@ This generates `app/3DSML.cia`. The build creates the project 48x48 icon at `app
 
 The CIA uses a development/homebrew packaging configuration and a fixed project title ID. Do not change that ID between updates, or the console may treat later builds as a separate application. The CIA has not yet been validated on a physical console.
 
+## 3D Model Viewer
+
+The 3D Viewer loads Wavefront `.obj` files from
+`sdmc:/3ds/3DSML/models/`. The folder is created automatically when the
+viewer first opens. A built-in cube is included for immediate testing.
+
+A sample cube pair is included in `docs/models/` (`cube.obj` and
+`cube.mtl`). Copy both files into the SD-card models folder to test custom
+loading. The loader supports polygon triangulation, positive and negative
+vertex indices, vertex normals, and basic MTL diffuse color (`Kd`). Texture
+coordinates are parsed, but texture images and MTL texture maps are not
+rendered. OBJ files are limited to 512 KiB and the vertex buffers are bounded
+for Original 3DS memory constraints.
+
 ## Installation and testing
 
 Version 0.4.0-beta.1 is intended for development testing only. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
