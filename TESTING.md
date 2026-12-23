@@ -47,6 +47,12 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 - Suspend/resume, lid close, and clean exit behavior.
 - Memory use and responsiveness on an Original 3DS.
 - Store Wi-Fi download, certificate validation, bounded catalog write, failed-request cleanup, and custom HTTPS UniStore entry.
+- Beta.14 branch: confirm GitHub release JSON parsing with whitespace, 3DSML updater redirects, streamed .part downloads, SD write failures, and correct cleanup after disconnects.
+- Beta.14 branch: confirm Store redirects, files larger than 4 MiB, the 32 MiB limit, unknown Content-Length, catalog scrolling beyond ten entries, and 3DSX/CIA format switching.
+- Beta.14 branch: confirm the new Updater launcher entry, saved last-app value of 7, update-channel controls moved out of Settings, and Store navigation from Updater.
+- Beta.14 branch: confirm launcher dots for all eight apps, indicator/tile motion, shared button highlights, and app open/close fade transitions with animations enabled and disabled.
+- Beta.14 branch: confirm nearby CIA transfers reject unsafe filenames, send the exact original file size, and remove partial .part files after disconnects.
+- Beta.14 branch: confirm Installed Titles list scrolling beyond the first ten entries and correct touch selection after scrolling.
 - Help topic navigation with D-pad, touchscreen, and clear text on the Original 3DS.
 - Store catalog parsing for Universal-DB and a second trusted UniStore, including catalogs near the 2 MiB bound.
 - Store selected 3DSX/CIA download integrity, failed-download cleanup, and no automatic installation.
