@@ -5,7 +5,7 @@
 
 namespace
 {
-    constexpr int APP_COUNT = 8;
+    constexpr int APP_COUNT = 9;
     constexpr float TILE_X = 16.0f;
     constexpr float TILE_Y = 96.0f;
     constexpr float TILE_W = 88.0f;
@@ -13,7 +13,7 @@ namespace
     constexpr float TILE_GAP = 12.0f;
 
     const char* names[APP_COUNT] = {
-        "Settings", "YACM", "Music", "Notes", "Power", "Store", "Help", "Updater"
+        "Settings", "YACM", "Music", "Notes", "Power", "Store", "Help", "Updater", "3D Viewer"
     };
 
     const char* descriptions[APP_COUNT] = {
@@ -200,12 +200,24 @@ namespace Launcher
             {
                 UI::DrawCenteredText("?", iconX, iconY - 15, 1.55f, iconInk);
             }
-            else // updater icon: one continuous down arrow over a tray
+            else if (appIndex == 7) // updater icon
             {
                 UI::FillRect(iconX - 2, iconY - 14, 4, 20, iconInk);
                 UI::DrawLine(iconX - 10, iconY - 2, iconX, iconY + 9, 4.5f, iconInk);
                 UI::DrawLine(iconX, iconY + 9, iconX + 10, iconY - 2, 4.5f, iconInk);
                 UI::FillRect(iconX - 15, iconY + 11, 30, 4, iconInk);
+            }
+            else // 3D cube
+            {
+                UI::DrawLine(iconX,iconY-15,iconX+14,iconY-7,2.5f,iconInk);
+                UI::DrawLine(iconX+14,iconY-7,iconX,iconY+2,2.5f,iconInk);
+                UI::DrawLine(iconX,iconY+2,iconX-14,iconY-7,2.5f,iconInk);
+                UI::DrawLine(iconX-14,iconY-7,iconX,iconY-15,2.5f,iconInk);
+                UI::DrawLine(iconX-14,iconY-7,iconX-14,iconY+9,2.5f,iconInk);
+                UI::DrawLine(iconX+14,iconY-7,iconX+14,iconY+9,2.5f,iconInk);
+                UI::DrawLine(iconX-14,iconY+9,iconX,iconY+17,2.5f,iconInk);
+                UI::DrawLine(iconX+14,iconY+9,iconX,iconY+17,2.5f,iconInk);
+                UI::DrawLine(iconX,iconY+2,iconX,iconY+17,2.5f,iconInk);
             }
             UI::DrawCenteredText(names[appIndex], x + TILE_W / 2, TILE_Y + 62 + bob,
                 0.43f, active ? palette.panel : palette.ink);
