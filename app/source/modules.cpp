@@ -1873,9 +1873,9 @@ namespace
             UI::FillRect(12, rowTop + 1, 12, 12, tint);
             UI::DrawCenteredText("?", 18, rowTop + 1, 0.34f, colors.panel);
 
-            char titleLabel[28] = {};
-            std::snprintf(titleLabel, sizeof(titleLabel), "Title %08lX",
-                static_cast<unsigned long>(title.titleId & 0xFFFFFFFF));
+            char titleLabel[24] = {};
+            std::snprintf(titleLabel, sizeof(titleLabel), "ID %016llX",
+                static_cast<unsigned long long>(title.titleId));
             char version[24] = {};
             std::snprintf(version, sizeof(version), "v%u", title.version);
             UI::DrawText(titleLabel, 31, textY, 0.38f,
