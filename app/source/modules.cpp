@@ -104,6 +104,21 @@ namespace
     constexpr const char* DEFAULT_UNISTORE_URL =
         "https://db.universal-team.net/unistore/universal-db.unistore";
     char storeMessage[96] = "Universal-DB ready";
+    struct StoreEntry
+    {
+        char title[40];
+        char author[32];
+        char version[20];
+        char fileUrl[192];
+    };
+    constexpr int MAX_STORE_ENTRIES = 24;
+    StoreEntry storeEntries[MAX_STORE_ENTRIES] = {};
+    int storeEntryCount = 0;
+    int storeSelected = 0;
+    int storeFormat = 0; // 0 = 3DSX, 1 = CIA
+    bool storeLoaded = false;
+    bool storeScanned = false;
+    char storePath[192] = "sdmc:/3ds/3DSML/store/universal-db.unistore";
     int helpSection = 0;
     constexpr u16 TRANSFER_PORT = 5050;
     constexpr u32 MAX_TRANSFER_SIZE = 16 * 1024 * 1024;
@@ -164,9 +179,142 @@ namespace
         httpcCloseContext(&context);
         httpcExit();
         const bool success = total > 0 && R_SUCCEEDED(result);
+        if (!success)
+            std::remove(outputPath);
         std::snprintf(storeMessage, sizeof(storeMessage), success ?
             "Downloaded to Store folder" : "Store download failed");
         return success;
+    }
+
+    bool JsonStringAfter(const char* begin, const char* end, const char* key,
+        char* output, unsigned outputSize)
+    {
+        if (!begin || !end || !key || !output || outputSize == 0)
+            return false;
+        output[0] = '\0';
+        char pattern[48] = {};
+        std::snprintf(pattern, sizeof(pattern), "\"%s\"", key);
+        const char* keyStart = std::strstr(begin, pattern);
+        if (!keyStart || keyStart >= end)
+            return false;
+        const char* colon = std::strchr(keyStart + std::strlen(pattern), ':');
+        if (!colon || colon >= end)
+            return false;
+        const char* quote = std::strchr(colon + 1, '\"');
+        if (!quote || quote >= end)
+            return false;
+        ++quote;
+        unsigned length = 0;
+        while (quote + length < end && quote[length] != '\"' &&
+            length + 1 < outputSize)
+        {
+            if (quote[length] == '\\' && quote + length + 1 < end)
+                ++length;
+            output[length] = quote[length];
+            ++length;
+        }
+        output[length] = '\0';
+        return length > 0;
+    }
+
+    void LoadStoreCatalog()
+    {
+        storeEntryCount = 0;
+        storeSelected = 0;
+        storeScanned = true;
+        FILE* file = std::fopen(storePath, "rb");
+        if (!file)
+        {
+            storeLoaded = false;
+            std::snprintf(storeMessage, sizeof(storeMessage), "Download a catalog first");
+            return;
+        }
+        constexpr unsigned CATALOG_LIMIT = 2 * 1024 * 1024;
+        char* data = static_cast<char*>(std::malloc(CATALOG_LIMIT + 1));
+        if (!data)
+        {
+            std::fclose(file);
+            storeLoaded = false;
+            std::snprintf(storeMessage, sizeof(storeMessage), "Not enough memory for catalog");
+            return;
+        }
+        const size_t length = std::fread(data, 1, CATALOG_LIMIT, file);
+        std::fclose(file);
+        data[length] = '\0';
+        if (length == CATALOG_LIMIT)
+        {
+            std::free(data);
+            storeLoaded = false;
+            std::snprintf(storeMessage, sizeof(storeMessage), "Catalog is too large");
+            return;
+        }
+        const char* content = std::strstr(data, "\"storeContent\"");
+        if (!content)
+        {
+            std::free(data);
+            storeLoaded = false;
+            std::snprintf(storeMessage, sizeof(storeMessage), "Invalid UniStore catalog");
+            return;
+        }
+        const char* cursor = content;
+        const char* end = data + length;
+        while (storeEntryCount < MAX_STORE_ENTRIES)
+        {
+            const char* info = std::strstr(cursor, "\"info\"");
+            if (!info || info >= end)
+                break;
+            const char* next = std::strstr(info + 6, "\"info\"");
+            if (!next || next > end)
+                next = end;
+            StoreEntry entry = {};
+            JsonStringAfter(info, next, "title", entry.title, sizeof(entry.title));
+            JsonStringAfter(info, next, "author", entry.author, sizeof(entry.author));
+            JsonStringAfter(info, next, "version", entry.version, sizeof(entry.version));
+            const char* search = info;
+            while (search < next)
+            {
+                char candidate[192] = {};
+                if (!JsonStringAfter(search, next, "file", candidate, sizeof(candidate)))
+                    break;
+                if (std::strncmp(candidate, "https://", 8) == 0 &&
+                    ((storeFormat == 0 && std::strstr(candidate, ".3dsx")) ||
+                     (storeFormat == 1 && std::strstr(candidate, ".cia"))))
+                {
+                    std::snprintf(entry.fileUrl, sizeof(entry.fileUrl), "%s", candidate);
+                    break;
+                }
+                const char* found = std::strstr(search, "\"file\"");
+                if (!found || found >= next)
+                    break;
+                search = found + 6;
+            }
+            if (entry.title[0] && entry.fileUrl[0])
+                storeEntries[storeEntryCount++] = entry;
+            cursor = next;
+        }
+        std::free(data);
+        storeLoaded = storeEntryCount > 0;
+        std::snprintf(storeMessage, sizeof(storeMessage), storeLoaded ?
+            "%d homebrew entries" : "No matching downloads", storeEntryCount);
+    }
+
+    void DownloadSelectedStoreEntry()
+    {
+        if (!storeLoaded || storeSelected >= storeEntryCount)
+        {
+            std::snprintf(storeMessage, sizeof(storeMessage), "Select a catalog entry first");
+            return;
+        }
+        const StoreEntry& entry = storeEntries[storeSelected];
+        const char* slash = std::strrchr(entry.fileUrl, '/');
+        const char* filename = slash ? slash + 1 : "download.bin";
+        char output[192] = {};
+        std::snprintf(output, sizeof(output), "sdmc:/3ds/3DSML/downloads/%s", filename);
+        mkdir("sdmc:/3ds", 0777);
+        mkdir("sdmc:/3ds/3DSML", 0777);
+        mkdir("sdmc:/3ds/3DSML/downloads", 0777);
+        std::snprintf(storeMessage, sizeof(storeMessage), "Downloading %s", entry.title);
+        DownloadStoreFile(entry.fileUrl, output);
     }
 
     void DownloadDefaultStore()
@@ -174,8 +322,13 @@ namespace
         mkdir("sdmc:/3ds", 0777);
         mkdir("sdmc:/3ds/3DSML", 0777);
         mkdir("sdmc:/3ds/3DSML/store", 0777);
-        DownloadStoreFile(DEFAULT_UNISTORE_URL,
-            "sdmc:/3ds/3DSML/store/universal-db.unistore");
+        if (DownloadStoreFile(DEFAULT_UNISTORE_URL,
+            "sdmc:/3ds/3DSML/store/universal-db.unistore"))
+        {
+            std::snprintf(storePath, sizeof(storePath),
+                "sdmc:/3ds/3DSML/store/universal-db.unistore");
+            LoadStoreCatalog();
+        }
     }
 
     void AddStoreUrl()
@@ -195,19 +348,41 @@ namespace
         mkdir("sdmc:/3ds", 0777);
         mkdir("sdmc:/3ds/3DSML", 0777);
         mkdir("sdmc:/3ds/3DSML/store", 0777);
-        DownloadStoreFile(url, "sdmc:/3ds/3DSML/store/custom.unistore");
+        if (DownloadStoreFile(url, "sdmc:/3ds/3DSML/store/custom.unistore"))
+        {
+            std::snprintf(storePath, sizeof(storePath),
+                "sdmc:/3ds/3DSML/store/custom.unistore");
+            LoadStoreCatalog();
+        }
     }
 
     void DrawStore(const UI::Palette& colors)
     {
         UI::DrawText("Store", 18, 18, 0.72f, colors.ink);
-        UI::DrawText("Universal-DB homebrew repository", 18, 48, 0.42f, colors.accentDark);
-        UI::DrawText("A Download default   X Add repository", 16, 219, 0.34f, colors.muted);
-        UI::DrawText("UniStore files are saved in sdmc:/3ds/3DSML/store/", 16, 82,
-            0.36f, colors.ink);
-        UI::DrawText("Use only repositories and files you trust.", 16, 108,
-            0.38f, colors.muted);
-        UI::DrawText(storeMessage, 16, 174, 0.42f, colors.accentDark);
+        UI::DrawText(storeFormat == 0 ? "3DSX downloads" : "CIA downloads", 18, 45,
+            0.42f, colors.accentDark);
+        if (!storeLoaded)
+        {
+            UI::DrawText("A Download Universal-DB", 16, 84, 0.42f, colors.ink);
+            UI::DrawText("X Add HTTPS catalog", 16, 111, 0.42f, colors.ink);
+        }
+        else
+        {
+            for (int index = 0; index < storeEntryCount && index < 10; ++index)
+            {
+                const StoreEntry& entry = storeEntries[index];
+                const float y = 65 + index * 14;
+                if (index == storeSelected)
+                    UI::FillRect(8, y - 2, 304, 15, colors.accent);
+                UI::DrawText(entry.title, 14, y, 0.34f,
+                    index == storeSelected ? colors.panel : colors.ink);
+                UI::DrawText(entry.version, 238, y, 0.30f,
+                    index == storeSelected ? colors.panel : colors.muted);
+            }
+        }
+        UI::DrawText(storeMessage, 16, 205, 0.34f, colors.accentDark);
+        UI::DrawText("A Download   Y 3DSX/CIA   X Catalog   B Back", 10, 219,
+            0.30f, colors.muted);
     }
 
     void DrawHelp(const UI::Palette& colors)
@@ -2149,10 +2324,31 @@ namespace Modules
         }
         if (app == Launcher::App::Store)
         {
+            if (!storeScanned)
+                LoadStoreCatalog();
+            if (pressed & KEY_UP && storeSelected > 0) --storeSelected;
+            if (pressed & KEY_DOWN && storeSelected + 1 < storeEntryCount &&
+                storeSelected < 9) ++storeSelected;
+            if (pressed & KEY_Y)
+            {
+                storeFormat = storeFormat == 0 ? 1 : 0;
+                LoadStoreCatalog();
+            }
             if (pressed & KEY_A)
-                DownloadDefaultStore();
+            {
+                if (storeLoaded)
+                    DownloadSelectedStoreEntry();
+                else
+                    DownloadDefaultStore();
+            }
             if (pressed & KEY_X)
                 AddStoreUrl();
+            if (touchPressed && touch.py >= 62 && touch.py < 205)
+            {
+                const int index = (static_cast<int>(touch.py) - 62) / 14;
+                if (index >= 0 && index < storeEntryCount && index < 10)
+                    storeSelected = index;
+            }
         }
         if (app == Launcher::App::Help)
         {

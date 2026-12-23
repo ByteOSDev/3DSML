@@ -16,7 +16,7 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 - Beta.5 still needs direct testing for START/X exit behavior, HOME blocking during CIA install, and hold-B cancellation.
 - Beta.6 needs testing for Installed Titles enumeration, numeric-title filter toggling, local-network CIA send/receive on port 5050, inbox file integrity, and QR download links.
 - Beta.7 needs testing with Wi-Fi enabled: updater check on the Stable-only and All-builds channels, current-version `Latest` text, and redirected CIA staging.
-- Beta.10 needs confirmation that Settings shows `0.2.0-beta.10`, both QR codes resolve to the beta.10 assets, Store downloads Universal-DB, custom HTTPS repository entry works, and Help topics remain legible.
+- Beta.11 needs confirmation that Settings shows `0.2.0-beta.11`, both QR codes resolve to the beta.11 assets, Store parses Universal-DB, 3DSX/CIA filtering works, selected downloads are intact, custom HTTPS repository entry works, and Help topics remain legible.
 - This evidence does not replace the full checklist below; the exact console model, build hash, decoder state, and action results were not recorded for every path.
 
 ## Still requires physical Original 3DS testing
@@ -48,5 +48,7 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 - Memory use and responsiveness on an Original 3DS.
 - Store Wi-Fi download, certificate validation, bounded catalog write, failed-request cleanup, and custom HTTPS UniStore entry.
 - Help topic navigation with D-pad, touchscreen, and clear text on the Original 3DS.
+- Store catalog parsing for Universal-DB and a second trusted UniStore, including catalogs near the 2 MiB bound.
+- Store selected 3DSX/CIA download integrity, failed-download cleanup, and no automatic installation.
 
 New Nintendo 3DS behavior has not been separately tested either. No hardware compatibility claim is made until these checks are recorded with console model, build format, and result.

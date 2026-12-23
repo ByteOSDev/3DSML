@@ -2,6 +2,20 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-beta.11] — 2026-12-22
+
+Store catalog browsing and downloads.
+
+### Added
+- Store now parses UniStore JSON catalogs using a bounded 2 MiB memory budget.
+- Added selectable 3DSX/CIA filtering, D-pad/touch navigation, entry titles, and versions.
+- Selected files download over HTTPS into `sdmc:/3ds/3DSML/downloads/` without automatic installation.
+- Catalog failures, oversized catalogs, missing entries, and failed downloads have explicit status messages.
+
+### NSA/YACM status
+- The practical NSA-inspired YACM slice now includes file action menus, CIA queue/install/delete/rename/send workflows, installed-title metadata/details/delete, numeric-title filtering, and local CIA transfer.
+- Full installed-title-to-CIA export is still not claimed because the available AM interface does not provide a general export operation for ordinary installed titles.
+
 ## [0.2.0-beta.10] — 2026-12-22
 
 Store and beginner Help apps.
