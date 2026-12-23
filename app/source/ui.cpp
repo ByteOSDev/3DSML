@@ -263,7 +263,7 @@ namespace UI
         if (selected)
         {
             DrawSelection(x, y, width, 25);
-            DrawCenteredText(label, buttonX + buttonW / 2.0f, buttonY + 6,
+            DrawCenteredText(label, x + width / 2.0f, y + 6,
                 0.42f, palette.panel);
         }
         else
