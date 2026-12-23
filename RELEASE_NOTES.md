@@ -1,9 +1,9 @@
-# 3DSML Beta 2 — v0.4.0-beta.2
+# 3DSML Beta 3 — v0.4.0-beta.3
 
 **Release stage:** Stability beta  
 **Target:** Original Nintendo 3DS (O3DS)
 
-Beta 2 focuses on stabilizing the 3D Model Viewer, improving YACM's Installed Titles section, and expanding launcher customization.
+Beta 3 focuses on stabilizing the 3D Model Viewer, improving YACM's Installed Titles section, and expanding launcher customization.
 
 ## Launcher themes and layouts
 - Adds eight built-in color presets: Warm, Midnight, Mint, Ocean, Sunset, Monochrome, Lavender, and Forest.
@@ -62,16 +62,16 @@ Place any referenced `.mtl` files in the same folder.
 
 ## QR downloads
 
-Scan the appropriate code with FBI's QR installer. These codes point to the beta 2 release assets; the release must be published with both files for the downloads to resolve.
+Scan the appropriate code with FBI's QR installer. These codes point to the beta 3 release assets; the release must be published with both files for the downloads to resolve.
 
 ### Homebrew Launcher (.3dsx)
 
-![3DSML beta 2 3DSX QR code](https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fb0.4_2%2F3DSML.3dsx)
+![3DSML beta 3 3DSX QR code](https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fb0.4_3%2F3DSML.3dsx)
 
-[Download 3DSML.3dsx](https://github.com/ByteOSDev/3DSML/releases/download/b0.4_2/3DSML.3dsx)
+[Download 3DSML.3dsx](https://github.com/ByteOSDev/3DSML/releases/download/b0.4_3/3DSML.3dsx)
 
 ### Installable title (.cia)
 
-![3DSML beta 2 CIA QR code](https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fb0.4_2%2F3DSML.cia)
+![3DSML beta 3 CIA QR code](https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fb0.4_3%2F3DSML.cia)
 
-[Download 3DSML.cia](https://github.com/ByteOSDev/3DSML/releases/download/b0.4_2/3DSML.cia)
+[Download 3DSML.cia](https://github.com/ByteOSDev/3DSML/releases/download/b0.4_3/3DSML.cia)
