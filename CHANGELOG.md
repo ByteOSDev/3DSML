@@ -1,6 +1,6 @@
 # Version history
 
-## Unreleased — 0.4.0 Beta 2
+## Unreleased — 0.4.0 Beta 3
 
 ### Added
 - Added Ocean, Sunset, Monochrome, Lavender, and Forest color presets alongside Warm, Midnight, and Mint.
@@ -22,7 +22,7 @@
 - Added semantic version ordering so the updater does not offer an older stable release over a newer installed beta.
 
 ### Changed
-- Advanced the project version to `0.4.0-beta.2`.
+- Advanced the project version to `0.4.0-beta.3`.
 
 # Version history
 
