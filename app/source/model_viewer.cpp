@@ -387,7 +387,11 @@ namespace ModelViewer
 
     bool Update(u32 pressed,bool touchPressed,const touchPosition& touch)
     {
-        if (!Initialize()) return false;
+        if (!Initialize())
+        {
+            UI::ShowPopup("3D Viewer unavailable","The Citro3D model shader could not be initialized.");
+            return false;
+        }
         if (pressed&KEY_B) return false;
         if ((pressed&KEY_UP) && selectedModel>0) --selectedModel;
         if ((pressed&KEY_DOWN) && selectedModel+1<modelCount) ++selectedModel;
