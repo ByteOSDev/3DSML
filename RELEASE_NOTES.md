@@ -12,7 +12,8 @@ This milestone introduces the first stereoscopic 3D rendering and custom model-v
 - Added a built-in cube so the viewer can be tested without downloading a model.
 - Added Wavefront OBJ model loading from `sdmc:/3ds/3DSML/models/`.
 - Added polygon triangulation, negative vertex-index handling, vertex-normal lighting, and basic MTL diffuse-color support.
-- Added model selection and rotation controls.\n- Included a sample OBJ/MTL cube in `docs/models/` for testing the importer.
+- Added model selection and rotation controls.
+- Included a sample OBJ/MTL cube in `docs/models/` for testing the importer.
 
 ## Limitations
 - Texture coordinates are parsed but texture images and MTL texture maps are not rendered.
