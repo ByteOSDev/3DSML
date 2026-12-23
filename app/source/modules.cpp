@@ -248,12 +248,14 @@ namespace
         u8 buffer[16 * 1024] = {};
         u32 total = 0;
         bool writeFailed = false;
+        unsigned emptyReads = 0;
         while (file && total < MAX_STORE_DOWNLOAD)
         {
             u32 read = 0;
             result = httpcDownloadData(&context, buffer, sizeof(buffer), &read);
             if (read)
             {
+                emptyReads = 0;
                 if (std::fwrite(buffer, 1, read, file) != read)
                 {
                     writeFailed = true;
@@ -266,7 +268,15 @@ namespace
                 result != static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
                 break;
             if (result == static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
+            {
+                if (read == 0)
+                {
+                    if (++emptyReads > 300)
+                        break;
+                    svcSleepThread(10000000);
+                }
                 continue;
+            }
             if (read == 0 || R_SUCCEEDED(result))
                 break;
         }
