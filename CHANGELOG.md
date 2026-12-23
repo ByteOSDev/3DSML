@@ -1,5 +1,23 @@
 # Version history
 
+## Unreleased — 0.4.0 Beta 2
+
+### Improved
+- Expanded YACM Installed Titles capacity from 32 to 128 entries.
+- Replaced opaque title-ID row labels with CTR product codes; title IDs remain available in details.
+- Added an installed-title count to the list heading.
+- Displayed the full name, Yet Another CIA Manager, on the YACM top-screen header.
+- Reset pending delete confirmation when changing title actions.
+
+### Fixed
+- Corrected YACM title-action selection state so changing actions cannot carry over a previous delete confirmation.
+- Fixed model filename truncation warnings in the OBJ viewer.
+
+### Changed
+- Advanced the project version to `0.4.0-beta.2`.
+
+# Version history
+
 ## Unreleased — 0.4.0 Beta 1
 
 ### Added
