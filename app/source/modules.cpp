@@ -139,6 +139,39 @@ namespace
         std::snprintf(statusMessage, sizeof(statusMessage), "%s", value);
     }
 
+    void DrawStoreTransferProgress(const char* outputPath, u32 downloaded, u32 total)
+    {
+        const UI::Palette& colors = UI::Colors();
+        char sizeText[64] = {};
+        if (total)
+            std::snprintf(sizeText, sizeof(sizeText), "%lu / %lu KB",
+                static_cast<unsigned long>(downloaded / 1024),
+                static_cast<unsigned long>(total / 1024));
+        else
+            std::snprintf(sizeText, sizeof(sizeText), "%lu KB received",
+                static_cast<unsigned long>(downloaded / 1024));
+
+        UI::BeginFrame();
+        C2D_TargetClear(UI::BottomTarget(), colors.background);
+        C2D_SceneBegin(UI::BottomTarget());
+        UI::DrawText("Store download", 18, 24, 0.72f, colors.ink);
+        UI::DrawText(outputPath ? outputPath : "Downloading...", 18, 65, 0.30f, colors.muted);
+        UI::FillRect(18, 112, 284, 14, colors.line);
+        float fraction = 0.0f;
+        if (total)
+        {
+            fraction = static_cast<float>(downloaded) / static_cast<float>(total);
+            if (fraction > 1.0f) fraction = 1.0f;
+        }
+        else
+            fraction = static_cast<float>((downloaded / 16384) % 8 + 1) / 10.0f;
+        UI::FillRect(18, 112, 284.0f * fraction, 14, colors.accent);
+        UI::DrawText(sizeText, 18, 145, 0.42f, colors.ink);
+        UI::DrawText(total ? "Receiving data..." : "Receiving data (size unknown)...",
+            18, 172, 0.36f, colors.muted);
+        UI::EndFrame();
+    }
+
     bool DownloadStoreFile(const char* url, const char* outputPath)
     {
         if (R_FAILED(httpcInit(0)))
@@ -163,6 +196,9 @@ namespace
             std::fopen(outputPath, "wb") : nullptr;
         u8 buffer[16 * 1024] = {};
         u32 total = 0;
+        u32 contentSize = 0;
+        if (file)
+            httpcGetDownloadSizeState(&context, nullptr, &contentSize);
         while (file && total < 4 * 1024 * 1024)
         {
             u32 read = 0;
@@ -172,6 +208,7 @@ namespace
                 if (std::fwrite(buffer, 1, read, file) != read)
                     result = -1;
                 total += read;
+                DrawStoreTransferProgress(outputPath, total, contentSize);
             }
             if (R_FAILED(result) || read == 0)
                 break;
@@ -2365,13 +2402,19 @@ namespace Modules
             {
                 if (storeLoaded) DownloadSelectedStoreEntry();
                 else DownloadDefaultStore();
-                if (std::strstr(storeMessage, "failed") || std::strstr(storeMessage, "unavailable"))
+                if (std::strstr(storeMessage, "failed") || std::strstr(storeMessage, "unavailable") ||
+                    std::strstr(storeMessage, "status") || std::strstr(storeMessage, "No data") ||
+                    std::strstr(storeMessage, "Invalid") || std::strstr(storeMessage, "too large") ||
+                    std::strstr(storeMessage, "Not enough"))
                     UI::ShowPopup("Store download failed", storeMessage);
             }
             else if (pressed & KEY_X)
             {
                 AddStoreUrl();
-                if (std::strstr(storeMessage, "failed") || std::strstr(storeMessage, "unavailable"))
+                if (std::strstr(storeMessage, "failed") || std::strstr(storeMessage, "unavailable") ||
+                    std::strstr(storeMessage, "status") || std::strstr(storeMessage, "No data") ||
+                    std::strstr(storeMessage, "Invalid") || std::strstr(storeMessage, "too large") ||
+                    std::strstr(storeMessage, "Not enough"))
                     UI::ShowPopup("Catalog download failed", storeMessage);
             }
             if (touchPressed && touch.py >= 62 && touch.py < 205)
