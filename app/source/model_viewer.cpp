@@ -1,0 +1,369 @@
+#include "model_viewer.hpp"
+#include "ui.hpp"
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <cmath>
+#include <dirent.h>
+#include <sys/stat.h>
+
+#include "model_viewer_shbin.h"
+
+namespace
+{
+    constexpr unsigned MAX_SOURCE = 2048;
+    constexpr unsigned MAX_OUTPUT = 4096;
+    constexpr unsigned MAX_MODELS = 32;
+    constexpr const char* MODEL_DIR = "sdmc:/3ds/3DSML/models/";
+
+    struct Vec3 { float x, y, z; };
+    struct Vertex { float x, y, z, r, g, b, a; };
+
+    Vec3 positions[MAX_SOURCE];
+    Vec3 normals[MAX_SOURCE];
+    float texcoords[MAX_SOURCE][2];
+    Vertex outputVertices[MAX_OUTPUT];
+    char modelNames[MAX_MODELS][64];
+    unsigned modelCount = 0;
+    unsigned selectedModel = 0;
+    unsigned vertexCount = 0;
+    char loadedName[64] = "Built-in cube";
+    float angleX = 0.32f;
+    float angleY = 0.55f;
+    float materialR = 0.72f, materialG = 0.78f, materialB = 0.96f;
+    bool initialized = false;
+    DVLB_s* shaderDvlb = nullptr;
+    shaderProgram_s shaderProgram = {};
+    int projectionLocation = -1;
+    int modelViewLocation = -1;
+    C3D_Mtx projection = {};
+
+    float Clamp(float value)
+    {
+        return value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value);
+    }
+
+    Vec3 Subtract(const Vec3& a, const Vec3& b)
+    {
+        return {a.x-b.x, a.y-b.y, a.z-b.z};
+    }
+
+    Vec3 Cross(const Vec3& a, const Vec3& b)
+    {
+        return {a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x};
+    }
+
+    Vec3 Normalize(Vec3 value)
+    {
+        const float length = std::sqrt(value.x*value.x + value.y*value.y + value.z*value.z);
+        if (length < 0.00001f) return {0.0f, 0.0f, 1.0f};
+        return {value.x/length, value.y/length, value.z/length};
+    }
+
+    int ResolveIndex(int index, unsigned count)
+    {
+        if (index > 0) return index <= static_cast<int>(count) ? index - 1 : -1;
+        if (index < 0) return -index <= static_cast<int>(count) ? static_cast<int>(count) + index : -1;
+        return -1;
+    }
+
+    void AddVertex(const Vec3& position, const Vec3& normal)
+    {
+        if (vertexCount >= MAX_OUTPUT) return;
+        const Vec3 light = Normalize({-0.35f, 0.55f, 1.0f});
+        const float diffuse = Clamp(0.30f + 0.70f *
+            std::max(0.0f, normal.x*light.x + normal.y*light.y + normal.z*light.z));
+        Vertex& vertex = outputVertices[vertexCount++];
+        vertex = {position.x, position.y, position.z,
+            Clamp(materialR*diffuse), Clamp(materialG*diffuse),
+            Clamp(materialB*diffuse), 1.0f};
+    }
+
+    void LoadBuiltInCube()
+    {
+        vertexCount = 0;
+        materialR = 0.72f; materialG = 0.78f; materialB = 0.96f;
+        const Vec3 p[] = {
+            {-1,-1, 1},{1,-1, 1},{1,1,1},{-1,1,1},
+            {1,-1,-1},{-1,-1,-1},{-1,1,-1},{1,1,-1}
+        };
+        const unsigned faces[][6] = {
+            {0,1,2,0,2,3},{4,5,6,4,6,7},{5,0,3,5,3,6},
+            {1,4,7,1,7,2},{3,2,7,3,7,6},{5,4,1,5,1,0}
+        };
+        for (unsigned face=0; face<6; ++face)
+        {
+            const Vec3 normal = Normalize(Cross(Subtract(p[faces[face][1]],p[faces[face][0]]),
+                Subtract(p[faces[face][2]],p[faces[face][0]])));
+            for (unsigned i=0; i<6; ++i) AddVertex(p[faces[face][i]], normal);
+        }
+        std::snprintf(loadedName, sizeof(loadedName), "Built-in cube");
+    }
+
+    bool ParseFaceIndex(const char* token, int& position, int& texcoord, int& normal)
+    {
+        position = texcoord = normal = 0;
+        char* end = nullptr;
+        position = static_cast<int>(std::strtol(token, &end, 10));
+        if (end == token) return false;
+        if (*end == '/')
+        {
+            ++end;
+            if (*end != '/')
+            {
+                texcoord = static_cast<int>(std::strtol(end, &end, 10));
+            }
+            if (*end == '/')
+            {
+                ++end;
+                normal = static_cast<int>(std::strtol(end, &end, 10));
+            }
+        }
+        return position != 0;
+    }
+
+    void LoadMaterial(const char* objPath, const char* materialFile)
+    {
+        char path[256];
+        const char* slash = std::strrchr(objPath, '/');
+        const unsigned prefix = slash ? static_cast<unsigned>(slash - objPath + 1) : 0;
+        if (prefix + std::strlen(materialFile) >= sizeof(path)) return;
+        std::memcpy(path, objPath, prefix);
+        std::snprintf(path + prefix, sizeof(path) - prefix, "%s", materialFile);
+        FILE* file = std::fopen(path, "r");
+        if (!file) return;
+        char line[256];
+        while (std::fgets(line, sizeof(line), file))
+        {
+            float r, g, b;
+            if (std::sscanf(line, "Kd %f %f %f", &r, &g, &b) == 3)
+            {
+                materialR = Clamp(r); materialG = Clamp(g); materialB = Clamp(b);
+                break;
+            }
+        }
+        std::fclose(file);
+    }
+
+    bool LoadObj(const char* path)
+    {
+        FILE* file = std::fopen(path, "r");
+        if (!file) return false;
+        unsigned positionCount=0, normalCount=0, texcoordCount=0;
+        vertexCount=0;
+        materialR=0.72f; materialG=0.78f; materialB=0.96f;
+        char line[1024];
+        while (std::fgets(line, sizeof(line), file))
+        {
+            if (line[0]=='v' && line[1]==' ')
+            {
+                if (positionCount >= MAX_SOURCE) continue;
+                Vec3& p=positions[positionCount++];
+                std::sscanf(line+2,"%f %f %f",&p.x,&p.y,&p.z);
+            }
+            else if (line[0]=='v' && line[1]=='n')
+            {
+                if (normalCount >= MAX_SOURCE) continue;
+                Vec3& n=normals[normalCount++];
+                std::sscanf(line+3,"%f %f %f",&n.x,&n.y,&n.z);
+            }
+            else if (line[0]=='v' && line[1]=='t')
+            {
+                if (texcoordCount >= MAX_SOURCE) continue;
+                std::sscanf(line+3,"%f %f",&texcoords[texcoordCount][0],&texcoords[texcoordCount][1]);
+                ++texcoordCount;
+            }
+            else if (line[0]=='m' && std::strncmp(line,"mtllib ",7)==0)
+            {
+                char materialFile[160]={};
+                if (std::sscanf(line+7,"%159s",materialFile)==1) LoadMaterial(path,materialFile);
+            }
+            else if (line[0]=='f' && line[1]==' ')
+            {
+                int facePositions[32], faceNormals[32], faceCount=0;
+                char* token=std::strtok(line+2," \t\r\n");
+                while (token && faceCount<32)
+                {
+                    int pi,ti,ni;
+                    if (!ParseFaceIndex(token,pi,ti,ni)) break;
+                    facePositions[faceCount]=ResolveIndex(pi,positionCount);
+                    faceNormals[faceCount]=ResolveIndex(ni,normalCount);
+                    if (facePositions[faceCount]<0) break;
+                    ++faceCount;
+                    token=std::strtok(nullptr," \t\r\n");
+                }
+                for (int tri=1; tri+1<faceCount && vertexCount+3<=MAX_OUTPUT; ++tri)
+                {
+                    const int ids[3]={facePositions[0],facePositions[tri],facePositions[tri+1]};
+                    const Vec3 faceNormal=Normalize(Cross(Subtract(positions[ids[1]],positions[ids[0]]),
+                        Subtract(positions[ids[2]],positions[ids[0]])));
+                    for (int corner=0; corner<3; ++corner)
+                    {
+                        const int normalIndex=faceNormals[corner==0?0:(corner==1?tri:tri+1)];
+                        const Vec3 n=normalIndex>=0?Normalize(normals[normalIndex]):faceNormal;
+                        AddVertex(positions[ids[corner]],n);
+                    }
+                }
+            }
+        }
+        std::fclose(file);
+        if (vertexCount<3) return false;
+
+        // Center and normalize the imported mesh so differently-sized OBJ files fit the viewer.
+        Vec3 minimum=positions[0], maximum=positions[0];
+        for (unsigned i=1;i<positionCount;++i)
+        {
+            minimum.x=std::min(minimum.x,positions[i].x); minimum.y=std::min(minimum.y,positions[i].y);
+            minimum.z=std::min(minimum.z,positions[i].z); maximum.x=std::max(maximum.x,positions[i].x);
+            maximum.y=std::max(maximum.y,positions[i].y); maximum.z=std::max(maximum.z,positions[i].z);
+        }
+        const float cx=(minimum.x+maximum.x)*0.5f, cy=(minimum.y+maximum.y)*0.5f;
+        const float cz=(minimum.z+maximum.z)*0.5f;
+        const float extent=std::max(maximum.x-minimum.x,std::max(maximum.y-minimum.y,maximum.z-minimum.z));
+        const float scale=extent>0.0001f?2.0f/extent:1.0f;
+        for (unsigned i=0;i<vertexCount;++i)
+        {
+            outputVertices[i].x=(outputVertices[i].x-cx)*scale;
+            outputVertices[i].y=(outputVertices[i].y-cy)*scale;
+            outputVertices[i].z=(outputVertices[i].z-cz)*scale;
+        }
+        const char* base=std::strrchr(path,'/');
+        std::snprintf(loadedName,sizeof(loadedName),"%s",base?base+1:path);
+        return true;
+    }
+
+    void ScanModels()
+    {
+        modelCount=1;
+        std::snprintf(modelNames[0],sizeof(modelNames[0]),"Built-in cube");
+        mkdir("sdmc:/3ds",0777);
+        mkdir("sdmc:/3ds/3DSML",0777);
+        mkdir(MODEL_DIR,0777);
+        DIR* dir=opendir(MODEL_DIR);
+        if (!dir) return;
+        struct dirent* entry;
+        while ((entry=readdir(dir)) && modelCount<MAX_MODELS)
+        {
+            const char* dot=std::strrchr(entry->d_name,'.');
+            if (!dot || std::strcmp(dot,".obj")!=0) continue;
+            std::snprintf(modelNames[modelCount],sizeof(modelNames[modelCount]),"%s",entry->d_name);
+            ++modelCount;
+        }
+        closedir(dir);
+    }
+
+    bool LoadSelected()
+    {
+        if (selectedModel==0) { LoadBuiltInCube(); return true; }
+        char path[256];
+        std::snprintf(path,sizeof(path),"%s%s",MODEL_DIR,modelNames[selectedModel]);
+        if (!LoadObj(path)) return false;
+        return true;
+    }
+}
+
+namespace ModelViewer
+{
+    bool Initialize()
+    {
+        if (initialized) return true;
+        shaderDvlb=DVLB_ParseFile((u32*)model_viewer_shbin,model_viewer_shbin_size);
+        if (!shaderDvlb) return false;
+        shaderProgramInit(&shaderProgram);
+        if (shaderProgramSetVsh(&shaderProgram,&shaderDvlb->DVLE[0])!=0)
+        {
+            shaderProgramFree(&shaderProgram); DVLB_Free(shaderDvlb); shaderDvlb=nullptr;
+            return false;
+        }
+        C3D_BindProgram(&shaderProgram);
+        projectionLocation=shaderInstanceGetUniformLocation(shaderProgram.vertexShader,"projection");
+        modelViewLocation=shaderInstanceGetUniformLocation(shaderProgram.vertexShader,"modelView");
+        C3D_AttrInfo* attributes=C3D_GetAttrInfo();
+        AttrInfo_Init(attributes);
+        AttrInfo_AddLoader(attributes,0,GPU_FLOAT,3);
+        AttrInfo_AddLoader(attributes,1,GPU_FLOAT,4);
+        C3D_TexEnv* environment=C3D_GetTexEnv(0);
+        C3D_TexEnvInit(environment);
+        C3D_TexEnvSrc(environment,C3D_Both,GPU_PRIMARY_COLOR,0,0);
+        C3D_TexEnvFunc(environment,C3D_Both,GPU_REPLACE);
+        Mtx_PerspTilt(&projection,45.0f*3.14159265f/180.0f,400.0f/240.0f,0.1f,100.0f,false);
+        ScanModels();
+        LoadBuiltInCube();
+        initialized=true;
+        return true;
+    }
+
+    void Shutdown()
+    {
+        if (!initialized) return;
+        shaderProgramFree(&shaderProgram);
+        DVLB_Free(shaderDvlb);
+        shaderDvlb=nullptr;
+        initialized=false;
+    }
+
+    void Render(C3D_RenderTarget* target,float eyeOffset)
+    {
+        if (!Initialize() || !target) return;
+        C3D_FrameDrawOn(target);
+        C3D_BindProgram(&shaderProgram);
+        C3D_Mtx modelView;
+        Mtx_Identity(&modelView);
+        Mtx_Translate(&modelView,eyeOffset,0.0f,-3.5f,true);
+        Mtx_RotateX(&modelView,angleX,true);
+        Mtx_RotateY(&modelView,angleY,true);
+        C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER,projectionLocation,&projection);
+        C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER,modelViewLocation,&modelView);
+        C3D_DrawArrays(GPU_TRIANGLES,0,vertexCount);
+    }
+
+    void DrawInfo()
+    {
+        const UI::Palette& colors=UI::Colors();
+        UI::DrawText("3D Model Viewer",18,48,0.86f,colors.ink);
+        UI::DrawText("Citro3D stereoscopic model preview",18,82,0.45f,colors.muted);
+        UI::DrawText("Model:",18,119,0.42f,colors.muted);
+        UI::DrawText(loadedName,18,139,0.52f,colors.accentDark);
+        UI::DrawText("3D slider controls depth",18,176,0.42f,colors.ink);
+        UI::DrawText("A model list   B Back",18,211,0.40f,colors.accentDark);
+    }
+
+    void DrawControls()
+    {
+        const UI::Palette& colors=UI::Colors();
+        UI::DrawText("Models on SD",14,12,0.66f,colors.ink);
+        UI::DrawText("Folder: sdmc:/3ds/3DSML/models/",14,39,0.31f,colors.muted);
+        const unsigned first=selectedModel>5?selectedModel-5:0;
+        for (unsigned row=0;row<6 && first+row<modelCount;++row)
+        {
+            const unsigned index=first+row;
+            const float y=66.0f+row*23.0f;
+            if (index==selectedModel) UI::DrawSelection(10,y-3,300,21);
+            UI::DrawText(modelNames[index],18,y,0.40f,index==selectedModel?colors.panel:colors.ink);
+        }
+        UI::DrawText("Up/Down Select   A Load",12,216,0.36f,colors.accentDark);
+    }
+
+    bool Update(u32 pressed,bool touchPressed,const touchPosition& touch)
+    {
+        if (!Initialize()) return false;
+        if (pressed&KEY_B) return false;
+        if ((pressed&KEY_UP) && selectedModel>0) --selectedModel;
+        if ((pressed&KEY_DOWN) && selectedModel+1<modelCount) ++selectedModel;
+        if (pressed&KEY_LEFT) angleY-=0.10f;
+        if (pressed&KEY_RIGHT) angleY+=0.10f;
+        if (pressed&KEY_X) ScanModels();
+        if (touchPressed && touch.py>=63 && touch.py<204)
+        {
+            const unsigned row=(static_cast<unsigned>(touch.py)-63)/23;
+            const unsigned first=selectedModel>5?selectedModel-5:0;
+            if (first+row<modelCount) selectedModel=first+row;
+        }
+        if (pressed&KEY_A || (touchPressed && touch.py>=63 && touch.py<204))
+        {
+            if (!LoadSelected())
+                UI::ShowPopup("Model load failed","Check that the OBJ file has valid vertices and faces.");
+        }
+        return true;
+    }
+}
