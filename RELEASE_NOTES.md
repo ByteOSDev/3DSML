@@ -19,7 +19,8 @@ Beta 2 focuses on stabilizing the 3D Model Viewer and improving YACM's Installed
 - Resets pending delete confirmation when changing the selected title action.
 
 ## Stability and compatibility
-- Includes fixes for model filename truncation warnings.
+- Includes fixes for model filename truncation warnings, uppercase OBJ extensions, and failed-model fallback.
+- Hardens WAV chunk bounds checks against malformed file lengths.
 - Includes YACM installed-title selection and display improvements.
 - This build still requires physical Original 3DS testing. A successful compile alone does not verify CIA installation, title enumeration, or stereoscopic rendering.
 
