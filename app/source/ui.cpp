@@ -35,10 +35,22 @@ namespace UI
                     C2D_Color32(65, 77, 101, 255) };
                 break;
             case Settings::Theme::Mint:
-                palette = { C2D_Color32(229, 243, 238, 255), C2D_Color32(250, 255, 253, 255),
-                    C2D_Color32(28, 54, 54, 255), C2D_Color32(91, 121, 116, 255),
-                    C2D_Color32(52, 164, 143, 255), C2D_Color32(30, 119, 104, 255),
-                    C2D_Color32(199, 224, 216, 255) };
+                palette = { C2D_Color32(229, 243, 238, 255), C2D_Color32(250, 255, 253, 255), C2D_Color32(28, 54, 54, 255), C2D_Color32(91, 121, 116, 255), C2D_Color32(52, 164, 143, 255), C2D_Color32(30, 119, 104, 255), C2D_Color32(199, 224, 216, 255) };
+                break;
+            case Settings::Theme::Ocean:
+                palette = { C2D_Color32(222,239,247,255), C2D_Color32(247,253,255,255), C2D_Color32(25,51,68,255), C2D_Color32(91,119,135,255), C2D_Color32(43,139,184,255), C2D_Color32(28,101,145,255), C2D_Color32(190,218,231,255) };
+                break;
+            case Settings::Theme::Sunset:
+                palette = { C2D_Color32(250,231,220,255), C2D_Color32(255,249,243,255), C2D_Color32(72,43,51,255), C2D_Color32(145,105,103,255), C2D_Color32(222,111,92,255), C2D_Color32(170,72,70,255), C2D_Color32(234,204,188,255) };
+                break;
+            case Settings::Theme::Mono:
+                palette = { C2D_Color32(226,228,231,255), C2D_Color32(250,250,250,255), C2D_Color32(35,38,42,255), C2D_Color32(108,113,120,255), C2D_Color32(83,91,101,255), C2D_Color32(53,59,67,255), C2D_Color32(203,207,212,255) };
+                break;
+            case Settings::Theme::Lavender:
+                palette = { C2D_Color32(239,231,249,255), C2D_Color32(255,251,255,255), C2D_Color32(55,42,74,255), C2D_Color32(126,111,145,255), C2D_Color32(157,119,204,255), C2D_Color32(112,79,158,255), C2D_Color32(220,207,236,255) };
+                break;
+            case Settings::Theme::Forest:
+                palette = { C2D_Color32(230,239,222,255), C2D_Color32(250,255,246,255), C2D_Color32(43,58,39,255), C2D_Color32(105,124,96,255), C2D_Color32(105,151,82,255), C2D_Color32(67,112,55,255), C2D_Color32(204,220,192,255) };
                 break;
             default:
                 palette = { C2D_Color32(241, 237, 228, 255), C2D_Color32(255, 255, 255, 255),
