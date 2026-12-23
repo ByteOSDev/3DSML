@@ -3,7 +3,14 @@
 **Release stage:** Stability beta  
 **Target:** Original Nintendo 3DS (O3DS)
 
-Beta 2 focuses on stabilizing the 3D Model Viewer and improving YACM's Installed Titles section.
+Beta 2 focuses on stabilizing the 3D Model Viewer, improving YACM's Installed Titles section, and expanding launcher customization.
+
+## Launcher themes and layouts
+- Adds eight built-in color presets: Warm, Midnight, Mint, Ocean, Sunset, Monochrome, Lavender, and Forest.
+- Adds Regular (default), List, and Grid launcher layouts.
+- Grid supports one, two, or three visible rows of icons, with touch and D-pad navigation.
+- Preset, layout, and grid-row choices are saved across launches.
+- Anemone QR import, custom background assets, and BCSTM theme music are not included yet; they require a QR decoder, archive handling, and dedicated asset/audio support. See `docs/ANEMONE_THEME_INTEGRATION.md` for the implementation plan.
 
 ## 3D Model Viewer
 - Retains stereoscopic left-eye and right-eye rendering controlled by the physical 3D slider.
