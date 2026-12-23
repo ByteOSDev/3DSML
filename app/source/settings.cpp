@@ -1,4 +1,5 @@
 #include "settings.hpp"
+#include "ui.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -33,6 +34,7 @@ namespace
     Settings::State state = { Settings::Theme::Warm, true, 0, false };
     char updateMessage[96] = "Not checked";
     char latestTag[32] = {};
+    bool updateAvailable = false;
 
 }
 
@@ -194,6 +196,36 @@ namespace Settings
         return result;
     }
 
+    static void DrawUpdateProgress(u32 downloaded, u32 total)
+    {
+        const UI::Palette& colors = UI::Colors();
+        UI::BeginFrame();
+        C2D_TargetClear(UI::TopTarget(), colors.background);
+        C2D_SceneBegin(UI::TopTarget());
+        UI::DrawStatusBar();
+        UI::DrawText("3DSML update", 18, 52, 0.82f, colors.ink);
+        UI::DrawText("Downloading update package", 18, 91, 0.48f, colors.muted);
+        C2D_TargetClear(UI::BottomTarget(), colors.background);
+        C2D_SceneBegin(UI::BottomTarget());
+        UI::FillRect(18, 82, 284, 16, colors.line);
+        float fraction = total ? static_cast<float>(downloaded) /
+            static_cast<float>(total) : 0.0f;
+        if (fraction < 0.0f) fraction = 0.0f;
+        if (fraction > 1.0f) fraction = 1.0f;
+        UI::FillRect(18, 82, 284.0f * fraction, 16, colors.accent);
+        char progress[64] = {};
+        if (total)
+            std::snprintf(progress, sizeof(progress), "%lu / %lu KB",
+                static_cast<unsigned long>(downloaded / 1024),
+                static_cast<unsigned long>(total / 1024));
+        else
+            std::snprintf(progress, sizeof(progress), "%lu KB",
+                static_cast<unsigned long>(downloaded / 1024));
+        UI::DrawCenteredText(progress, 160, 116, 0.46f, colors.ink);
+        UI::DrawText("Please keep the system awake.", 18, 158, 0.38f, colors.muted);
+        UI::EndFrame();
+    }
+
     static bool ReadReleases(char* response, unsigned capacity)
     {
         if (R_FAILED(httpcInit(0)))
@@ -298,6 +330,7 @@ namespace Settings
         static char response[16384] = {};
         std::memset(response, 0, sizeof(response));
         std::memset(latestTag, 0, sizeof(latestTag));
+        updateAvailable = false;
         if (!ReadReleases(response, sizeof(response)))
             return false;
         if (!FindRelease(response, latestTag, sizeof(latestTag)))
@@ -308,13 +341,19 @@ namespace Settings
         }
         char currentTag[40] = {};
         std::snprintf(currentTag, sizeof(currentTag), "v%s", CURRENT_VERSION);
-        if (std::strcmp(latestTag, currentTag) == 0 ||
-            std::strcmp(latestTag, CURRENT_VERSION) == 0)
+        updateAvailable = std::strcmp(latestTag, currentTag) != 0 &&
+            std::strcmp(latestTag, CURRENT_VERSION) != 0;
+        if (!updateAvailable)
             std::snprintf(updateMessage, sizeof(updateMessage),
                 "Latest: %s (current)", latestTag);
         else
             std::snprintf(updateMessage, sizeof(updateMessage), "Available: %s", latestTag);
         return true;
+    }
+
+    bool UpdateAvailable()
+    {
+        return updateAvailable;
     }
 
     bool DownloadLatestUpdate()
@@ -392,6 +431,7 @@ namespace Settings
                     break;
                 }
                 downloaded += read;
+                DrawUpdateProgress(downloaded, contentSize);
             }
             if (R_FAILED(result) &&
                 result != static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
