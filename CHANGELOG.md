@@ -1,5 +1,32 @@
 # Version history
 
+## [0.3.0] — 2026-12-23
+
+Minor-version milestone combining the previous beta.14 launcher, updater, YACM, networking, and power-menu work.
+
+### Added
+- Dedicated Updater app with confirmation and download progress.
+- Centered status-bar clock and battery percentage.
+- Launcher page dots, smooth app-strip scrolling, shared selection animation, and screen fades.
+- Context-sensitive YACM File actions for non-CIA files.
+
+### Fixed
+- Initialized AM before querying installed SD titles.
+- Initialized PTM system service before shutdown/restart requests.
+- Corrected the Homebrew Launcher handoff title ID.
+- Improved GitHub release parsing, redirect handling, streamed downloads, and incomplete-transfer cleanup.
+- Added additional trusted certificate roots without disabling TLS verification.
+
+### Changed
+- Renamed the YACM Send tab to Receive.
+- Moved SD storage and queue content to the top of their views.
+- CIA action sheets show the filename; non-CIA files no longer show CIA installation actions.
+- Removed Sleep and the IDLE status label; Help navigation no longer wraps.
+
+### Testing
+- This exact 0.3.0 revision still requires a local build and physical Original 3DS validation. Localized Installed Titles names and artwork extraction remain unfinished.
+
+
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
 ## [0.2.0-beta.14] — 2026-12-23
