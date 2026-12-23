@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Improved
+- Increased the status-bar battery percentage size and contrast.
+- Added visible loading screens when opening Store, Updater, and Power, and before catalog, update-check, download, and power actions.
+- Fixed Power menu touch selection so the selected row is updated before an A-button action is processed.
+
+## [Unreleased]
+
 ### Added
 - Optional automatic 3DSML-only update checks when Wi-Fi is connected, with an enable/disable setting in General settings.
 - Shared HTTPS certificate setup that also loads certificates from the Luma3DS CA bundle at `sdmc:/config/ssl/cacert.pem` when present.
