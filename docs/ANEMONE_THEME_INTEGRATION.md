@@ -1,0 +1,51 @@
+# Anemone theme integration plan
+
+## Goal
+
+Allow 3DSML to import themes from the same QR codes used by Anemone3DS and use the compatible theme assets inside 3DSML. Keep the original HOME Menu theme files intact; 3DSML must not install or modify HOME Menu theme extdata.
+
+## What an Anemone theme contains
+
+Anemone accepts a QR code whose payload points to a downloadable ZIP archive. A valid theme archive contains `body_LZ.bin`; it may also contain `bgm.bcstm`, preview images, and metadata. The HOME Menu background artwork and theme-specific layout data are packed into `body_LZ.bin`. BCSTM is the HOME Menu music format.
+
+References:
+- [Anemone3DS usage guide](https://github.com/astronautlevel2/Anemone3DS/wiki/Usage)
+- [Anemone3DS source and releases](https://github.com/astronautlevel2/Anemone3DS)
+- [Themezer project discussion and editor capabilities](https://gbatemp.net/threads/a-new-theme-website-themezer-now-supports-3ds-2ds-themes-splashes-and-badge-packs.682511/)
+
+## Import pipeline
+
+1. Capture a camera frame with libctru CAMU.
+2. Decode the QR payload with the small `quirc` decoder (ISC license); accept only HTTP(S) URLs and impose strict URL and response-size limits.
+3. Download the ZIP over verified HTTPS, including safe redirect handling.
+4. Inspect the archive before extraction. Require `body_LZ.bin`, reject path traversal and duplicate/oversized entries, and write into a temporary directory.
+5. Parse the theme container and convert supported assets into 3DSML's own theme representation. Never treat arbitrary HOME Menu binary data as a ready-to-render texture.
+6. Import the theme's `bgm.bcstm` only after a BCSTM playback path is available and tested on O3DS. Keep music optional and allow color-only/background-only themes.
+7. Validate all dimensions, decompressed sizes, and audio metadata before making the imported theme selectable. Preserve the previous active theme if validation fails.
+
+## 3DSML theme model
+
+The long-term theme format should support:
+- Background artwork for the launcher and module surfaces, with separate top/bottom crops where appropriate.
+- A complete UI palette: background, panel, text, muted text, accent, selected text, and separators.
+- Optional interface music, with volume, mute, and looping controls.
+- Theme name, author, preview image, and source attribution.
+- Per-module theme selection plus Apply to all.
+- Built-in presets as safe fallbacks when an imported asset is missing or unsupported.
+
+Anemone's HOME Menu colors and layout are not a one-to-one match for 3DSML's UI. The importer must map only properties that can be represented accurately and must not claim that unsupported HOME Menu effects are preserved.
+
+## Current implementation status
+
+- [x] Eight built-in color presets: Warm, Midnight, Mint, Ocean, Sunset, Monochrome, Lavender, and Forest.
+- [x] Regular, List, and Grid launcher layouts.
+- [x] Grid row count setting (1, 2, or 3).
+- [x] Persistent settings with migration from settings-file version 3.
+- [ ] Camera QR capture and decoding.
+- [ ] ZIP download and safe extraction.
+- [ ] `body_LZ.bin` parsing and background conversion.
+- [ ] Theme-specific color extraction/mapping.
+- [ ] BCSTM playback and theme music controls.
+- [ ] Imported-theme manager, previews, and per-module assignment.
+
+The QR importer is deliberately not exposed as a working control yet. The current beta adds the local preset/layout foundation; it does not claim Anemone QR import or custom background/music support.
