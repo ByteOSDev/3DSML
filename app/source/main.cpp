@@ -129,6 +129,7 @@ int main(int, char**)
             UI::DrawText("START / X  Quit", 276, 201, 0.40f, colors.muted);
         }
 
+        C3D_DepthTest(false,GPU_ALWAYS,GPU_WRITE_COLOR);
         C2D_SceneBegin(UI::TopRightTarget());
         UI::DrawStatusBar();
         if (inModule)
