@@ -8,7 +8,7 @@
 #include <dirent.h>
 #include <sys/stat.h>
 
-#include "model_viewer_shbin.h"
+#include "../build/model_viewer_shbin.h"
 
 namespace
 {
