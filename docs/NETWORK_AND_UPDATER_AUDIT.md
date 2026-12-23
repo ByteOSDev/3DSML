@@ -22,11 +22,11 @@
 
 ### Network reliability
 
-- Store networking still depends on the built-in certificate-root set. It does not yet load and maintain the current Luma3DS CA bundle from sdmc:/config/ssl/cacert.pem. Adding more built-in roots may not resolve every modern certificate chain.
+- Store and updater requests now add the built-in certificate roots and, when present, parse and load certificates from Luma3DS's PEM bundle at sdmc:/config/ssl/cacert.pem. TLS verification remains enabled. This path still needs validation against the console's installed Luma3DS bundle and current GitHub/Store hosts.
 - The Store follows one redirect only. Some hosts can use multiple redirects; the 3DSML updater follows up to three.
 - There is no complete Wi-Fi readiness/retry state machine yet. A user can enter the Store while the console is still associating with an access point.
 - Store catalog and release checks are synchronous. Downloads show progress, but other long requests can still make the interface feel unresponsive.
-- Custom DNS, incorrect console date/time, captive portals, weak Wi-Fi, and TLS certificate errors need clearer, separately classified diagnostics.
+- Custom DNS, incorrect console date/time, captive portals, weak Wi-Fi, and remaining TLS certificate errors still need clearer, separately classified diagnostics.
 - The simple UniStore parser is not a full JSON parser. Escaped strings, unusual formatting, nested metadata, and some archive-based app entries may be skipped or misread.
 - Store entries still use a fixed in-memory limit of 24. Catalog pagination/search and app-specific metadata are not implemented.
 
@@ -48,7 +48,7 @@
 
 ### UI and runtime
 
-- Motion now includes the launcher indicator/tile, shared selected-button highlights, and short fade transitions when opening, closing, or switching modules. Per-row list interpolation, dialog transitions, and animated tab slides are not yet implemented.
+- Motion includes the launcher indicator/tile, shared selection highlights, and short fade transitions when opening, closing, or switching modules. Tab labels remain stationary while their highlight moves. Per-row list interpolation and dialog transitions are not implemented.
 - The Original 3DS is memory- and CPU-constrained. Animation should be short, low-cost, optional, and never block input or background network work.
 - Hardware tests are still required for Wi-Fi startup, redirect handling, large downloads, SD-full behavior, interrupted transfers, and all screen transitions.
 
@@ -64,9 +64,9 @@
 | File results | No final file on failure; no leftover .part; exact size on success; existing filename collision |
 | 3DSX | Confirm output location is visible in Homebrew Launcher and required companion files are present |
 | CIA | Confirm staged file can be opened by a CIA installer; verify failed/incomplete files are rejected |
-| 3DSML updater | Stable-only channel; all-builds channel; current version; no stable release; release with missing CIA asset |
+| 3DSML updater | Auto-check enabled/disabled; Wi-Fi unavailable at startup and later connects; stable-only channel; all-builds channel; current version; no stable release; release with missing CIA asset |
 | System components | Luma stable package and rollback; Rosalina version matches Luma; GodMode9 archive layout and rollback |
-| UI | Every app dot; wraparound selection; touch selection; animations enabled/disabled; no dropped input during motion |
+| UI | Every app dot; shoulder-button and D-pad navigation; touch selection; stationary tab labels; animations enabled/disabled; no dropped input during motion |
 
 ## External implementation references
 
