@@ -13,7 +13,7 @@ namespace
     constexpr float TILE_GAP = 12.0f;
 
     const char* names[APP_COUNT] = {
-        "Settings", "YACM", "Music", "Notes", "Power", "Store", "Help"
+        "Settings", "YACM", "Music", "Notes", "Power", "Store", "Help", "Updater"
     };
 
     const char* descriptions[APP_COUNT] = {
@@ -86,10 +86,10 @@ namespace Launcher
 
     App Update(u32 pressed, u32, bool touchPressed, const touchPosition& touch)
     {
-        if (pressed & KEY_LEFT)
-            selectedIndex = (selectedIndex + APP_COUNT - 1) % APP_COUNT;
-        if (pressed & KEY_RIGHT)
-            selectedIndex = (selectedIndex + 1) % APP_COUNT;
+        if ((pressed & KEY_LEFT) && selectedIndex > 0)
+            --selectedIndex;
+        if ((pressed & KEY_RIGHT) && selectedIndex < APP_COUNT - 1)
+            ++selectedIndex;
 
         if (touchPressed && TouchHitApp(touch))
         {
@@ -139,12 +139,13 @@ namespace Launcher
                 UI::FillRect(iconX - 12, iconY - 11, 12, 5, iconInk);
                 UI::FillRect(iconX - 10, iconY - 5, 20, 2, colors[appIndex]);
             }
-            else if (appIndex == 2) // music note
+            else if (appIndex == 2) // double music note
             {
-                UI::FillRect(iconX + 5, iconY - 13, 4, 18, iconInk);
-                UI::FillRect(iconX + 5, iconY - 13, 11, 4, iconInk);
-                UI::FillRect(iconX - 8, iconY + 4, 12, 4, iconInk);
-                UI::FillRect(iconX - 10, iconY + 4, 5, 7, iconInk);
+                UI::FillRect(iconX + 8, iconY - 13, 3, 22, iconInk);
+                UI::FillRect(iconX - 7, iconY - 9, 3, 18, iconInk);
+                UI::FillRect(iconX - 7, iconY - 13, 18, 4, iconInk);
+                UI::FillRect(iconX - 11, iconY + 5, 9, 5, iconInk);
+                UI::FillRect(iconX + 4, iconY + 1, 9, 5, iconInk);
             }
             else if (appIndex == 3) // note
             {
@@ -155,11 +156,14 @@ namespace Launcher
             }
             else if (appIndex == 4) // power
             {
-                UI::FillRect(iconX - 2, iconY - 14, 4, 14, iconInk);
-                UI::DrawLine(iconX - 9, iconY - 8, iconX - 13, iconY + 3, 3.0f, iconInk);
-                UI::DrawLine(iconX + 9, iconY - 8, iconX + 13, iconY + 3, 3.0f, iconInk);
-                UI::DrawLine(iconX - 13, iconY + 3, iconX - 7, iconY + 11, 3.0f, iconInk);
-                UI::DrawLine(iconX + 13, iconY + 3, iconX + 7, iconY + 11, 3.0f, iconInk);
+                UI::FillRect(iconX - 2, iconY - 14, 4, 17, iconInk);
+                UI::DrawLine(iconX - 8, iconY - 7, iconX - 13, iconY - 1, 3.0f, iconInk);
+                UI::DrawLine(iconX - 13, iconY - 1, iconX - 14, iconY + 7, 3.0f, iconInk);
+                UI::DrawLine(iconX - 14, iconY + 7, iconX - 8, iconY + 13, 3.0f, iconInk);
+                UI::DrawLine(iconX - 8, iconY + 13, iconX + 8, iconY + 13, 3.0f, iconInk);
+                UI::DrawLine(iconX + 8, iconY + 13, iconX + 14, iconY + 7, 3.0f, iconInk);
+                UI::DrawLine(iconX + 14, iconY + 7, iconX + 13, iconY - 1, 3.0f, iconInk);
+                UI::DrawLine(iconX + 13, iconY - 1, iconX + 8, iconY - 7, 3.0f, iconInk);
             }
             else if (appIndex == 5) // store bag
             {
