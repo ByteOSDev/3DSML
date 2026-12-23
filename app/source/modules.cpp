@@ -2509,6 +2509,7 @@ namespace Modules
                 else if (pressed & KEY_A)
                 {
                     updatePrompt = false;
+                    UI::DrawLoadingScreen("Updater", "Downloading the 3DSML update");
                     if (!Settings::DownloadLatestUpdate())
                         UI::ShowPopup("Update download failed", Settings::UpdateMessage());
                     else
@@ -2520,6 +2521,7 @@ namespace Modules
             if (pressed & KEY_DOWN && updaterSelection < 1) ++updaterSelection;
             if (pressed & KEY_A && updaterSelection == 0)
             {
+                UI::DrawLoadingScreen("Updater", "Checking 3DSML releases");
                 if (!Settings::CheckForUpdates())
                     UI::ShowPopup("Update check failed", Settings::UpdateMessage());
                 else if (Settings::UpdateAvailable())
@@ -2531,6 +2533,7 @@ namespace Modules
                 Settings::ToggleUpdateChannel();
             if (pressed & KEY_X)
             {
+                UI::DrawLoadingScreen("Updater", "Checking 3DSML releases");
                 if (!Settings::CheckForUpdates())
                     UI::ShowPopup("Update check failed", Settings::UpdateMessage());
                 else if (Settings::UpdateAvailable())
@@ -2629,10 +2632,18 @@ namespace Modules
         {
             if (pressed & KEY_UP && powerSelected > 0) --powerSelected;
             if (pressed & KEY_DOWN && powerSelected < 3) ++powerSelected;
+            // Apply touch selection before handling A so tapping an item cannot
+            // execute the previously highlighted action in the same input frame.
+            if (touchPressed && touch.py >= 72 && touch.py < 205)
+            {
+                powerSelected = (static_cast<int>(touch.py) - 72) / 23;
+                if (powerSelected > 3) powerSelected = 3;
+            }
             if (pressed & KEY_A)
             {
                 if (powerSelected == 3)
                     return Launcher::App::Count;
+                UI::DrawLoadingScreen("Power options", "Preparing the selected action");
                 if (powerSelected == 0)
                 {
                     Result result = ptmSysmInit();
@@ -2677,16 +2688,14 @@ namespace Modules
                         return Launcher::App::Count;
                 }
             }
-            if (touchPressed && touch.py >= 72 && touch.py < 205)
-            {
-                powerSelected = (static_cast<int>(touch.py) - 72) / 23;
-                if (powerSelected > 3) powerSelected = 3;
-            }
         }
         if (app == Launcher::App::Store)
         {
             if (!storeScanned)
+            {
+                UI::DrawLoadingScreen("Store", "Reading the saved catalog");
                 LoadStoreCatalog();
+            }
             if (pressed & KEY_UP && storeSelected > 0)
             {
                 --storeSelected;
@@ -2700,6 +2709,7 @@ namespace Modules
             if (pressed & KEY_Y)
             {
                 storeFormat = storeFormat == 0 ? 1 : 0;
+                UI::DrawLoadingScreen("Store", "Refreshing catalog entries");
                 LoadStoreCatalog();
             }
             if (UI::PopupVisible())
@@ -2708,6 +2718,8 @@ namespace Modules
             }
             else if (pressed & KEY_A)
             {
+                UI::DrawLoadingScreen("Store", storeLoaded ?
+                    "Preparing the selected download" : "Downloading the catalog");
                 if (storeLoaded) DownloadSelectedStoreEntry();
                 else DownloadDefaultStore();
                 if (std::strstr(storeMessage, "failed") || std::strstr(storeMessage, "unavailable") ||
@@ -2719,6 +2731,7 @@ namespace Modules
             }
             else if (pressed & KEY_X)
             {
+                UI::DrawLoadingScreen("Store", "Preparing catalog address");
                 AddStoreUrl();
                 if (std::strstr(storeMessage, "failed") || std::strstr(storeMessage, "unavailable") ||
                     std::strstr(storeMessage, "status") || std::strstr(storeMessage, "No data") ||
