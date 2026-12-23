@@ -14,6 +14,7 @@
 - Fixed model filename truncation warnings in the OBJ viewer.
 - Made OBJ scanning ignore directories, accept uppercase `.OBJ` extensions, and restore the built-in cube after a failed model load.
 - Hardened WAV chunk parsing against malformed chunk lengths and integer overflow.
+- Added semantic version ordering so the updater does not offer an older stable release over a newer installed beta.
 
 ### Changed
 - Advanced the project version to `0.4.0-beta.2`.
