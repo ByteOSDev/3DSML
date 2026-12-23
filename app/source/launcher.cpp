@@ -74,35 +74,54 @@ namespace Launcher
 
     bool TouchHitApp(const touchPosition& touch)
     {
-        if (touch.py < TILE_Y || touch.py > TILE_Y + TILE_H)
-            return false;
-
-        for (int slot = 0; slot < 3; ++slot)
-        {
-            const float left = TILE_X + slot * (TILE_W + TILE_GAP);
-        if (touch.px >= left && touch.px <= left + TILE_W)
-                return true;
-        }
-        return false;
+        if (Settings::Current().layout == Settings::Layout::Regular)
+            return touch.py >= TILE_Y && touch.py <= TILE_Y + TILE_H && touch.px >= TILE_X && touch.px <= 304.0f;
+        return touch.py >= 64 && touch.py <= 230 && touch.px >= 8 && touch.px <= 312;
     }
 
     App Update(u32 pressed, u32, bool touchPressed, const touchPosition& touch)
     {
-        if ((pressed & (KEY_LEFT | KEY_L)) && selectedIndex > 0)
-            --selectedIndex;
-        if ((pressed & (KEY_RIGHT | KEY_R)) && selectedIndex < APP_COUNT - 1)
-            ++selectedIndex;
-
-        if (touchPressed && TouchHitApp(touch))
+        const Settings::Layout layout = Settings::Current().layout;
+        if (layout == Settings::Layout::Regular)
         {
-            const int visibleSlot = (touch.px - static_cast<int>(TILE_X) +
-                static_cast<int>(TILE_W / 2.0f)) /
-                static_cast<int>(TILE_W + TILE_GAP);
-            selectedIndex = static_cast<int>(menuScroll + visibleSlot + 0.5f);
-            if (selectedIndex < 0) selectedIndex = 0;
-            if (selectedIndex >= APP_COUNT) selectedIndex = APP_COUNT - 1;
+            if ((pressed & (KEY_LEFT | KEY_L)) && selectedIndex > 0) --selectedIndex;
+            if ((pressed & (KEY_RIGHT | KEY_R)) && selectedIndex < APP_COUNT - 1) ++selectedIndex;
+            if (touchPressed && TouchHitApp(touch))
+            {
+                const int slot = (touch.px - static_cast<int>(TILE_X) + static_cast<int>(TILE_W / 2.0f)) / static_cast<int>(TILE_W + TILE_GAP);
+                selectedIndex = static_cast<int>(menuScroll + slot + 0.5f);
+                if (selectedIndex < 0) selectedIndex = 0;
+                if (selectedIndex >= APP_COUNT) selectedIndex = APP_COUNT - 1;
+            }
         }
-
+        else if (layout == Settings::Layout::List)
+        {
+            if ((pressed & (KEY_UP | KEY_LEFT | KEY_L)) && selectedIndex > 0) --selectedIndex;
+            if ((pressed & (KEY_DOWN | KEY_RIGHT | KEY_R)) && selectedIndex < APP_COUNT - 1) ++selectedIndex;
+            if (touchPressed && TouchHitApp(touch))
+            {
+                selectedIndex = (static_cast<int>(touch.py) - 66) / 18;
+                if (selectedIndex < 0) selectedIndex = 0;
+                if (selectedIndex >= APP_COUNT) selectedIndex = APP_COUNT - 1;
+            }
+        }
+        else
+        {
+            const int rows = Settings::Current().gridRows;
+            const int capacity = 4 * rows;
+            if ((pressed & (KEY_LEFT | KEY_L)) && selectedIndex > 0) --selectedIndex;
+            if ((pressed & (KEY_RIGHT | KEY_R)) && selectedIndex < APP_COUNT - 1) ++selectedIndex;
+            if ((pressed & KEY_UP) && selectedIndex >= 4) selectedIndex -= 4;
+            if ((pressed & KEY_DOWN) && selectedIndex + 4 < APP_COUNT) selectedIndex += 4;
+            if (touchPressed && TouchHitApp(touch))
+            {
+                const int first = (selectedIndex / capacity) * capacity;
+                const int column = (static_cast<int>(touch.px) - 10) / 77;
+                const int row = (static_cast<int>(touch.py) - 64) / 53;
+                const int candidate = first + row * 4 + column;
+                if (column >= 0 && column < 4 && row >= 0 && row < rows && candidate < APP_COUNT) selectedIndex = candidate;
+            }
+        }
         return static_cast<App>(selectedIndex);
     }
 
@@ -111,6 +130,49 @@ namespace Launcher
         const int selectedId = static_cast<int>(selected);
         const int firstVisible = FirstVisible(selectedId);
         const UI::Palette& palette = UI::Colors();
+        const Settings::Layout layout = Settings::Current().layout;
+        if (layout == Settings::Layout::List)
+        {
+            UI::FillRect(0, 0, 320, 240, palette.background);
+            UI::DrawText("APPLICATIONS", 16, 24, 0.48f, palette.muted);
+            UI::DrawText("Choose an app", 16, 42, 0.72f, palette.ink);
+            for (int i = 0; i < APP_COUNT; ++i)
+            {
+                const float y = 66.0f + i * 18.0f;
+                if (i == selectedId) UI::DrawSelection(10, y - 2, 300, 17);
+                UI::FillRect(16, y + 1, 12, 12, colors[i]);
+                UI::DrawText(names[i], 38, y + 1, 0.43f, i == selectedId ? palette.panel : palette.ink);
+                UI::DrawText(descriptions[i], 154, y + 2, 0.31f, i == selectedId ? palette.panel : palette.muted);
+            }
+            UI::DrawText("UP/DOWN Select   A Open", 16, 232, 0.34f, palette.muted);
+            return;
+        }
+        if (layout == Settings::Layout::Grid)
+        {
+            const int rows = Settings::Current().gridRows;
+            const int capacity = 4 * rows;
+            const int first = (selectedId / capacity) * capacity;
+            UI::FillRect(0, 0, 320, 240, palette.background);
+            UI::DrawText("APPLICATION GRID", 16, 24, 0.48f, palette.muted);
+            UI::DrawText("Choose an app", 16, 42, 0.72f, palette.ink);
+            for (int slot = 0; slot < capacity && first + slot < APP_COUNT; ++slot)
+            {
+                const int appIndex = first + slot;
+                const int column = slot % 4;
+                const int row = slot / 4;
+                const float x = 10.0f + column * 77.0f;
+                const float y = 64.0f + row * 53.0f;
+                const bool active = appIndex == selectedId;
+                UI::FillRect(x, y, 72, 49, active ? palette.accent : palette.panel);
+                UI::FillRect(x + 18, y + 3, 36, 27, colors[appIndex]);
+                char letter[2] = { names[appIndex][0], '\\0' };
+                UI::DrawCenteredText(letter, x + 36, y + 8, 0.76f, C2D_Color32(255,255,255,255));
+                UI::DrawCenteredText(names[appIndex], x + 36, y + 34, 0.34f, active ? palette.panel : palette.ink);
+            }
+            UI::DrawText("D-PAD Select   A Open", 16, 232, 0.34f, palette.muted);
+            return;
+        }
+
 
         if (!pageIndicatorReady)
         {
