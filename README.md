@@ -38,21 +38,19 @@ The current development build contains:
 
 ### Downloads — v0.2.0-beta.14
 
-Scan the matching QR code with your 3DS browser to download the release build.
+The QR codes are displayed large and centered below. On a GitHub release page, look in the **release description** for the **QR Codes** section; it appears above the Assets list. If that section is not shown, use the [QR archive](docs/qr/RELEASE_QR_CODES.md).
 
 #### Homebrew Launcher (`.3dsx`)
 
-![3DSML beta.14 3DSX download QR](https://api.qrserver.com/v1/create-qr-code/?size=320x320&format=svg&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.3dsx)
-
-[Direct `.3dsx` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.3dsx)
+<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=420x420&format=svg&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.3dsx" alt="Beta.14 3DSX download QR code" width="360" /></p>
+<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.3dsx">Download 3DSML.3dsx</a></p>
 
 #### Installable title (`.cia`)
 
-![3DSML beta.14 CIA download QR](https://api.qrserver.com/v1/create-qr-code/?size=320x320&format=svg&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.cia)
+<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=420x420&format=svg&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.cia" alt="Beta.14 CIA download QR code" width="360" /></p>
+<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.cia">Download 3DSML.cia</a></p>
 
-[Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.cia)
-
-Previous release QR codes are listed in [the QR archive](docs/qr/RELEASE_QR_CODES.md).
+Previous releases: [QR archive](docs/qr/RELEASE_QR_CODES.md).
 
 ## Project goals
 
