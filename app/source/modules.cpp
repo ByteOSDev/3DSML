@@ -1805,12 +1805,12 @@ namespace
                 UI::DrawSelection(14, y - 2, 292, 15);
             char size[20] = {};
             FormatSize(entries[i].size, size, sizeof(size));
-            UI::DrawText(entries[i].directory ? ">" : " ", 18, y, 0.38f,
+            UI::DrawText(entries[i].directory ? ">" : " ", 18, y - 1, 0.38f,
                 i == selectedEntry ? colors.panel : colors.muted);
             UI::DrawText(entries[i].name, 30, y - 1, 0.38f,
                 i == selectedEntry ? colors.panel : colors.ink);
             if (!entries[i].directory)
-                UI::DrawText(size, 246, y, 0.34f,
+                UI::DrawText(size, 246, y - 1, 0.34f,
                     i == selectedEntry ? colors.panel : colors.muted);
         }
         if (entryCount == 0)
@@ -1826,7 +1826,7 @@ namespace
         struct statvfs info = {};
         if (statvfs("sdmc:/", &info) != 0)
         {
-            UI::DrawText("Storage information unavailable", 20, 120, 0.48f, colors.muted);
+            UI::DrawText("Storage information unavailable", 20, 58, 0.48f, colors.muted);
             return;
         }
         const u64 total = static_cast<u64>(info.f_blocks) * info.f_frsize;
