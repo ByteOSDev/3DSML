@@ -23,6 +23,7 @@ namespace UI
     void BeginFrame();
     void EndFrame();
     C3D_RenderTarget* TopTarget();
+    C3D_RenderTarget* TopRightTarget();
     C3D_RenderTarget* BottomTarget();
 
     void FillRect(float x, float y, float width, float height, u32 color);
