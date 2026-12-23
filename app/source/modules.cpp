@@ -139,7 +139,7 @@ namespace
         std::snprintf(statusMessage, sizeof(statusMessage), "%s", value);
     }
 
-    void DrawStoreTransferProgress(const char* outputPath, u32 downloaded, u32 total)
+    void DrawStoreTransferProgress(const char*, u32 downloaded, u32 total)
     {
         const UI::Palette& colors = UI::Colors();
         char sizeText[64] = {};
@@ -155,7 +155,7 @@ namespace
         C2D_TargetClear(UI::BottomTarget(), colors.background);
         C2D_SceneBegin(UI::BottomTarget());
         UI::DrawText("Store download", 18, 24, 0.72f, colors.ink);
-        UI::DrawText(outputPath ? outputPath : "Downloading...", 18, 65, 0.30f, colors.muted);
+        UI::DrawText("Receiving a file from the catalog", 18, 65, 0.34f, colors.muted);
         UI::FillRect(18, 112, 284, 14, colors.line);
         float fraction = 0.0f;
         if (total)
@@ -174,9 +174,11 @@ namespace
 
     bool DownloadStoreFile(const char* url, const char* outputPath)
     {
-        if (R_FAILED(httpcInit(0)))
+        const Result initResult = httpcInit(0);
+        if (R_FAILED(initResult))
         {
-            std::snprintf(storeMessage, sizeof(storeMessage), "Network service unavailable");
+            std::snprintf(storeMessage, sizeof(storeMessage), "Network init failed: 0x%08lX",
+                static_cast<unsigned long>(initResult));
             return false;
         }
         httpcContext context = {};
@@ -2195,6 +2197,11 @@ namespace Modules
         }
         if (app == Launcher::App::Settings)
         {
+            if (UI::PopupVisible())
+            {
+                if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
+                return app;
+            }
             if (pressed & KEY_LEFT) settingsSection = (settingsSection + 3) % 4;
             if (pressed & KEY_RIGHT) settingsSection = (settingsSection + 1) % 4;
             if (touchPressed && touch.py >= 16 && touch.py < 45)
@@ -2222,11 +2229,7 @@ namespace Modules
                     Settings::ToggleUpdateChannel();
                 Settings::Save();
             }
-            if (UI::PopupVisible())
-            {
-                if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
-            }
-            else if (settingsSection == 0 && settingsItem == 1 && (pressed & KEY_Y))
+            if (settingsSection == 0 && settingsItem == 1 && (pressed & KEY_Y))
             {
                 if (!Settings::CheckForUpdates()) UI::ShowPopup("Update check failed", Settings::UpdateMessage());
             }
