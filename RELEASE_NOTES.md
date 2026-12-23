@@ -1,7 +1,7 @@
-# 3DSML 0.2.0-beta.12
+# 3DSML 0.2.0-beta.13
 
 **Release stage:** Development snapshot
-**Date:** 2026-12-22
+**Date:** 2026-12-23
 
 ## What is included
 
@@ -36,9 +36,9 @@
 - Clear Stable-only messaging when no stable release exists yet.
 - Settings version display sourced from `VERSION`.
 - QR codes updated to the beta.12 assets.
-- Updater diagnostics and a 20-second GitHub response timeout.
-- Certificate-validated GitHub/Store requests now accept both USERTrust and DigiCert default roots.
-- 3DS-style top bar with Wi-Fi strength, battery bars, and an `IDLE` operation indicator.
+- Promoted the updater diagnostics and 20-second GitHub response timeout from the beta.12 development snapshot.
+- Retained certificate-validated GitHub/Store requests with USERTrust and DigiCert default roots.
+- Retained the 3DS-style top bar with Wi-Fi strength, battery bars, and an `IDLE` operation indicator.
 - Store app with Universal-DB as the default UniStore catalog and HTTPS custom repository downloads.
 - Offline Help app covering common beginner 3DS homebrew workflows.
 - Store catalog browsing with 3DSX/CIA filtering and selected-file downloads.
