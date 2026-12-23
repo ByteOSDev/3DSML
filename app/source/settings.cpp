@@ -262,7 +262,7 @@ namespace Settings
             if (static_cast<u32>(result) == 0xDBA0A03C ||
                 static_cast<u32>(result) == 0xD8A0A03C)
                 std::snprintf(updateMessage, sizeof(updateMessage),
-                    "HTTPS certificate check failed. Check console date/time and Wi-Fi.");
+                    "HTTPS request failed. Check system date/time, Wi-Fi, and DNS.");
             else
                 std::snprintf(updateMessage, sizeof(updateMessage),
                     "GitHub request failed: 0x%08lX", static_cast<unsigned long>(result));
