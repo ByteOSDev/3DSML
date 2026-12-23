@@ -1,5 +1,6 @@
 #include "settings.hpp"
 #include "ui.hpp"
+#include "network.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -10,11 +11,21 @@ namespace
 {
     constexpr const char* SETTINGS_PATH = "sdmc:/3ds/3DSML/settings.cfg";
     constexpr u32 SETTINGS_MAGIC = 0x334D4C53;
-    constexpr u8 SETTINGS_VERSION = 2;
+    constexpr u8 SETTINGS_VERSION = 3;
     constexpr const char* RELEASES_URL =
         "https://api.github.com/repos/ByteOSDev/3DSML/releases";
     constexpr const char* CURRENT_VERSION = THREEDSML_VERSION;
     struct DiskState
+    {
+        u32 magic;
+        u8 version;
+        u8 theme;
+        u8 animations;
+        u8 lastApp;
+        u8 updatePrereleases;
+        u8 autoCheckUpdates;
+    };
+    struct LegacyDiskStateV2
     {
         u32 magic;
         u8 version;
@@ -31,7 +42,7 @@ namespace
         u8 animations;
         u8 lastApp;
     };
-    Settings::State state = { Settings::Theme::Warm, true, 0, false };
+    Settings::State state = { Settings::Theme::Warm, true, 0, false, true };
     char updateMessage[96] = "Not checked";
     char latestTag[32] = {};
     bool updateAvailable = false;
@@ -42,7 +53,7 @@ namespace Settings
 {
     void Load()
     {
-        state = { Theme::Warm, true, 0, false };
+        state = { Theme::Warm, true, 0, false, true };
         FILE* file = std::fopen(SETTINGS_PATH, "rb");
         if (!file)
             return;
@@ -60,10 +71,24 @@ namespace Settings
             state.animations = disk.animations != 0;
             state.lastApp = disk.lastApp < 8 ? disk.lastApp : 0;
             state.updatePrereleases = disk.updatePrereleases != 0;
+            state.autoCheckUpdates = disk.autoCheckUpdates != 0;
         }
         else
         {
             std::rewind(file);
+            LegacyDiskStateV2 legacyV2 = {};
+            if (fileSize == static_cast<long>(sizeof(legacyV2)) &&
+                std::fread(&legacyV2, sizeof(legacyV2), 1, file) == 1 &&
+                legacyV2.magic == SETTINGS_MAGIC && legacyV2.version == 2)
+            {
+                if (legacyV2.theme < static_cast<unsigned char>(Theme::Count))
+                    state.theme = static_cast<Theme>(legacyV2.theme);
+                state.animations = legacyV2.animations != 0;
+                state.lastApp = legacyV2.lastApp < 8 ? legacyV2.lastApp : 0;
+                state.updatePrereleases = legacyV2.updatePrereleases != 0;
+            }
+            else
+                std::rewind(file);
             LegacyDiskStateV1 legacyDisk = {};
             if (fileSize == static_cast<long>(sizeof(legacyDisk)) &&
                 std::fread(&legacyDisk, sizeof(legacyDisk), 1, file) == 1 &&
@@ -106,7 +131,8 @@ namespace Settings
             static_cast<unsigned char>(state.theme),
             static_cast<unsigned char>(state.animations ? 1 : 0),
             state.lastApp,
-            static_cast<unsigned char>(state.updatePrereleases ? 1 : 0)
+            static_cast<unsigned char>(state.updatePrereleases ? 1 : 0),
+            static_cast<unsigned char>(state.autoCheckUpdates ? 1 : 0)
         };
         if (std::fwrite(&disk, sizeof(disk), 1, file) != 1)
         {
@@ -157,7 +183,7 @@ namespace Settings
 
     void Reset()
     {
-        state = { Theme::Warm, true, 0, false };
+        state = { Theme::Warm, true, 0, false, true };
         Save();
     }
 
@@ -172,22 +198,17 @@ namespace Settings
         Save();
     }
 
+    void ToggleAutoCheckUpdates()
+    {
+        state.autoCheckUpdates = !state.autoCheckUpdates;
+        Save();
+    }
+
     static Result OpenGithubRequest(httpcContext* context, const char* url, u32* status)
     {
         Result result = httpcOpenContext(context, HTTPC_METHOD_GET, url, 1);
         if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_CyberTrust);
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_AddTrust_External_CA);
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_COMODO);
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_USERTrust);
-        // GitHub may serve a chain rooted in DigiCert on some edge nodes.
-        // Keep certificate verification enabled while accepting both roots
-        // available in the Original 3DS libctru service.
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_DigiCert_EV);
+            result = Network::AddTrustedCertificates(context);
         if (R_SUCCEEDED(result))
             result = httpcSetKeepAlive(context, HTTPC_KEEPALIVE_ENABLED);
         if (R_SUCCEEDED(result))
