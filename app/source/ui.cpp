@@ -1,7 +1,6 @@
 #include "ui.hpp"
 #include "settings.hpp"
 #include <cstdio>
-#include <cmath>
 #include <ctime>
 
 namespace
@@ -14,8 +13,6 @@ namespace
     unsigned long long uiFrame = 0;
     char popupTitle[48] = {};
     char popupMessage[128] = {};
-    float buttonX = 0.0f, buttonY = 0.0f, buttonW = 0.0f;
-    bool buttonReady = false;
     UI::Palette palette = {
         C2D_Color32(241, 237, 228, 255), C2D_Color32(255, 255, 255, 255),
         C2D_Color32(37, 43, 53, 255), C2D_Color32(116, 125, 137, 255),
