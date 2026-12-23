@@ -87,9 +87,9 @@ namespace Launcher
 
     App Update(u32 pressed, u32, bool touchPressed, const touchPosition& touch)
     {
-        if ((pressed & KEY_LEFT) && selectedIndex > 0)
+        if ((pressed & (KEY_LEFT | KEY_L)) && selectedIndex > 0)
             --selectedIndex;
-        if ((pressed & KEY_RIGHT) && selectedIndex < APP_COUNT - 1)
+        if ((pressed & (KEY_RIGHT | KEY_R)) && selectedIndex < APP_COUNT - 1)
             ++selectedIndex;
 
         if (touchPressed && TouchHitApp(touch))
@@ -164,8 +164,8 @@ namespace Launcher
                 UI::FillRect(iconX + 8, iconY - 13, 3, 22, iconInk);
                 UI::FillRect(iconX - 7, iconY - 9, 3, 18, iconInk);
                 UI::FillRect(iconX - 7, iconY - 13, 18, 4, iconInk);
-                UI::FillRect(iconX - 11, iconY + 5, 9, 5, iconInk);
-                UI::FillRect(iconX + 4, iconY + 1, 9, 5, iconInk);
+                UI::FillRect(iconX - 10, iconY + 4, 7, 4, iconInk);
+                UI::FillRect(iconX + 5, iconY, 7, 4, iconInk);
             }
             else if (appIndex == 3) // note
             {
