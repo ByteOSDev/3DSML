@@ -42,12 +42,6 @@ The current development build contains:
 The links below become active after the Beta 3 release is published.
 The QR codes are displayed large and centered below. On a GitHub release page, look in the **release description** for the **QR Codes** section; it appears above the Assets list. If that section is not shown, use the [QR archive](docs/qr/RELEASE_QR_CODES.md).
 
-#### Homebrew Launcher (`.3dsx`)
-
-[Direct `.3dsx` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0/3DSML.3dsx)
-<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.3.0-beta.3%2F3DSML.3dsx" alt="Beta 3 3DSX download QR code" width="420" /></p>
-<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0-beta.3/3DSML.3dsx">Download 3DSML.3dsx</a></p>
-
 #### Installable title (`.cia`)
 
 QR codes for current and previous builds are indexed in [the QR archive](docs/qr/RELEASE_QR_CODES.md).
