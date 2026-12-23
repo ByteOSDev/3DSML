@@ -14,6 +14,7 @@ namespace Launcher
         Store,
         Help,
         Updater,
+        ModelViewer,
         Count
     };
 
