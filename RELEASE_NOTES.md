@@ -1,41 +1,55 @@
-# 3DSML Beta 1 — v0.4.0-beta.1
+# 3DSML Beta 2 — v0.4.0-beta.2
 
-**Release stage:** Beta  
+**Release stage:** Stability beta  
 **Target:** Original Nintendo 3DS (O3DS)
 
-This milestone introduces the first stereoscopic 3D rendering and custom model-viewing support.
+Beta 2 focuses on stabilizing the 3D Model Viewer and improving YACM's Installed Titles section.
 
 ## 3D Model Viewer
-- Added a dedicated 3D Viewer app to the launcher.
-- Added Citro3D rendering with separate left-eye and right-eye passes on the top screen.
-- Stereo depth separation follows the physical 3D slider.
-- Added a built-in cube so the viewer can be tested without downloading a model.
-- Added Wavefront OBJ model loading from `sdmc:/3ds/3DSML/models/`.
-- Added polygon triangulation, negative vertex-index handling, vertex-normal lighting, and basic MTL diffuse-color support.
-- Added model selection and rotation controls.
-- Included a sample OBJ/MTL cube in `docs/models/` for testing the importer.
+- Retains stereoscopic left-eye and right-eye rendering controlled by the physical 3D slider.
+- Supports the built-in cube and custom Wavefront OBJ models from `sdmc:/3ds/3DSML/models/`.
+- Supports polygon triangulation, negative vertex indices, vertex normals, and basic MTL diffuse colors.
+- Keeps model parsing bounded for Original 3DS memory limits.
 
-## Limitations
-- Texture coordinates are parsed but texture images and MTL texture maps are not rendered.
-- MTL support currently reads a diffuse `Kd` color; advanced material properties are not supported.
-- The OBJ loader rejects files larger than 512 KiB and has fixed vertex limits intended for Original 3DS hardware.
-- This source revision has not yet been compiled locally or tested on a physical console.
+## YACM — Yet Another CIA Manager
+- Displays the full application name on the top screen.
+- Expands the installed-title metadata list capacity from 32 to 128 entries.
+- Uses product codes as the primary installed-title labels instead of opaque title IDs.
+- Shows the installed-title count and retains the full title ID in the details view.
+- Resets pending delete confirmation when changing the selected title action.
 
-## Controls
+## Stability and compatibility
+- Includes fixes for model filename truncation warnings.
+- Includes YACM installed-title selection and display improvements.
+- This build still requires physical Original 3DS testing. A successful compile alone does not verify CIA installation, title enumeration, or stereoscopic rendering.
+
+## Known limitations
+- Localized installed-title names and original SMDH icons are not yet extracted; product codes are shown instead.
+- OBJ texture images and MTL texture maps are not rendered.
+- The OBJ loader has fixed vertex limits and rejects files larger than 512 KiB.
+
+## YACM title controls
+- Up/Down: select an installed title.
+- A: open title actions.
+- Details: view title ID, product code, version, and size.
+- Y: toggle numeric-only title filtering.
+- X: refresh the installed-title list.
+- B: close details or return.
+
+## Model Viewer controls
 - Up/Down: select a model.
 - A: load the selected model.
 - Left/Right: rotate the current model.
 - X: rescan the models folder.
 - B: return to the launcher.
-- Use the physical 3D slider to adjust the top-screen stereoscopic effect.
+- Use the physical 3D slider to adjust stereoscopic depth.
 
 ## SD-card models
 Place `.obj` files in:
 
 `sdmc:/3ds/3DSML/models/`
 
-The viewer also reads a referenced `.mtl` file in the same folder for its first diffuse `Kd` color. Keep models modest in size for the Original 3DS.
+Place any referenced `.mtl` files in the same folder.
 
-## Testing status
-- Source changes are committed directly to `main`.
-- A local devkitPro build and physical Original 3DS test are required before publishing release binaries.
+## QR downloads
+QR codes will be added once the beta 2 `.3dsx` and `.cia` release assets have been uploaded.
