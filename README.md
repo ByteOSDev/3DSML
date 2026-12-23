@@ -17,8 +17,8 @@ The current development build contains:
 - A functional Settings foundation with three low-memory palettes, animation preference, reset, update-channel selection, and SD-backed persistence.
 - A four-section Settings screen covering General, Themes, Console, and Apps, with a dedicated Updater app with release checks and staged CIA downloads.
 - A functional YACM foundation with bounded directory browsing, CIA filtering, sorting, storage overview, a visible install queue, and CIA context actions.
-- YACM Installed Titles view using AM title metadata, with SD title metadata enumeration, product-code/title-ID fallback labels, and a toggle to filter numeric-only entries.
-- Bounded nearby CIA transfer over the local network: send a selected CIA by IPv4 address or receive one into the 3DSML inbox.
+- YACM Installed Titles view using initialized AM title metadata, with product-code/title-ID fallback labels and a toggle to filter numeric-only entries. Localized SMDH names and per-title artwork are not extracted yet.
+- Bounded nearby CIA transfer over the local network: send a selected CIA by IPv4 address or receive one into the 3DSML inbox. The YACM tab is labeled Receive.
 - A devkitPro/devkitARM build that produces `.3dsx`, ELF, and CIA artifacts.
 - A bug-fix pass covering launcher state restoration, frame text rendering, settings-file validation, and filesystem edge cases.
 - Foundations for all five apps: Settings, YACM, Music, Notes, and Power now have distinct navigation and state instead of placeholder-only pages.
@@ -31,10 +31,11 @@ The current development build contains:
 - HOME is blocked only during CIA installation; holding B cancels the active transfer safely.
 - GitHub updater requests use the libctru-compatible proxy/TLS flow and follow release-asset redirects.
 - Settings displays the build version directly from `VERSION`.
-- The updater uses libctru HTTP/HTTPS with certificate validation, GitHub API status diagnostics, and release redirect handling.
+- The updater uses libctru HTTP/HTTPS with certificate validation, GitHub API status diagnostics, and release redirect handling. Additional built-in certificate roots are enabled without disabling TLS verification.
 - The top bar shows a centered clock, Wi-Fi strength, and battery percentage inside the battery icon.
 - Store parses UniStore catalogs, filters 3DSX/CIA entries, and downloads selected files into a controlled 3DSML folder.
-- Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety.
+- Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety. Its topic navigation does not wrap around.
+- Power menu includes Power off, Restart, and Homebrew Launcher; Sleep was removed.
 
 ### Downloads
 
