@@ -2735,9 +2735,9 @@ namespace Modules
         }
         if (app == Launcher::App::Help)
         {
-            if ((pressed & KEY_LEFT) && helpSection > 0)
+            if ((pressed & (KEY_LEFT | KEY_L)) && helpSection > 0)
                 --helpSection;
-            if ((pressed & KEY_RIGHT) && helpSection < 5)
+            if ((pressed & (KEY_RIGHT | KEY_R)) && helpSection < 5)
                 ++helpSection;
             if (touchPressed && touch.py >= 55 && touch.py < 210)
             {
