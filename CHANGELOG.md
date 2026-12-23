@@ -9,6 +9,7 @@
 - Added an SD-card model folder at `sdmc:/3ds/3DSML/models/` and a built-in cube for immediate testing.
 - Added bounded Wavefront OBJ loading with polygon fan triangulation, negative vertex indices, vertex normals, and basic MTL diffuse-color (`Kd`) support.
 - Added model selection and rotation controls.
+- Bundled a sample OBJ/MTL cube under `docs/models/` and capped imported OBJ files at 512 KiB.
 
 ### Limitations
 - OBJ texture coordinates are read but texture images/material maps are not rendered. The initial MTL support applies a diffuse color rather than full material definitions.
