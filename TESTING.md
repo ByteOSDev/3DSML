@@ -1,5 +1,19 @@
 # 3DSML testing status
 
+## Beta 2 regression checks
+
+- [ ] Confirm YACM displays the full name, Yet Another CIA Manager, on the top screen.
+- [ ] Open Installed Titles and verify the displayed count matches the loaded list (up to the 128-entry cap).
+- [ ] Verify product codes are readable, numeric-only filtering works, and title IDs/version/size appear in Details.
+- [ ] Scroll and touch-select titles near the beginning, middle, and end of the list.
+- [ ] Open Title actions, switch between Details and Delete title, and verify a previous delete confirmation never carries to a different action. Do not test deletion on important titles.
+- [ ] Refresh the title list and verify selection and scrolling remain in range.
+- [ ] Confirm the 3D slider changes stereo depth smoothly from minimum to maximum, with no visible split when disabled.
+- [ ] Load the bundled sample cube and at least one small external OBJ/MTL model.
+- [ ] Verify malformed OBJ files fail without crashing or corrupting the built-in cube.
+
+
+
 This project does not claim Nintendo 3DS hardware compatibility until the build has been exercised on a physical console.
 
 ## 3D Model Viewer (0.4.0 beta 1)
