@@ -109,7 +109,7 @@ namespace Settings
                 if (legacy[0] < static_cast<unsigned char>(Theme::Count))
                     state.theme = static_cast<Theme>(legacy[0]);
                 state.animations = legacy[1] != 0;
-                state.lastApp = legacy[2] < 8 ? legacy[2] : 0;
+                state.lastApp = legacy[2] < 9 ? legacy[2] : 0;
             }
         }
         std::fclose(file);
