@@ -1879,8 +1879,7 @@ namespace
             UI::DrawCenteredText("?", 18, rowTop + 1, 0.34f, colors.panel);
 
             char titleLabel[24] = {};
-            std::snprintf(titleLabel, sizeof(titleLabel), "ID %016llX",
-                static_cast<unsigned long long>(title.titleId));
+            std::snprintf(titleLabel, sizeof(titleLabel), "%.22s", title.productCode);
             char version[24] = {};
             std::snprintf(version, sizeof(version), "v%u", title.version);
             UI::DrawText(titleLabel, 31, textY, 0.38f,
@@ -2135,8 +2134,8 @@ namespace Modules
         const UI::Palette& colors = UI::Colors();
         if (app == Launcher::App::YACM)
         {
-            UI::DrawText("YACM", 18, 48, 0.86f, colors.ink);
-            UI::DrawText("Yet Another CIA Manager", 18, 81, 0.48f, colors.muted);
+            UI::DrawText("Yet Another CIA Manager", 18, 48, 0.58f, colors.ink);
+            UI::DrawText("CIA and installed-title management", 18, 81, 0.42f, colors.muted);
             UI::DrawText(path, 18, 111, 0.42f, colors.accentDark);
             UI::DrawText(statusMessage, 18, 142, 0.50f, colors.ink);
             UI::DrawText("L/R View   B Back", 18, 211, 0.40f, colors.accentDark);
