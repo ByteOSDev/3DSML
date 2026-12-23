@@ -11,7 +11,7 @@ Each code links directly to the matching release asset. Scan the QR image with t
 
 ## Older releases
 
-(https://github.com/ByteOSDev/3DSML/releases/tag/v0.2.0-beta.12) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.12/v0.2.0-beta.12-3DSML.3dsx.svg) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.12/v0.2.0-beta.12-3DSML.cia.svg) |
+| [v0.2.0-beta.12](https://github.com/ByteOSDev/3DSML/releases/tag/v0.2.0-beta.12) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.12/v0.2.0-beta.12-3DSML.3dsx.svg) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.12/v0.2.0-beta.12-3DSML.cia.svg) |
 | [v0.2.0-beta.11](https://github.com/ByteOSDev/3DSML/releases/tag/v0.2.0-beta.11) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.11/v0.2.0-beta.11-3DSML.3dsx.svg) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.11/v0.2.0-beta.11-3DSML.cia.svg) |
 | [v0.2.0-beta.10](https://github.com/ByteOSDev/3DSML/releases/tag/v0.2.0-beta.10) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.10/v0.2.0-beta.10-3DSML.3dsx.svg) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.10/v0.2.0-beta.10-3DSML.cia.svg) |
 | [v0.2.0-beta.9](https://github.com/ByteOSDev/3DSML/releases/tag/v0.2.0-beta.9) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.9/v0.2.0-beta.9-3DSML.3dsx.svg) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.9/v0.2.0-beta.9-3DSML.cia.svg) |
