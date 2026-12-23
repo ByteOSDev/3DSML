@@ -1,6 +1,6 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.4.0-beta.1`
+**Current version:** `0.4.0-beta.2`
 **Status:** Active development / pre-hardware validation
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
@@ -11,13 +11,13 @@
 The current development build contains:
 
 - A two-screen Citro2D/Citro3D rendering foundation, including stereoscopic left/right top-screen rendering for the 3D Viewer.
-- An eight-item launcher: Settings, YACM, Music, Notes, Power, Store, Help, and Updater, with persistent last-app selection.
+- A nine-item launcher: Settings, Yet Another CIA Manager (YACM), Music, Notes, Power, Store, Help, and Updater, with persistent last-app selection.
 - D-pad navigation and touchscreen tile selection.
 - A selected-app information area on the top screen.
 - A functional Settings foundation with three low-memory palettes, animation preference, reset, update-channel selection, and SD-backed persistence.
 - A four-section Settings screen covering General, Themes, Console, and Apps, with a dedicated Updater app with release checks and staged CIA downloads.
 - A functional YACM foundation with bounded directory browsing, CIA filtering, sorting, storage overview, a visible install queue, and CIA context actions.
-- YACM Installed Titles view using initialized AM title metadata, with product-code/title-ID fallback labels and a toggle to filter numeric-only entries. Localized SMDH names and per-title artwork are not extracted yet.
+- YACM (Yet Another CIA Manager) Installed Titles view using initialized AM title metadata, product-code labels, a 128-title display capacity, details, and a toggle to filter numeric-only entries. Localized SMDH names and per-title artwork are not extracted yet. Localized SMDH names and per-title artwork are not extracted yet.
 - Bounded nearby CIA transfer over the local network: send a selected CIA by IPv4 address or receive one into the 3DSML inbox. The YACM tab is labeled Receive.
 - A devkitPro/devkitARM build that produces `.3dsx`, ELF, and CIA artifacts.
 - A bug-fix pass covering launcher state restoration, frame text rendering, settings-file validation, and filesystem edge cases.
