@@ -14,7 +14,10 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 - [ ] Confirm malformed or oversized files fail safely and the built-in cube remains available.
 - [ ] Confirm B returns to the launcher and the 3DS slider is disabled/ignored outside the viewer.
 
-## Verified on the development Mac
+## Previously verified on the development Mac (before 0.4.0)
+
+The checks below describe the earlier 0.3.x code. They do not verify the new Citro3D shader, OBJ loader, or stereoscopic rendering in 0.4.0 beta 1.
+
 
 - `make -C app clean && make -C app` completes with the installed devkitPro toolchain.
 - The build emits `app/3DSML.3dsx` and `app/3DSML.elf`.
