@@ -1,6 +1,6 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.2.0-beta.13`
+**Current version:** `0.2.0-beta.14`
 **Status:** Active development / pre-hardware validation
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
@@ -36,23 +36,23 @@ The current development build contains:
 - Store parses UniStore catalogs, filters 3DSX/CIA entries, and downloads selected files into a controlled 3DSML folder.
 - Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety.
 
-### Downloads
+### Downloads — v0.2.0-beta.14
 
-The links below become active after the beta.13 release is published.
+Scan the matching QR code with your 3DS browser to download the release build.
 
-#### Homebrew Launcher — `3DSML.3dsx`
+#### Homebrew Launcher (`.3dsx`)
 
-[Direct `.3dsx` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.13/3DSML.3dsx)
+![3DSML beta.14 3DSX download QR](https://api.qrserver.com/v1/create-qr-code/?size=320x320&format=svg&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.3dsx)
 
----
+[Direct `.3dsx` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.3dsx)
 
-#### Installable title — `3DSML.cia`
+#### Installable title (`.cia`)
 
-[Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.13/3DSML.cia)
+![3DSML beta.14 CIA download QR](https://api.qrserver.com/v1/create-qr-code/?size=320x320&format=svg&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.cia)
 
-Previous release QR assets are indexed in [the QR archive](docs/qr/RELEASE_QR_CODES.md).
+[Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.cia)
 
-**Important:** This is a hardware-unvalidated beta. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays bounded 16-bit PCM WAV files and has streaming Ogg Vorbis/MP3 backends when their optional ports are installed. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
+Previous release QR codes are listed in [the QR archive](docs/qr/RELEASE_QR_CODES.md).
 
 ## Project goals
 
