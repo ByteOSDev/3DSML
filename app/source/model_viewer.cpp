@@ -306,7 +306,7 @@ namespace ModelViewer
         AttrInfo_AddLoader(attributes,1,GPU_FLOAT,4);
         C3D_TexEnv* environment=C3D_GetTexEnv(0);
         C3D_TexEnvInit(environment);
-        C3D_TexEnvSrc(environment,C3D_Both,GPU_PRIMARY_COLOR,0,0);
+        C3D_TexEnvSrc(environment,C3D_Both,GPU_PRIMARY_COLOR,GPU_PRIMARY_COLOR,GPU_PRIMARY_COLOR);
         C3D_TexEnvFunc(environment,C3D_Both,GPU_REPLACE);
         Mtx_PerspTilt(&projection,45.0f*3.14159265f/180.0f,400.0f/240.0f,0.1f,100.0f,false);
         vertexBuffer=linearAlloc(sizeof(Vertex)*MAX_OUTPUT);
@@ -349,7 +349,7 @@ namespace ModelViewer
         BufInfo_Add(bufferInfo,vertexBuffer,sizeof(Vertex),2,0x10);
         C3D_TexEnv* environment=C3D_GetTexEnv(0);
         C3D_TexEnvInit(environment);
-        C3D_TexEnvSrc(environment,C3D_Both,GPU_PRIMARY_COLOR,0,0);
+        C3D_TexEnvSrc(environment,C3D_Both,GPU_PRIMARY_COLOR,GPU_PRIMARY_COLOR,GPU_PRIMARY_COLOR);
         C3D_TexEnvFunc(environment,C3D_Both,GPU_REPLACE);
         C3D_DepthMap(true,-1.0f,0.0f);
         C3D_DepthTest(true,GPU_GEQUAL,GPU_WRITE_ALL);
