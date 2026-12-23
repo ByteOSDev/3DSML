@@ -2114,7 +2114,7 @@ namespace Modules
             UI::DrawText("Updater", 18, 12, 0.68f, colors.ink);
             const char* updaterItems[] = {
                 "3DSML", "Homebrew apps", "Luma3DS / Rosalina",
-                "GodMode9", "Switch build", "Check for updates"
+                "GodMode9", "Switch build", "Check all"
             };
             for (int i = 0; i < 6; ++i)
             {
@@ -2431,7 +2431,7 @@ namespace Modules
                 else if (Settings::UpdateAvailable())
                     updatePrompt = true;
                 else
-                    UI::ShowPopup("No updates found", Settings::UpdateMessage());
+                    UI::ShowPopup("No updates found", "3DSML is up to date. Other component checks are not available yet.");
             }
         }
         if (app == Launcher::App::Music)
