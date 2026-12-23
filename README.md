@@ -42,12 +42,12 @@ The QR codes are displayed large and centered below. On a GitHub release page, l
 
 #### Homebrew Launcher (`.3dsx`)
 
-<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=H&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.3dsx" alt="Beta.14 3DSX download QR code" width="420" /></p>
+<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.3dsx" alt="Beta.14 3DSX download QR code" width="420" /></p>
 <p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.3dsx">Download 3DSML.3dsx</a></p>
 
 #### Installable title (`.cia`)
 
-<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=H&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.cia" alt="Beta.14 CIA download QR code" width="420" /></p>
+<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.cia" alt="Beta.14 CIA download QR code" width="420" /></p>
 <p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.cia">Download 3DSML.cia</a></p>
 
 Previous releases: [QR archive](docs/qr/RELEASE_QR_CODES.md).
