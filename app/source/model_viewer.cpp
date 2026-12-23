@@ -270,7 +270,11 @@ namespace
         while ((entry=readdir(dir)) && modelCount<MAX_MODELS)
         {
             const char* dot=std::strrchr(entry->d_name,'.');
-            if (!dot || std::strcmp(dot,".obj")!=0) continue;
+            if (!dot || (std::strcmp(dot,".obj")!=0 && std::strcmp(dot,".OBJ")!=0)) continue;
+            char candidatePath[256] = {};
+            std::snprintf(candidatePath,sizeof(candidatePath),"%s%.63s",MODEL_DIR,entry->d_name);
+            struct stat modelInfo = {};
+            if (stat(candidatePath,&modelInfo)!=0 || !S_ISREG(modelInfo.st_mode)) continue;
             std::snprintf(modelNames[modelCount],sizeof(modelNames[modelCount]),"%.63s",entry->d_name);
             ++modelCount;
         }
@@ -412,7 +416,10 @@ namespace ModelViewer
         if (pressed&KEY_A || (touchPressed && touch.py>=63 && touch.py<204))
         {
             if (!LoadSelected())
+            {
+                LoadBuiltInCube();
                 UI::ShowPopup("Model load failed","Check that the OBJ file has valid vertices and faces.");
+            }
         }
         return true;
     }
