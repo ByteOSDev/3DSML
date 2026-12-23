@@ -18,7 +18,7 @@
 
 # Version history
 
-## Unreleased — 0.4.0 Beta 1
+## 0.4.0 Beta 1 — v0.4.0-beta.1
 
 ### Added
 - Added a dedicated 3D Model Viewer launcher app.
