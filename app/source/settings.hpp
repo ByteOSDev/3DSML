@@ -18,6 +18,7 @@ namespace Settings
         bool animations;
         u8 lastApp;
         bool updatePrereleases;
+        bool autoCheckUpdates;
     };
 
     void Load();
@@ -31,6 +32,7 @@ namespace Settings
     void Reset();
     const char* UpdateChannelName();
     void ToggleUpdateChannel();
+    void ToggleAutoCheckUpdates();
     bool CheckForUpdates();
     bool UpdateAvailable();
     bool DownloadLatestUpdate();
