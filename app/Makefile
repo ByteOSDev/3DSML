@@ -78,7 +78,7 @@ endif
 export OFILES := $(OFILES_BIN) $(CPPFILES:.cpp=.o) $(CFILES:.c=.o)
 export OFILES_SOURCES := $(CPPFILES:.cpp=.o) $(CFILES:.c=.o)
 export HFILES := $(HFILES)
-export INCLUDE := -I$(CURDIR) \
+export INCLUDE := -I$(CURDIR) -I$(TOPDIR) -I$(TOPDIR)/$(BUILD) -I$(TOPDIR)/$(SOURCES) \
                   $(foreach dir,$(INCLUDES),-I$(TOPDIR)/$(dir)) \
                   $(foreach dir,$(LIBDIRS),-I$(dir)/include)
 export CFLAGS += $(INCLUDE)
