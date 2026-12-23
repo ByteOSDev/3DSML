@@ -19,7 +19,11 @@ INCLUDES :=
 APP_TITLE := 3DSML
 APP_DESCRIPTION := Dual-screen utility suite for Original Nintendo 3DS
 APP_AUTHOR := ByteOSDev
-PROJECT_VERSION := $(shell cat "$(TOPDIR)/../VERSION" 2>/dev/null || echo 0.2.0-dev)
+PROJECT_VERSION := $(shell cat "$(TOPDIR)/../VERSION" 2>/dev/null || echo 0.0.0)
+VERSION_CORE := $(shell printf '%s' "$(PROJECT_VERSION)" | sed 's/^[vV]//; s/[-+].*//')
+VERSION_MAJOR := $(word 1,$(subst ., ,$(VERSION_CORE)))
+VERSION_MINOR := $(word 2,$(subst ., ,$(VERSION_CORE)))
+VERSION_MICRO := $(word 3,$(subst ., ,$(VERSION_CORE)))
 
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections $(ARCH) -D__3DS__ -I$(DEVKITPRO)/libctru/include -I$(DEVKITPRO)/citro2d/include -I$(DEVKITPRO)/citro3d/include
@@ -102,7 +106,7 @@ $(OUTPUT).smdh: $(TOPDIR)/icon.png
 	smdhtool --create "$(APP_TITLE)" "$(APP_DESCRIPTION)" "$(APP_AUTHOR)" "$<" "$@"
 
 $(OUTPUT).cia: $(OUTPUT).elf $(OUTPUT).smdh $(TOPDIR)/cia.rsf
-	makerom -f cia -o "$@" -rsf "$(TOPDIR)/cia.rsf" -target t -elf "$(OUTPUT).elf" -icon "$(OUTPUT).smdh" -desc app:4 -major 0 -minor 2 -micro 0
+	makerom -f cia -o "$@" -rsf "$(TOPDIR)/cia.rsf" -target t -elf "$(OUTPUT).elf" -icon "$(OUTPUT).smdh" -desc app:4 -major $(VERSION_MAJOR) -minor $(VERSION_MINOR) -micro $(VERSION_MICRO)
 
 $(OUTPUT).3dsx: $(OUTPUT).elf
 
