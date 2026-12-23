@@ -1,4 +1,4 @@
-# 3DSML 0.2.0-beta.9
+# 3DSML 0.2.0-beta.10
 
 **Release stage:** Development snapshot
 **Date:** 2026-12-22
@@ -35,11 +35,13 @@
 - GitHub updater request and redirect handling compatible with the installed libctru HTTP service.
 - Clear Stable-only messaging when no stable release exists yet.
 - Settings version display sourced from `VERSION`.
-- QR codes updated to the beta.9 assets.
+- QR codes updated to the beta.10 assets.
+- Store app with Universal-DB as the default UniStore catalog and HTTPS custom repository downloads.
+- Offline Help app covering common beginner 3DS homebrew workflows.
 
 ## Important limitations
 
-This is a major beta snapshot. Builds made after installing the documented ports enable Ogg Vorbis and MP3 streaming; builds without them remain WAV-only. M4A decoding remains unavailable. The updater stages an official GitHub CIA for manual installation; it does not overwrite the running title. Nearby transfer is CIA-only and writes to the inbox without installing. Installed-title export is not included because the current AM target exposes metadata but not a general CIA export operation. The updater keeps HTTPS certificate verification enabled using libctru's USERTrust root; whether that root validates GitHub on an Original 3DS still requires physical testing. All install, playback, drawing, power, updater, network, input, and handoff paths require physical Original 3DS testing.
+This is a major beta snapshot. Builds made after installing the documented ports enable Ogg Vorbis and MP3 streaming; builds without them remain WAV-only. M4A decoding remains unavailable. The updater stages an official GitHub CIA for manual installation; it does not overwrite the running title. Nearby transfer is CIA-only and writes to the inbox without installing. Installed-title export is not included because the current AM target exposes metadata but not a general CIA export operation. Store downloads UniStore catalog files only and does not install catalog entries automatically; Universal-DB is the default source. The updater and Store keep HTTPS certificate verification enabled using libctru's USERTrust root; whether that root validates on an Original 3DS still requires physical testing. All install, playback, drawing, power, updater, Store, network, input, and handoff paths require physical Original 3DS testing.
 
 A CIA package can be generated locally with `make cia`, but it is not hardware-validated. Use the `.3dsx` build for development testing only until the checklist is completed.
 

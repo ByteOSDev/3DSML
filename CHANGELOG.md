@@ -2,6 +2,22 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-beta.10] — 2026-12-22
+
+Store and beginner Help apps.
+
+### Added
+- Added Store to the launcher with Universal-DB as the built-in UniStore catalog.
+- Added an HTTPS UniStore URL entry flow for additional repositories selected by the user.
+- Store downloads are bounded, certificate-checked, and saved under `sdmc:/3ds/3DSML/store/`.
+- Added Help with offline topics for getting started, Rosalina, GodMode9, installing apps, themes, and safety.
+- Added Store and Help icons, descriptions, and persistent launcher selection support.
+
+### Safety and limitations
+- Store downloads catalog files only; it does not silently install anything.
+- hShop is not bundled as a default repository. Users must only add sources they are authorized to use.
+- Store, Help, networking, and all new launcher paths still require physical Original 3DS testing.
+
 ## [0.2.0-beta.9] — 2026-12-22
 
 Settings version display and release QR synchronization.

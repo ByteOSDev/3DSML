@@ -11,6 +11,8 @@ namespace Launcher
         Music,
         Notes,
         Power,
+        Store,
+        Help,
         Count
     };
 

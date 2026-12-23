@@ -5,6 +5,7 @@
 
 #include <dirent.h>
 #include <3ds/applets/swkbd.h>
+#include <3ds/services/httpc.h>
 #include <3ds/services/soc.h>
 #include <arpa/inet.h>
 #include <fcntl.h>
@@ -50,6 +51,7 @@ namespace
         u64 titleId;
         u64 size;
         u16 version;
+        u32 type;
         char productCode[16];
     };
     constexpr int MAX_INSTALLED_TITLES = 32;
@@ -57,9 +59,10 @@ namespace
     int installedTitleCount = 0;
     int selectedTitle = 0;
     bool titlesLoaded = false;
+    bool titleDetails = false;
     bool installConfirm = false;
     bool installActive = false;
-    enum class ActionMenu { None, Note, Cia };
+    enum class ActionMenu { None, Note, Cia, Title };
     ActionMenu actionMenu = ActionMenu::None;
     int actionSelection = 0;
     bool actionConfirm = false;
@@ -98,6 +101,10 @@ namespace
     ndspWaveBuf wavBuffer = {};
     bool ndspReady = false;
     char musicMessage[64] = "Select a 16-bit PCM WAV to play";
+    constexpr const char* DEFAULT_UNISTORE_URL =
+        "https://db.universal-team.net/unistore/universal-db.unistore";
+    char storeMessage[96] = "Universal-DB ready";
+    int helpSection = 0;
     constexpr u16 TRANSFER_PORT = 5050;
     constexpr u32 MAX_TRANSFER_SIZE = 16 * 1024 * 1024;
     static u32 socBuffer[0x10000 / sizeof(u32)] __attribute__((aligned(0x1000))) = {};
@@ -115,6 +122,111 @@ namespace
     void SetStatus(const char* value)
     {
         std::snprintf(statusMessage, sizeof(statusMessage), "%s", value);
+    }
+
+    bool DownloadStoreFile(const char* url, const char* outputPath)
+    {
+        if (R_FAILED(httpcInit(0)))
+        {
+            std::snprintf(storeMessage, sizeof(storeMessage), "Network service unavailable");
+            return false;
+        }
+        httpcContext context = {};
+        Result result = httpcOpenContext(&context, HTTPC_METHOD_GET, url, 1);
+        if (R_SUCCEEDED(result))
+            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_USERTrust);
+        if (R_SUCCEEDED(result))
+            result = httpcAddRequestHeaderField(&context, "User-Agent", "3DSML Store");
+        if (R_SUCCEEDED(result))
+            result = httpcBeginRequest(&context);
+        u32 status = 0;
+        if (R_SUCCEEDED(result))
+            result = httpcGetResponseStatusCode(&context, &status);
+        FILE* file = (R_SUCCEEDED(result) && status == 200) ?
+            std::fopen(outputPath, "wb") : nullptr;
+        u8 buffer[16 * 1024] = {};
+        u32 total = 0;
+        while (file && total < 4 * 1024 * 1024)
+        {
+            u32 read = 0;
+            result = httpcDownloadData(&context, buffer, sizeof(buffer), &read);
+            if (read)
+            {
+                if (std::fwrite(buffer, 1, read, file) != read)
+                    result = -1;
+                total += read;
+            }
+            if (R_FAILED(result) || read == 0)
+                break;
+        }
+        if (file)
+            std::fclose(file);
+        httpcCloseContext(&context);
+        httpcExit();
+        const bool success = total > 0 && R_SUCCEEDED(result);
+        std::snprintf(storeMessage, sizeof(storeMessage), success ?
+            "Downloaded to Store folder" : "Store download failed");
+        return success;
+    }
+
+    void DownloadDefaultStore()
+    {
+        mkdir("sdmc:/3ds", 0777);
+        mkdir("sdmc:/3ds/3DSML", 0777);
+        mkdir("sdmc:/3ds/3DSML/store", 0777);
+        DownloadStoreFile(DEFAULT_UNISTORE_URL,
+            "sdmc:/3ds/3DSML/store/universal-db.unistore");
+    }
+
+    void AddStoreUrl()
+    {
+        char url[192] = {};
+        SwkbdState keyboard = {};
+        swkbdInit(&keyboard, SWKBD_TYPE_NORMAL, 2, -1);
+        swkbdSetHintText(&keyboard, "UniStore URL");
+        swkbdSetButton(&keyboard, SWKBD_BUTTON_LEFT, "Cancel", false);
+        swkbdSetButton(&keyboard, SWKBD_BUTTON_RIGHT, "Download", true);
+        if (swkbdInputText(&keyboard, url, sizeof(url)) != SWKBD_BUTTON_RIGHT ||
+            std::strncmp(url, "https://", 8) != 0)
+        {
+            std::snprintf(storeMessage, sizeof(storeMessage), "Use an HTTPS repository URL");
+            return;
+        }
+        mkdir("sdmc:/3ds", 0777);
+        mkdir("sdmc:/3ds/3DSML", 0777);
+        mkdir("sdmc:/3ds/3DSML/store", 0777);
+        DownloadStoreFile(url, "sdmc:/3ds/3DSML/store/custom.unistore");
+    }
+
+    void DrawStore(const UI::Palette& colors)
+    {
+        UI::DrawText("Store", 18, 18, 0.72f, colors.ink);
+        UI::DrawText("Universal-DB homebrew repository", 18, 48, 0.42f, colors.accentDark);
+        UI::DrawText("A Download default   X Add repository", 16, 219, 0.34f, colors.muted);
+        UI::DrawText("UniStore files are saved in sdmc:/3ds/3DSML/store/", 16, 82,
+            0.36f, colors.ink);
+        UI::DrawText("Use only repositories and files you trust.", 16, 108,
+            0.38f, colors.muted);
+        UI::DrawText(storeMessage, 16, 174, 0.42f, colors.accentDark);
+    }
+
+    void DrawHelp(const UI::Palette& colors)
+    {
+        const char* titles[6] = { "Getting started", "Rosalina", "GodMode9",
+            "Installing apps", "Themes", "Safety" };
+        const char* lines[6][4] = {
+            { "Use .3dsx with Homebrew Launcher.", "Use .cia with a CIA installer.", "START or X quits from the launcher.", "Read each screen's controls." },
+            { "L + Down + Select opens Rosalina.", "Use it for screenshots and system tools.", "Key combos can differ by setup.", "Check Luma3DS documentation too." },
+            { "Hold START while booting for GodMode9.", "Use Scripts for supported backups.", "Never delete system files casually.", "Keep a verified NAND backup safe." },
+            { "Copy .3dsx files into /3ds/.", "Install owned/test CIA files carefully.", "Check the console model and path.", "Cancel transfers with the shown key." },
+            { "Use Anemone for HOME Menu themes.", "Keep theme packs from trusted sources.", "Back up the SD card first.", "Restart HOME Menu after changes." },
+            { "Only use software you own or may share.", "Keep backups before system changes.", "Do not interrupt installs without guidance.", "Physical testing is always required." }
+        };
+        UI::DrawText("Help", 18, 18, 0.72f, colors.ink);
+        UI::DrawText(titles[helpSection], 18, 56, 0.58f, colors.accentDark);
+        for (int i = 0; i < 4; ++i)
+            UI::DrawText(lines[helpSection][i], 18, 91 + i * 24, 0.40f, colors.ink);
+        UI::DrawText("LEFT/RIGHT topics   B back", 16, 219, 0.36f, colors.muted);
     }
 
     bool IsStrokeBreak(const DrawingPoint& point)
@@ -475,6 +587,7 @@ namespace
             output.titleId = info[index].titleID;
             output.size = info[index].size;
             output.version = info[index].version;
+            output.type = info[index].titleType;
             std::snprintf(output.productCode, sizeof(output.productCode), "%s",
                 productCode[0] ? productCode : "(unnamed title)");
         }
@@ -1023,6 +1136,43 @@ namespace
         actionConfirm = false;
     }
 
+    void ExecuteTitleAction()
+    {
+        if (selectedTitle >= installedTitleCount)
+        {
+            actionMenu = ActionMenu::None;
+            return;
+        }
+        if (actionSelection == 0)
+        {
+            titleDetails = true;
+            actionMenu = ActionMenu::None;
+            return;
+        }
+        if (!actionConfirm)
+        {
+            actionConfirm = true;
+            SetStatus("Press A again to delete this title");
+            return;
+        }
+        const Result result = AM_DeleteUserTitle(MEDIATYPE_SD,
+            installedTitles[selectedTitle].titleId);
+        if (R_SUCCEEDED(result))
+        {
+            SetStatus("Title deleted");
+            titlesLoaded = false;
+            titleDetails = false;
+            LoadInstalledTitles();
+        }
+        else
+        {
+            std::snprintf(statusMessage, sizeof(statusMessage),
+                "Title delete failed: 0x%08lX", static_cast<unsigned long>(result));
+        }
+        actionMenu = ActionMenu::None;
+        actionConfirm = false;
+    }
+
     bool IsCia(const char* name)
     {
         const size_t length = std::strlen(name);
@@ -1240,6 +1390,27 @@ namespace
     void DrawTitles()
     {
         const UI::Palette& colors = UI::Colors();
+        if (titleDetails && selectedTitle < installedTitleCount)
+        {
+            const InstalledTitle& title = installedTitles[selectedTitle];
+            char id[24] = {};
+            char size[24] = {};
+            char version[16] = {};
+            std::snprintf(id, sizeof(id), "%016llX",
+                static_cast<unsigned long long>(title.titleId));
+            FormatSize(title.size, size, sizeof(size));
+            std::snprintf(version, sizeof(version), "%u", title.version);
+            UI::DrawText("Title details", 16, 51, 0.60f, colors.ink);
+            UI::DrawText(title.productCode, 18, 84, 0.58f, colors.accentDark);
+            UI::DrawText("Title ID", 18, 119, 0.40f, colors.muted);
+            UI::DrawText(id, 18, 139, 0.42f, colors.ink);
+            UI::DrawText("Version", 18, 165, 0.40f, colors.muted);
+            UI::DrawText(version, 110, 165, 0.42f, colors.ink);
+            UI::DrawText("Size", 18, 190, 0.40f, colors.muted);
+            UI::DrawText(size, 110, 190, 0.42f, colors.ink);
+            UI::DrawText("B back", 16, 219, 0.38f, colors.accentDark);
+            return;
+        }
         UI::DrawText("Installed titles", 16, 51, 0.48f, colors.ink);
         UI::DrawText(hideNumericTitles ? "Numeric IDs hidden" : "All titles shown",
             176, 51, 0.36f, colors.muted);
@@ -1387,11 +1558,16 @@ namespace
         const char* ciaActions[6] = { "Add to queue", "Install", "Install and delete",
             "Rename", "Delete", "Send nearby" };
         const char* noteActions[4] = { "Open", "Edit", "Rename", "Delete" };
-        const int count = actionMenu == ActionMenu::Cia ? 6 : 4;
-        const char** labels = actionMenu == ActionMenu::Cia ? ciaActions : noteActions;
-        UI::FillRect(8, 36, 304, 184, colors.panel);
+        const char* titleActions[2] = { "Details", "Delete title" };
+        const int count = actionMenu == ActionMenu::Cia ? 6 :
+            actionMenu == ActionMenu::Title ? 2 : 4;
+        const char** labels = actionMenu == ActionMenu::Cia ? ciaActions :
+            actionMenu == ActionMenu::Title ? titleActions : noteActions;
+        UI::FillRect(8, 36, 304, actionMenu == ActionMenu::Title ? 116 : 184,
+            colors.panel);
         UI::FillRect(8, 36, 304, 2, colors.accent);
-        UI::DrawText(actionMenu == ActionMenu::Cia ? "CIA actions" : "Note actions",
+        UI::DrawText(actionMenu == ActionMenu::Cia ? "CIA actions" :
+            actionMenu == ActionMenu::Title ? "Title actions" : "Note actions",
             20, 49, 0.60f, colors.ink);
         for (int i = 0; i < count; ++i)
         {
@@ -1402,7 +1578,7 @@ namespace
                 i == actionSelection ? colors.panel : colors.ink);
         }
         UI::DrawText(actionConfirm ? "A confirm delete   B cancel" : "A choose   B cancel",
-            18, 207, 0.36f, colors.accentDark);
+            18, actionMenu == ActionMenu::Title ? 128 : 207, 0.36f, colors.accentDark);
     }
 
     void DrawPower(const UI::Palette& colors)
@@ -1524,11 +1700,29 @@ namespace Modules
             UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
             return;
         }
+        if (app == Launcher::App::Store)
+        {
+            UI::DrawText("Store", 18, 48, 0.86f, colors.ink);
+            UI::DrawText("Trusted homebrew catalogs", 18, 82, 0.48f, colors.muted);
+            UI::DrawText("Download UniStore catalogs to your SD card", 18, 119,
+                0.42f, colors.accentDark);
+            UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
+            return;
+        }
+        if (app == Launcher::App::Help)
+        {
+            UI::DrawText("Help", 18, 48, 0.86f, colors.ink);
+            UI::DrawText("Homebrew basics and safe key combos", 18, 82, 0.48f, colors.muted);
+            UI::DrawText("Offline guide: no network connection required", 18, 119,
+                0.42f, colors.accentDark);
+            UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
+            return;
+        }
         UI::DrawText(Launcher::Name(app), 18, 48, 0.86f, colors.ink);
         UI::DrawText(Launcher::Description(app), 18, 83, 0.48f, colors.muted);
         UI::FillRect(18, 116, 364, 1, colors.line);
         UI::DrawText("3DS Multipurpose Loader", 18, 142, 0.62f, colors.ink);
-        UI::DrawText("v0.2.0-beta.8 development build", 18, 169, 0.45f, colors.muted);
+        UI::DrawText("v" THREEDSML_VERSION " development build", 18, 169, 0.45f, colors.muted);
         UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
     }
 
@@ -1551,7 +1745,7 @@ namespace Modules
                 DrawQueue();
             else
                 DrawTransfer();
-            if (actionMenu == ActionMenu::Cia)
+            if (actionMenu == ActionMenu::Cia || actionMenu == ActionMenu::Title)
                 DrawActionMenu(colors);
             return;
         }
@@ -1581,6 +1775,16 @@ namespace Modules
             DrawPower(colors);
             return;
         }
+        if (app == Launcher::App::Store)
+        {
+            DrawStore(colors);
+            return;
+        }
+        if (app == Launcher::App::Help)
+        {
+            DrawHelp(colors);
+            return;
+        }
         UI::DrawText("This module is planned for a later v0.2 release slice.", 18, 40,
             0.48f, colors.ink);
         UI::DrawText("Shared launcher, theme, and storage foundations are ready.", 18, 66,
@@ -1603,6 +1807,22 @@ namespace Modules
             }
             if (!directoryLoaded)
                 LoadDirectory(currentPath);
+            if (actionMenu == ActionMenu::Title)
+            {
+                if (pressed & KEY_UP && actionSelection > 0) --actionSelection;
+                if (pressed & KEY_DOWN && actionSelection < 1) ++actionSelection;
+                if (touchPressed && touch.py >= 72 && touch.py < 122)
+                    actionSelection = (static_cast<int>(touch.py) - 72) / 25;
+                if (pressed & KEY_B || (touchPressed && touch.py >= 130))
+                {
+                    actionMenu = ActionMenu::None;
+                    actionConfirm = false;
+                }
+                else if (pressed & KEY_A ||
+                    (touchPressed && touch.py >= 72 && touch.py < 122))
+                    ExecuteTitleAction();
+                return app;
+            }
             if (actionMenu == ActionMenu::Cia)
             {
                 if (pressed & KEY_UP && actionSelection > 0) --actionSelection;
@@ -1670,6 +1890,12 @@ namespace Modules
             {
                 if (!titlesLoaded)
                     LoadInstalledTitles();
+                if (titleDetails)
+                {
+                    if (pressed & KEY_B || (touchPressed && touch.py >= 210))
+                        titleDetails = false;
+                    return app;
+                }
                 if (pressed & KEY_UP && selectedTitle > 0) --selectedTitle;
                 if (pressed & KEY_DOWN && selectedTitle + 1 < installedTitleCount) ++selectedTitle;
                 if (pressed & KEY_Y)
@@ -1690,9 +1916,16 @@ namespace Modules
                     selectedTitle = (static_cast<int>(touch.py) - 64) / 14;
                     if (selectedTitle < installedTitleCount)
                     {
-                        std::snprintf(statusMessage, sizeof(statusMessage),
-                            "%s selected", installedTitles[selectedTitle].productCode);
+                        actionMenu = ActionMenu::Title;
+                        actionSelection = 0;
+                        actionConfirm = false;
                     }
+                }
+                else if (pressed & KEY_A)
+                {
+                    actionMenu = ActionMenu::Title;
+                    actionSelection = 0;
+                    actionConfirm = false;
                 }
             }
             else if (yacmView == VIEW_QUEUE)
@@ -1912,6 +2145,26 @@ namespace Modules
             {
                 powerSelected = (static_cast<int>(touch.py) - 72) / 23;
                 if (powerSelected > 4) powerSelected = 4;
+            }
+        }
+        if (app == Launcher::App::Store)
+        {
+            if (pressed & KEY_A)
+                DownloadDefaultStore();
+            if (pressed & KEY_X)
+                AddStoreUrl();
+        }
+        if (app == Launcher::App::Help)
+        {
+            if (pressed & KEY_LEFT)
+                helpSection = (helpSection + 5) % 6;
+            if (pressed & KEY_RIGHT)
+                helpSection = (helpSection + 1) % 6;
+            if (touchPressed && touch.py >= 55 && touch.py < 210)
+            {
+                const int topic = (static_cast<int>(touch.py) - 55) / 26;
+                if (topic >= 0 && topic < 6)
+                    helpSection = topic;
             }
         }
         if (pressed & KEY_B || (touchPressed && touch.py >= 220 && touch.px < 160))

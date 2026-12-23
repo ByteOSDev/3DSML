@@ -3,7 +3,7 @@
 
 namespace
 {
-    constexpr int APP_COUNT = 5;
+    constexpr int APP_COUNT = 7;
     constexpr float TILE_X = 16.0f;
     constexpr float TILE_Y = 96.0f;
     constexpr float TILE_W = 88.0f;
@@ -11,7 +11,7 @@ namespace
     constexpr float TILE_GAP = 12.0f;
 
     const char* names[APP_COUNT] = {
-        "Settings", "YACM", "Music", "Notes", "Power"
+        "Settings", "YACM", "Music", "Notes", "Power", "Store", "Help"
     };
 
     const char* descriptions[APP_COUNT] = {
@@ -19,7 +19,7 @@ namespace
         "Manage titles and files",
         "Play music from your SD",
         "Write and draw notes",
-        "Console power options"
+        "Console power options", "Homebrew downloads", "Learn 3DS homebrew"
     };
 
     const u32 colors[APP_COUNT] = {
@@ -27,7 +27,9 @@ namespace
         C2D_Color32(77, 154, 145, 255),
         C2D_Color32(110, 145, 200, 255),
         C2D_Color32(209, 138, 88, 255),
-        C2D_Color32(104, 113, 127, 255)
+        C2D_Color32(104, 113, 127, 255),
+        C2D_Color32(205, 135, 74, 255),
+        C2D_Color32(74, 143, 184, 255)
     };
 
     int selectedIndex = 0;
@@ -36,9 +38,9 @@ namespace
     {
         if (selected < 2)
             return 0;
-        if (selected > 2)
+        if (selected > APP_COUNT - 2)
             return APP_COUNT - 3;
-        return 1;
+        return selected - 1;
     }
 }
 
@@ -146,13 +148,25 @@ namespace Launcher
                 UI::FillRect(iconX - 8, iconY, 15, 3, colors[appIndex]);
                 UI::FillRect(iconX - 8, iconY + 7, 10, 3, colors[appIndex]);
             }
-            else // power
+            else if (appIndex == 4) // power
             {
                 UI::FillRect(iconX - 2, iconY - 14, 4, 14, iconInk);
                 UI::DrawLine(iconX - 9, iconY - 8, iconX - 13, iconY + 3, 3.0f, iconInk);
                 UI::DrawLine(iconX + 9, iconY - 8, iconX + 13, iconY + 3, 3.0f, iconInk);
                 UI::DrawLine(iconX - 13, iconY + 3, iconX - 7, iconY + 11, 3.0f, iconInk);
                 UI::DrawLine(iconX + 13, iconY + 3, iconX + 7, iconY + 11, 3.0f, iconInk);
+            }
+            else if (appIndex == 5) // store bag
+            {
+                UI::FillRect(iconX - 13, iconY - 5, 26, 18, iconInk);
+                UI::DrawLine(iconX - 7, iconY - 5, iconX - 4, iconY - 12, 3.0f, iconInk);
+                UI::DrawLine(iconX + 7, iconY - 5, iconX + 4, iconY - 12, 3.0f, iconInk);
+            }
+            else // help
+            {
+                UI::FillRect(iconX - 13, iconY - 13, 26, 26, iconInk);
+                UI::DrawLine(iconX - 6, iconY - 5, iconX + 5, iconY - 5, 2.5f, colors[appIndex]);
+                UI::DrawLine(iconX - 6, iconY + 2, iconX + 7, iconY + 2, 2.5f, colors[appIndex]);
             }
             UI::DrawCenteredText(names[appIndex], x + TILE_W / 2, TILE_Y + 62,
                 0.43f, active ? palette.panel : palette.ink);
