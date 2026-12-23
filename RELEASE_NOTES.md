@@ -1,10 +1,20 @@
-# 3DSML 0.3.0
+# 3DSML 0.3.0-beta.3
 
 **Release stage:** Development snapshot  
 **Date:** 2026-12-23  
 **Target:** Original Nintendo 3DS (O3DS)
 
-Version 0.3.0 groups the launcher, updater, YACM, status-bar, networking, and power-menu work from the previous beta.14 development pass into the next minor-version milestone.
+Beta 3 builds on the 0.3.0 development milestone with updater automation, improved battery readability, loading screens, and power-menu input fixes.
+
+
+## Beta 3 changes
+
+- Added an optional automatic update check for 3DSML only, controlled from General settings and attempted when Wi-Fi is connected.
+- Improved battery percentage size and contrast in the status bar.
+- Added loading screens before Store, Updater, and Power operations. Synchronous network requests may still hold on the final loading frame.
+- Improved Power menu touch-selection ordering to prevent an action from using a stale selection.
+- Added shared certificate loading, including the optional Luma3DS CA bundle, without disabling TLS verification.
+- Improved tab navigation, updater hints, and compact beta-tag parsing.
 
 ## Launcher and interface
 - Expanded the launcher to eight apps, including a dedicated Updater tile.
@@ -52,18 +62,18 @@ Version 0.3.0 groups the launcher, updater, YACM, status-bar, networking, and po
 ## Validation
 Build from the repository Makefile and complete the checklist in `TESTING.md` before treating this as a hardware-validated release.
 
-## Beta 2 QR downloads
+## Beta 3 QR downloads
 
-Scan the matching QR code to download the Beta 2 build directly.
+Scan the matching QR code to download the Beta 3 build directly.
 
 ### Homebrew Launcher (`.3dsx`)
 
-![3DSML Beta 2 3DSX download QR](https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.3.0-beta.2%2F3DSML.3dsx)
+![3DSML Beta 3 3DSX download QR](https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.3.0-beta.3%2F3DSML.3dsx)
 
-[Download 3DSML Beta 2 (.3dsx)](https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0-beta.2/3DSML.3dsx)
+[Download 3DSML Beta 3 (.3dsx)](https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0-beta.2/3DSML.3dsx)
 
 ### Installable title (`.cia`)
 
-![3DSML Beta 2 CIA download QR](https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.3.0-beta.2%2F3DSML.cia)
+![3DSML Beta 3 CIA download QR](https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.3.0-beta.2%2F3DSML.cia)
 
-[Download 3DSML Beta 2 (.cia)](https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0-beta.2/3DSML.cia)
+[Download 3DSML Beta 3 (.cia)](https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0-beta.2/3DSML.cia)
