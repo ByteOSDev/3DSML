@@ -1,11 +1,37 @@
 # Release QR codes
 
-Each release has its own QR pair attached to the GitHub release page. The
-codes are deliberately named with the release tag so a development build
-cannot be mistaken for a beta build.
+Scan the matching code with the Nintendo 3DS browser. QR images are large and centered for easier scanning.
 
-| Release | Homebrew Launcher (`.3dsx`) | Installable title (`.cia`) |
-| --- | --- | --- |
+**Where to find them on GitHub:** Open a release page and look in its release description for the **QR Codes** section, above the **Assets** list. If a release description does not include that section, use the QR images below.
+
+## Latest releases
+
+### v0.2.0-beta.14
+
+**Homebrew Launcher — 3DSX**
+
+<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.3dsx" alt="Beta.14 3DSX QR code" width="420" /></p>
+<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.3dsx">Download 3DSML.3dsx</a></p>
+
+**Installable title — CIA**
+
+<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.cia" alt="Beta.14 CIA QR code" width="420" /></p>
+<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.cia">Download 3DSML.cia</a></p>
+
+### v0.2.0-beta.13
+
+**Homebrew Launcher — 3DSX**
+
+<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.13%2F3DSML.3dsx" alt="Beta.13 3DSX QR code" width="420" /></p>
+<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.13/3DSML.3dsx">Download 3DSML.3dsx</a></p>
+
+**Installable title — CIA**
+
+<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.13%2F3DSML.cia" alt="Beta.13 CIA QR code" width="420" /></p>
+<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.13/3DSML.cia">Download 3DSML.cia</a></p>
+
+## Older releases
+
 | [v0.2.0-beta.12](https://github.com/ByteOSDev/3DSML/releases/tag/v0.2.0-beta.12) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.12/v0.2.0-beta.12-3DSML.3dsx.svg) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.12/v0.2.0-beta.12-3DSML.cia.svg) |
 | [v0.2.0-beta.11](https://github.com/ByteOSDev/3DSML/releases/tag/v0.2.0-beta.11) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.11/v0.2.0-beta.11-3DSML.3dsx.svg) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.11/v0.2.0-beta.11-3DSML.cia.svg) |
 | [v0.2.0-beta.10](https://github.com/ByteOSDev/3DSML/releases/tag/v0.2.0-beta.10) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.10/v0.2.0-beta.10-3DSML.3dsx.svg) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.10/v0.2.0-beta.10-3DSML.cia.svg) |
@@ -23,3 +49,4 @@ cannot be mistaken for a beta build.
 | [v0.2.0-dev.3](https://github.com/ByteOSDev/3DSML/releases/tag/v0.2.0-dev.3) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-dev.3/v0.2.0-dev.3-3DSML.3dsx.svg) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-dev.3/v0.2.0-dev.3-3DSML.cia.svg) |
 | [v0.2.0-dev.2](https://github.com/ByteOSDev/3DSML/releases/tag/v0.2.0-dev.2) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-dev.2/v0.2.0-dev.2-3DSML.3dsx.svg) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-dev.2/v0.2.0-dev.2-3DSML.cia.svg) |
 | [v0.2.0-dev.1](https://github.com/ByteOSDev/3DSML/releases/tag/v0.2.0-dev.1) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-dev.1/v0.2.0-dev.1-3DSML.3dsx.svg) | [QR asset](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-dev.1/v0.2.0-dev.1-3DSML.cia.svg) |
+
