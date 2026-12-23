@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-23  
 **Target:** Original Nintendo 3DS (ARMv6K / libctru)  
-**Status:** Source review only. The current main-branch changes have not yet been compiled or tested on hardware.
+**Status:** Source review only. The current main-branch changes have not yet been compiled or tested on hardware. The battery percentage now uses larger high-contrast text. A shared loading screen is shown before Store, Updater, and Power operations; download progress callbacks continue to provide transfer progress where implemented.
 
 ## Confirmed issues carried forward from beta.13
 
@@ -19,6 +19,8 @@
 10. **Nearby CIA transfers could leave partial files and trust the received filename.** The receiver now restricts filenames, writes to a temporary file, checks the exact byte count, and renames only after a complete receive. The sender now sends exactly the file size recorded before transfer and detects local read failures.
 
 ## Remaining issues and limitations
+
+- The current loading screen is a short animated pre-operation screen; synchronous network checks can still hold on its final frame until the request returns. A fully asynchronous request loop is a separate improvement.
 
 ### Network reliability
 
