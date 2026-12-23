@@ -392,6 +392,33 @@ namespace Settings
         return written > 0 && static_cast<size_t>(written) < capacity;
     }
 
+    static int CompareVersions(const char* left, const char* right)
+    {
+        unsigned leftMajor = 0, leftMinor = 0, leftPatch = 0, leftBeta = 0;
+        unsigned rightMajor = 0, rightMinor = 0, rightPatch = 0, rightBeta = 0;
+        int leftConsumed = 0, rightConsumed = 0;
+        const bool leftPre = std::sscanf(left, "%u.%u.%u-beta.%u%n",
+            &leftMajor, &leftMinor, &leftPatch, &leftBeta, &leftConsumed) == 4 &&
+            left[leftConsumed] == '\0';
+        const bool rightPre = std::sscanf(right, "%u.%u.%u-beta.%u%n",
+            &rightMajor, &rightMinor, &rightPatch, &rightBeta, &rightConsumed) == 4 &&
+            right[rightConsumed] == '\0';
+        if (!leftPre && (std::sscanf(left, "%u.%u.%u%n",
+            &leftMajor, &leftMinor, &leftPatch, &leftConsumed) != 3 ||
+            left[leftConsumed] != '\0'))
+            return std::strcmp(left, right) == 0 ? 0 : 1;
+        if (!rightPre && (std::sscanf(right, "%u.%u.%u%n",
+            &rightMajor, &rightMinor, &rightPatch, &rightConsumed) != 3 ||
+            right[rightConsumed] != '\0'))
+            return std::strcmp(left, right) == 0 ? 0 : 1;
+        if (leftMajor != rightMajor) return leftMajor > rightMajor ? 1 : -1;
+        if (leftMinor != rightMinor) return leftMinor > rightMinor ? 1 : -1;
+        if (leftPatch != rightPatch) return leftPatch > rightPatch ? 1 : -1;
+        if (leftPre != rightPre) return leftPre ? -1 : 1;
+        if (leftPre && leftBeta != rightBeta) return leftBeta > rightBeta ? 1 : -1;
+        return 0;
+    }
+
     bool CheckForUpdates()
     {
         static char response[16384] = {};
@@ -412,8 +439,12 @@ namespace Settings
             sizeof(normalizedLatest));
         const bool currentParsed = NormalizeVersion(CURRENT_VERSION, normalizedCurrent,
             sizeof(normalizedCurrent));
+        int versionComparison = 0;
         if (latestParsed && currentParsed)
-            updateAvailable = std::strcmp(normalizedLatest, normalizedCurrent) != 0;
+        {
+            versionComparison = CompareVersions(normalizedLatest, normalizedCurrent);
+            updateAvailable = versionComparison > 0;
+        }
         else
         {
             char currentTag[40] = {};
@@ -421,7 +452,10 @@ namespace Settings
             updateAvailable = std::strcmp(latestTag, currentTag) != 0 &&
                 std::strcmp(latestTag, CURRENT_VERSION) != 0;
         }
-        if (!updateAvailable)
+        if (!updateAvailable && versionComparison < 0)
+            std::snprintf(updateMessage, sizeof(updateMessage),
+                "Current build is newer than selected channel");
+        else if (!updateAvailable)
             std::snprintf(updateMessage, sizeof(updateMessage),
                 "Latest: %s (current)", latestTag);
         else
