@@ -7,6 +7,7 @@ namespace
 {
     C2D_TextBuf textBuffer = nullptr;
     C3D_RenderTarget* topTarget = nullptr;
+    C3D_RenderTarget* topRightTarget = nullptr;
     C3D_RenderTarget* bottomTarget = nullptr;
     bool ptmuReady = false;
     bool popupVisible = false;
@@ -63,15 +64,17 @@ namespace UI
         C2D_Prepare();
         ptmuReady = R_SUCCEEDED(ptmuInit());
         topTarget = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
+        topRightTarget = C2D_CreateScreenTarget(GFX_TOP, GFX_RIGHT);
         bottomTarget = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
         textBuffer = C2D_TextBufNew(8192);
 
-        if (!topTarget || !bottomTarget || !textBuffer)
+        if (!topTarget || !topRightTarget || !bottomTarget || !textBuffer)
         {
             if (textBuffer)
                 C2D_TextBufDelete(textBuffer);
             textBuffer = nullptr;
             topTarget = nullptr;
+            topRightTarget = nullptr;
             bottomTarget = nullptr;
             if (ptmuReady)
             {
@@ -102,6 +105,7 @@ namespace UI
         C2D_Fini();
         C3D_Fini();
         topTarget = nullptr;
+        topRightTarget = nullptr;
         bottomTarget = nullptr;
     }
 
@@ -121,6 +125,11 @@ namespace UI
     C3D_RenderTarget* TopTarget()
     {
         return topTarget;
+    }
+
+    C3D_RenderTarget* TopRightTarget()
+    {
+        return topRightTarget;
     }
 
     C3D_RenderTarget* BottomTarget()
