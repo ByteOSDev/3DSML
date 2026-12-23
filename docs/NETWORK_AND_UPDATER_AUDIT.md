@@ -16,6 +16,7 @@
 6. **Store catalogs exposed only the first ten results.** The source allowed up to 24 entries but prevented selection beyond index 9. The list now scrolls through the available entries.
 7. **Settings mixed appearance controls and update actions.** The update channel, check, and download actions have moved into a dedicated Updater launcher app.
 8. **Launcher navigation had no all-app position indicator.** The home screen now shows one dot per launcher app, highlights the selected app, and animates a small selection indicator. The selected tile has restrained vertical motion when animations are enabled.
+9. **Nearby CIA transfers could leave partial files and trust the received filename.** The receiver now restricts filenames, writes to a temporary file, checks the exact byte count, and renames only after a complete receive. The sender now sends exactly the file size recorded before transfer and detects local read failures.
 
 ## Remaining issues and limitations
 
@@ -47,7 +48,7 @@
 
 ### UI and runtime
 
-- The new motion is currently limited to the home launcher. Smooth transitions across every module, dialogs, lists, and tab changes are not yet implemented.
+- Motion now includes the launcher indicator/tile, shared selected-button highlights, and short fade transitions when opening, closing, or switching modules. Per-row list interpolation, dialog transitions, and animated tab slides are not yet implemented.
 - The Original 3DS is memory- and CPU-constrained. Animation should be short, low-cost, optional, and never block input or background network work.
 - Hardware tests are still required for Wi-Fi startup, redirect handling, large downloads, SD-full behavior, interrupted transfers, and all screen transitions.
 
@@ -59,6 +60,7 @@
 | HTTP/TLS | HTTP 200; 3xx redirect; redirect chain; 404; 429; 5xx; timeout; certificate failure |
 | Store | Catalog refresh; custom HTTPS catalog; malformed catalog; 24+ entries; scroll to last item; switch 3DSX/CIA |
 | Downloads | Small and large files; unknown Content-Length; SD nearly full; disconnect mid-transfer; retry after failure |
+| Nearby transfer | Invalid filename; wrong transfer size; sender read failure; receiver disconnect; incomplete file cleanup |
 | File results | No final file on failure; no leftover .part; exact size on success; existing filename collision |
 | 3DSX | Confirm output location is visible in Homebrew Launcher and required companion files are present |
 | CIA | Confirm staged file can be opened by a CIA installer; verify failed/incomplete files are rejected |
