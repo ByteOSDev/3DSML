@@ -35,7 +35,8 @@ The current development build contains:
 - The top bar shows a centered clock, Wi-Fi strength, and battery percentage inside the battery icon.
 - Store parses UniStore catalogs, filters 3DSX/CIA entries, and downloads selected files into a controlled 3DSML folder.
 - Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety. Its topic navigation does not wrap around.
-- Power menu includes Power off, Restart, and Homebrew Launcher; Sleep was removed.\n- Added a 3D Model Viewer with a built-in cube, OBJ model loading, vertex-normal shading, basic MTL diffuse colors, and physical 3D-slider depth control.
+- Power menu includes Power off, Restart, and Homebrew Launcher; Sleep was removed.
+- Added a 3D Model Viewer with a built-in cube, OBJ model loading, vertex-normal shading, basic MTL diffuse colors, and physical 3D-slider depth control.
 
 #### Installation
 
