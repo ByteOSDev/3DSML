@@ -260,6 +260,7 @@ namespace
             ++modelCount;
         }
         closedir(dir);
+        if (selectedModel >= modelCount) selectedModel = 0;
     }
 
     bool LoadSelected()
@@ -335,7 +336,6 @@ namespace ModelViewer
         C3D_TexEnvInit(environment);
         C3D_TexEnvSrc(environment,C3D_Both,GPU_PRIMARY_COLOR,0,0);
         C3D_TexEnvFunc(environment,C3D_Both,GPU_REPLACE);
-        C3D_DepthTest(true,GPU_GEQUAL,GPU_WRITE_ALL);
         C3D_Mtx modelView;
         Mtx_Identity(&modelView);
         Mtx_Translate(&modelView,eyeOffset,0.0f,-3.5f,true);
@@ -354,7 +354,7 @@ namespace ModelViewer
         UI::DrawText("Model:",18,119,0.42f,colors.muted);
         UI::DrawText(loadedName,18,139,0.52f,colors.accentDark);
         UI::DrawText("3D slider controls depth",18,176,0.42f,colors.ink);
-        UI::DrawText("A model list   B Back",18,211,0.40f,colors.accentDark);
+        UI::DrawText("A Load   X Rescan   B Back",18,211,0.40f,colors.accentDark);
     }
 
     void DrawControls()
@@ -370,7 +370,7 @@ namespace ModelViewer
             if (index==selectedModel) UI::DrawSelection(10,y-3,300,21);
             UI::DrawText(modelNames[index],18,y,0.40f,index==selectedModel?colors.panel:colors.ink);
         }
-        UI::DrawText("Up/Down Select   A Load",12,216,0.36f,colors.accentDark);
+        UI::DrawText("Up/Down Select  A Load  X Rescan",12,216,0.34f,colors.accentDark);
     }
 
     bool Update(u32 pressed,bool touchPressed,const touchPosition& touch)
