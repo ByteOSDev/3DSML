@@ -111,8 +111,8 @@ namespace Launcher
             const int capacity = 4 * rows;
             if ((pressed & (KEY_LEFT | KEY_L)) && selectedIndex > 0) --selectedIndex;
             if ((pressed & (KEY_RIGHT | KEY_R)) && selectedIndex < APP_COUNT - 1) ++selectedIndex;
-            if ((pressed & KEY_UP) && selectedIndex >= 4) selectedIndex -= 4;
-            if ((pressed & KEY_DOWN) && selectedIndex + 4 < APP_COUNT) selectedIndex += 4;
+            if (rows > 1 && (pressed & KEY_UP) && selectedIndex >= 4) selectedIndex -= 4;
+            if (rows > 1 && (pressed & KEY_DOWN) && selectedIndex + 4 < APP_COUNT) selectedIndex += 4;
             if (touchPressed && TouchHitApp(touch))
             {
                 const int first = (selectedIndex / capacity) * capacity;
