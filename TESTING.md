@@ -13,6 +13,7 @@
 - [ ] Verify malformed OBJ files fail without crashing and restore the built-in cube.
 - [ ] Verify uppercase `.OBJ` files are discovered and folders ending in `.obj` are ignored.
 - [ ] Test WAV files with malformed or truncated RIFF chunks and confirm playback rejects them cleanly.
+- [ ] With a newer beta installed and Stable only selected, confirm the updater does not offer an older stable release as an update.
 
 
 
