@@ -2,6 +2,18 @@
 
 This project does not claim Nintendo 3DS hardware compatibility until the build has been exercised on a physical console.
 
+## 3D Model Viewer (0.4.0 beta 1)
+
+- [ ] Open 3D Viewer and confirm the built-in cube appears on the top screen.
+- [ ] Move the physical 3D slider from minimum to maximum and confirm the stereo effect follows it without affecting the bottom screen.
+- [ ] Rotate the cube with Left/Right and confirm the model remains centered.
+- [ ] Confirm the viewer creates `sdmc:/3ds/3DSML/models/` when it first opens.
+- [ ] Copy a small triangulated OBJ model into the folder, press X to rescan, select it, and press A to load.
+- [ ] Test an OBJ using negative vertex indices and vertex normals.
+- [ ] Test a matching MTL file with a diffuse `Kd` color.
+- [ ] Confirm malformed or oversized files fail safely and the built-in cube remains available.
+- [ ] Confirm B returns to the launcher and the 3DS slider is disabled/ignored outside the viewer.
+
 ## Verified on the development Mac
 
 - `make -C app clean && make -C app` completes with the installed devkitPro toolchain.
