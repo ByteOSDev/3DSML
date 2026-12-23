@@ -20,9 +20,9 @@ Beta 5 focuses on navigation and interface corrections ahead of the planned 0.4.
 - The placeholder tiles are not original game icons. Localized SMDH names and real title artwork still need to be extracted.
 
 ## Notes
-- Centered the selected-row highlight.
-- Removed the animated underline.
-- Aligned touchscreen selection with the visible rows.
+- Centered the selected-row highlight vertically within each 16-pixel row.
+- Removed the separate underline/bottom-rule styling; selection is now one filled rectangle.
+- Matched touchscreen row hitboxes to the same 16-pixel spacing.
 
 ## HTTPS diagnostics
 - TLS failure messaging now points to the system date/time and the Luma3DS CA bundle at `sdmc:/config/ssl/cacert.pem`.
