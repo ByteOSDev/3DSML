@@ -1,6 +1,6 @@
 # 3DSML testing status
 
-## Beta 2 regression checks
+## Beta 3 regression checks
 
 - [ ] Cycle through all eight color presets and verify readable text, selection, and status-bar contrast.
 - [ ] Switch between Regular, List, and Grid layouts using touch and buttons; confirm the selection remains on the same app.
