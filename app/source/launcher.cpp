@@ -74,9 +74,26 @@ namespace Launcher
 
     bool TouchHitApp(const touchPosition& touch)
     {
-        if (Settings::Current().layout == Settings::Layout::Regular)
-            return touch.py >= TILE_Y && touch.py <= TILE_Y + TILE_H && touch.px >= TILE_X && touch.px <= 304.0f;
-        return touch.py >= 64 && touch.py <= 230 && touch.px >= 8 && touch.px <= 312;
+        const Settings::Layout layout = Settings::Current().layout;
+        if (layout == Settings::Layout::Regular)
+            return touch.py >= TILE_Y && touch.py <= TILE_Y + TILE_H &&
+                touch.px >= TILE_X && touch.px <= 304.0f;
+        if (layout == Settings::Layout::List)
+            return touch.py >= 66 && touch.py < 66 + APP_COUNT * 18 &&
+                touch.px >= 10 && touch.px <= 310;
+
+        const int rows = Settings::Current().gridRows;
+        const int capacity = 4 * rows;
+        const int first = (selectedIndex / capacity) * capacity;
+        const int column = (static_cast<int>(touch.px) - 10) / 77;
+        const int row = (static_cast<int>(touch.py) - 64) / 53;
+        if (column < 0 || column >= 4 || row < 0 || row >= rows)
+            return false;
+        const float tileX = 10.0f + column * 77.0f;
+        const float tileY = 64.0f + row * 53.0f;
+        const int candidate = first + row * 4 + column;
+        return candidate < APP_COUNT && touch.px >= tileX && touch.px < tileX + 72 &&
+            touch.py >= tileY && touch.py < tileY + 49;
     }
 
     App Update(u32 pressed, u32, bool touchPressed, const touchPosition& touch)
