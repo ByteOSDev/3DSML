@@ -183,8 +183,16 @@ namespace
         const bool success = total > 0 && R_SUCCEEDED(result);
         if (!success)
             std::remove(outputPath);
-        std::snprintf(storeMessage, sizeof(storeMessage), success ?
-            "Downloaded to Store folder" : "Store download failed");
+        if (success)
+            std::snprintf(storeMessage, sizeof(storeMessage), "Downloaded to Store folder");
+        else if (R_FAILED(result))
+            std::snprintf(storeMessage, sizeof(storeMessage), "Request failed: 0x%08lX",
+                static_cast<unsigned long>(result));
+        else if (status != 200)
+            std::snprintf(storeMessage, sizeof(storeMessage), "HTTP status: %lu",
+                static_cast<unsigned long>(status));
+        else
+            std::snprintf(storeMessage, sizeof(storeMessage), "No data received");
         return success;
     }
 
@@ -2386,7 +2394,8 @@ namespace Modules
                     helpSection = topic;
             }
         }
-        if (pressed & KEY_B || (touchPressed && touch.py >= 220 && touch.px < 160))
+        if ((pressed & KEY_B && !UI::PopupVisible()) ||
+            (touchPressed && touch.py >= 220 && touch.px < 160 && !UI::PopupVisible()))
         {
             if (app == Launcher::App::Music)
             {
