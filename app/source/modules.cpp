@@ -1855,10 +1855,9 @@ namespace
             UI::DrawText("B back", 16, 219, 0.38f, colors.accentDark);
             return;
         }
-        UI::DrawText("Installed titles", 16, 51, 0.48f, colors.ink);
-        char countText[24] = {};
-        std::snprintf(countText, sizeof(countText), "%d loaded", installedTitleCount);
-        UI::DrawText(countText, 246, 51, 0.34f, colors.muted);
+        char titleHeading[48] = {};
+        std::snprintf(titleHeading, sizeof(titleHeading), "Installed titles (%d)", installedTitleCount);
+        UI::DrawText(titleHeading, 16, 51, 0.48f, colors.ink);
         UI::DrawText(hideNumericTitles ? "Numeric IDs hidden" : "All titles shown",
             176, 51, 0.36f, colors.muted);
         for (int i = titleScroll; i < installedTitleCount && i < titleScroll + 10; ++i)
