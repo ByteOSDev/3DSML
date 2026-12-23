@@ -76,8 +76,10 @@ export LD := $(CXX)
 endif
 
 export OFILES := $(OFILES_BIN) $(CPPFILES:.cpp=.o) $(CFILES:.c=.o)
+export OFILES_SOURCES := $(CPPFILES:.cpp=.o) $(CFILES:.c=.o)
 export HFILES := $(HFILES)
 export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
+                  -I$(TOPDIR)/$(BUILD) \
                   $(foreach dir,$(LIBDIRS),-I$(dir)/include)
 export CFLAGS += $(INCLUDE)
 export CXXFLAGS += $(INCLUDE)
@@ -116,7 +118,7 @@ $(OUTPUT).3dsx: $(OUTPUT).elf
 
 $(OUTPUT).elf: $(OFILES)
 
-$(CPPFILES:.cpp=.o): $(HFILES)
+$(OFILES_SOURCES): $(HFILES)
 
 %.shbin: %.v.pica
 	picasso -o "$@" "$<"
