@@ -9,12 +9,21 @@ namespace Settings
         Warm = 0,
         Midnight,
         Mint,
+        Ocean,
+        Sunset,
+        Mono,
+        Lavender,
+        Forest,
         Count
     };
+
+    enum class Layout : u8 { Regular = 0, List, Grid, Count };
 
     struct State
     {
         Theme theme;
+        Layout layout;
+        u8 gridRows;
         bool animations;
         u8 lastApp;
         bool updatePrereleases;
@@ -27,6 +36,10 @@ namespace Settings
     Theme NextTheme();
     Theme PreviousTheme();
     const char* ThemeName();
+    Layout NextLayout();
+    const char* LayoutName();
+    void SetLayout(Layout layout);
+    void SetGridRows(u8 rows);
     void SetAnimations(bool enabled);
     void SetLastApp(u8 app);
     void Reset();
