@@ -175,20 +175,27 @@ namespace
             if (line[0]=='v' && line[1]==' ')
             {
                 if (positionCount >= MAX_SOURCE) continue;
-                Vec3& p=positions[positionCount++];
-                std::sscanf(line+2,"%f %f %f",&p.x,&p.y,&p.z);
+                Vec3 p={};
+                if (std::sscanf(line+2,"%f %f %f",&p.x,&p.y,&p.z)==3)
+                    positions[positionCount++]=p;
             }
             else if (line[0]=='v' && line[1]=='n')
             {
                 if (normalCount >= MAX_SOURCE) continue;
-                Vec3& n=normals[normalCount++];
-                std::sscanf(line+3,"%f %f %f",&n.x,&n.y,&n.z);
+                Vec3 n={};
+                if (std::sscanf(line+3,"%f %f %f",&n.x,&n.y,&n.z)==3)
+                    normals[normalCount++]=n;
             }
             else if (line[0]=='v' && line[1]=='t')
             {
                 if (texcoordCount >= MAX_SOURCE) continue;
-                std::sscanf(line+3,"%f %f",&texcoords[texcoordCount][0],&texcoords[texcoordCount][1]);
-                ++texcoordCount;
+                float u=0.0f,v=0.0f;
+                if (std::sscanf(line+3,"%f %f",&u,&v)==2)
+                {
+                    texcoords[texcoordCount][0]=u;
+                    texcoords[texcoordCount][1]=v;
+                    ++texcoordCount;
+                }
             }
             else if (line[0]=='m' && std::strncmp(line,"mtllib ",7)==0)
             {
