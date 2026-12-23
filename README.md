@@ -1,6 +1,6 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.3.0-beta.5`
+**Current version:** `0.4.0-beta.1`
 **Status:** Active development / pre-hardware validation
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
@@ -10,7 +10,7 @@
 
 The current development build contains:
 
-- A two-screen Citro2D/Citro3D rendering foundation.
+- A two-screen Citro2D/Citro3D rendering foundation, including stereoscopic left/right top-screen rendering for the 3D Viewer.
 - An eight-item launcher: Settings, YACM, Music, Notes, Power, Store, Help, and Updater, with persistent last-app selection.
 - D-pad navigation and touchscreen tile selection.
 - A selected-app information area on the top screen.
@@ -35,7 +35,7 @@ The current development build contains:
 - The top bar shows a centered clock, Wi-Fi strength, and battery percentage inside the battery icon.
 - Store parses UniStore catalogs, filters 3DSX/CIA entries, and downloads selected files into a controlled 3DSML folder.
 - Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety. Its topic navigation does not wrap around.
-- Power menu includes Power off, Restart, and Homebrew Launcher; Sleep was removed.
+- Power menu includes Power off, Restart, and Homebrew Launcher; Sleep was removed.\n- Added a 3D Model Viewer with a built-in cube, OBJ model loading, vertex-normal shading, basic MTL diffuse colors, and physical 3D-slider depth control.
 
 #### Installation
 
@@ -114,7 +114,7 @@ The CIA uses a development/homebrew packaging configuration and a fixed project 
 
 ## Installation and testing
 
-Version 0.3.0-beta.3 is intended for development testing only. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
+Version 0.4.0-beta.1 is intended for development testing only. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
 
 Do not install an unverified CIA or assume that a successful compile proves runtime compatibility. See [TESTING.md](TESTING.md) for the explicit physical-test checklist and remaining claims.
 
