@@ -168,8 +168,7 @@ namespace Launcher
                 UI::FillRect(iconX + 3, iconY - 14, 4, 22, iconInk);
                 UI::DrawLine(iconX + 5, iconY - 14, iconX + 14, iconY - 9, 4.0f, iconInk);
                 UI::DrawLine(iconX + 14, iconY - 9, iconX + 14, iconY - 3, 4.0f, iconInk);
-                UI::FillRect(iconX - 8, iconY + 5, 12, 6, iconInk);
-                UI::FillRect(iconX + 8, iconY + 7, 10, 6, iconInk);
+                UI::FillRect(iconX - 5, iconY + 5, 12, 6, iconInk);
             }
             else if (appIndex == 3) // help-style question mark
             {
@@ -196,7 +195,9 @@ namespace Launcher
             }
             else if (appIndex == 6) // help
             {
-                UI::DrawCenteredText("?", iconX, iconY - 13, 1.45f, iconInk);
+                UI::FillRect(iconX - 13, iconY - 13, 26, 26, iconInk);
+                UI::DrawLine(iconX - 6, iconY - 5, iconX + 5, iconY - 5, 2.5f, colors[appIndex]);
+                UI::DrawLine(iconX - 6, iconY + 2, iconX + 7, iconY + 2, 2.5f, colors[appIndex]);
             }
             else // updater icon: one continuous down arrow over a tray
             {
