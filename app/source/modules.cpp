@@ -962,7 +962,8 @@ namespace
             output.version = info[index].version;
             output.type = info[index].titleType;
             if (productCode[0])
-                std::snprintf(output.productCode, sizeof(output.productCode), "%.*s",\n                    static_cast<int>(sizeof(output.productCode) - 1), productCode);
+                std::snprintf(output.productCode, sizeof(output.productCode), "%.*s",
+                    static_cast<int>(sizeof(output.productCode) - 1), productCode);
             else
                 std::snprintf(output.productCode, sizeof(output.productCode), "%016llX",
                     static_cast<unsigned long long>(titleIds[index]));
@@ -1854,7 +1855,10 @@ namespace
             UI::DrawText("B back", 16, 219, 0.38f, colors.accentDark);
             return;
         }
-        UI::DrawText("Installed titles", 16, 51, 0.48f, colors.ink);\n        char countText[24] = {};\n        std::snprintf(countText, sizeof(countText), "%d loaded", installedTitleCount);\n        UI::DrawText(countText, 246, 51, 0.34f, colors.muted);
+        UI::DrawText("Installed titles", 16, 51, 0.48f, colors.ink);
+        char countText[24] = {};
+        std::snprintf(countText, sizeof(countText), "%d loaded", installedTitleCount);
+        UI::DrawText(countText, 246, 51, 0.34f, colors.muted);
         UI::DrawText(hideNumericTitles ? "Numeric IDs hidden" : "All titles shown",
             176, 51, 0.36f, colors.muted);
         for (int i = titleScroll; i < installedTitleCount && i < titleScroll + 10; ++i)
@@ -1984,7 +1988,8 @@ namespace
                 {
                     line[sizeof(line) - 1] = '\0';
                     const size_t length = std::strlen(line);
-                    if (length > 0 && line[length - 1] == '\n')
+                    if (length > 0 && line[length - 1] == '
+')
                         line[length - 1] = '\0';
                     UI::DrawText(line, 20, 76 + lineNumber * 11, 0.38f, colors.ink);
                     ++lineNumber;
@@ -2325,10 +2330,14 @@ namespace Modules
                 LoadDirectory(currentPath);
             if (actionMenu == ActionMenu::Title)
             {
-                if (pressed & KEY_UP && actionSelection > 0) --actionSelection;
-                if (pressed & KEY_DOWN && actionSelection < 1) ++actionSelection;
+                if (pressed & KEY_UP && actionSelection > 0) { --actionSelection; actionConfirm = false; }
+                if (pressed & KEY_DOWN && actionSelection < 1) { ++actionSelection; actionConfirm = false; }
                 if (touchPressed && touch.py >= 72 && touch.py < 122)
-                    actionSelection = (static_cast<int>(touch.py) - 72) / 25;
+                {
+                    const int nextSelection = (static_cast<int>(touch.py) - 72) / 25;
+                    if (nextSelection != actionSelection) actionConfirm = false;
+                    actionSelection = nextSelection;
+                }
                 if (pressed & KEY_B || (touchPressed && touch.py >= 130))
                 {
                     actionMenu = ActionMenu::None;
