@@ -52,7 +52,7 @@ namespace
         u64 size;
         u16 version;
         u32 type;
-        char productCode[16];
+        char productCode[24];
     };
     constexpr int MAX_INSTALLED_TITLES = 32;
     InstalledTitle installedTitles[MAX_INSTALLED_TITLES] = {};
@@ -220,12 +220,12 @@ namespace
                 httpcCloseContext(&context);
                 context = {};
                 result = httpcOpenContext(&context, HTTPC_METHOD_GET, redirect, 1);
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_CyberTrust);
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_AddTrust_External_CA);
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_COMODO);
+                if (R_SUCCEEDED(result))
+                    result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_CyberTrust);
+                if (R_SUCCEEDED(result))
+                    result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_AddTrust_External_CA);
+                if (R_SUCCEEDED(result))
+                    result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_COMODO);
                 if (R_SUCCEEDED(result))
                     result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_USERTrust);
                 if (R_SUCCEEDED(result))
@@ -975,8 +975,11 @@ namespace
             output.size = info[index].size;
             output.version = info[index].version;
             output.type = info[index].titleType;
-            std::snprintf(output.productCode, sizeof(output.productCode), "%s",
-                productCode[0] ? productCode : "(unnamed title)");
+            if (productCode[0])
+                std::snprintf(output.productCode, sizeof(output.productCode), "%s", productCode);
+            else
+                std::snprintf(output.productCode, sizeof(output.productCode), "%016llX",
+                    static_cast<unsigned long long>(titleIds[index]));
         }
         amExit();
         selectedTitle = installedTitleCount > 0 ?
@@ -1786,7 +1789,7 @@ namespace
         UI::DrawButton("TITLES", 70, 16, 58, active == VIEW_TITLES);
         UI::DrawButton("SD", 132, 16, 58, active == VIEW_STORAGE);
         UI::DrawButton("QUEUE", 194, 16, 58, active == VIEW_QUEUE);
-        UI::DrawButton("RECEIVE", 252, 16, 60, active == VIEW_TRANSFER);
+        UI::DrawButton("RECEIVE", 250, 16, 62, active == VIEW_TRANSFER);
         UI::FillRect(8, 44, 304, 1, colors.line);
     }
 
@@ -1893,7 +1896,7 @@ namespace
         UI::DrawText("Nearby transfer", 16, 51, 0.58f, colors.ink);
         UI::DrawText("CIA files can be sent between trusted devices", 16, 82,
             0.38f, colors.muted);
-        UI::DrawText("Select a CIA in Files, then choose Send nearby.", 16, 108,
+        UI::DrawText("Choose Receive to wait for an incoming CIA.", 16, 108,
             0.38f, colors.ink);
         UI::DrawText("Installed-title metadata is shown in Titles.", 16, 136,
             0.38f, colors.muted);
@@ -2350,7 +2353,7 @@ namespace Modules
                 if (touch.px < 70) yacmView = VIEW_BROWSER;
                 else if (touch.px < 132) yacmView = VIEW_TITLES;
                 else if (touch.px < 194) yacmView = VIEW_STORAGE;
-                else if (touch.px < 256) yacmView = VIEW_QUEUE;
+                else if (touch.px < 250) yacmView = VIEW_QUEUE;
                 else yacmView = VIEW_TRANSFER;
             }
             if (yacmView == VIEW_BROWSER)
