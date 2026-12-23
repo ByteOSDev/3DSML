@@ -1802,7 +1802,7 @@ namespace
         {
             const float y = 70.0f + i * 14.0f;
             if (i == selectedEntry)
-                UI::DrawSelection(14, y - 2, 292, 15);
+                UI::FillRect(14, y - 2, 292, 15, colors.accent);
             char size[20] = {};
             FormatSize(entries[i].size, size, sizeof(size));
             UI::DrawText(entries[i].directory ? ">" : " ", 18, y - 1, 0.38f,
