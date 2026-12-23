@@ -182,6 +182,7 @@ namespace
                 static_cast<unsigned long>(initResult));
             return false;
         }
+
         httpcContext context = {};
         Result result = httpcOpenContext(&context, HTTPC_METHOD_GET, url, 1);
         if (R_SUCCEEDED(result))
@@ -192,52 +193,113 @@ namespace
             result = httpcAddRequestHeaderField(&context, "User-Agent", "3DSML Store");
         if (R_SUCCEEDED(result))
             result = httpcBeginRequest(&context);
+
         u32 status = 0;
         if (R_SUCCEEDED(result))
-            result = httpcGetResponseStatusCode(&context, &status);
+            result = httpcGetResponseStatusCodeTimeout(&context, &status,
+                static_cast<u64>(20) * 1000000000ULL);
+
+        // Catalog entries commonly point at GitHub release assets, which
+        // redirect to object storage. Follow one absolute HTTPS redirect.
+        if (R_SUCCEEDED(result) && status >= 300 && status < 400)
+        {
+            char redirect[512] = {};
+            if (R_SUCCEEDED(httpcGetResponseHeader(&context, "Location",
+                redirect, sizeof(redirect))) &&
+                std::strncmp(redirect, "https://", 8) == 0)
+            {
+                httpcCloseContext(&context);
+                context = {};
+                result = httpcOpenContext(&context, HTTPC_METHOD_GET, redirect, 1);
+                if (R_SUCCEEDED(result))
+                    result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_USERTrust);
+                if (R_SUCCEEDED(result))
+                    result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_DigiCert_EV);
+                if (R_SUCCEEDED(result))
+                    result = httpcAddRequestHeaderField(&context, "User-Agent", "3DSML Store");
+                if (R_SUCCEEDED(result))
+                    result = httpcBeginRequest(&context);
+                status = 0;
+                if (R_SUCCEEDED(result))
+                    result = httpcGetResponseStatusCodeTimeout(&context, &status,
+                        static_cast<u64>(20) * 1000000000ULL);
+            }
+            else
+                result = -1;
+        }
+
+        constexpr u32 MAX_STORE_DOWNLOAD = 32 * 1024 * 1024;
+        u32 contentSize = 0;
+        if (R_SUCCEEDED(result) && status == 200)
+            httpcGetDownloadSizeState(&context, nullptr, &contentSize);
+        if (contentSize > MAX_STORE_DOWNLOAD)
+        {
+            std::snprintf(storeMessage, sizeof(storeMessage), "Download exceeds 32 MB safety limit");
+            httpcCloseContext(&context);
+            httpcExit();
+            return false;
+        }
+
+        char temporaryPath[224] = {};
+        std::snprintf(temporaryPath, sizeof(temporaryPath), "%s.part", outputPath);
         FILE* file = (R_SUCCEEDED(result) && status == 200) ?
-            std::fopen(outputPath, "wb") : nullptr;
+            std::fopen(temporaryPath, "wb") : nullptr;
         u8 buffer[16 * 1024] = {};
         u32 total = 0;
-        u32 contentSize = 0;
-        if (file)
-            httpcGetDownloadSizeState(&context, nullptr, &contentSize);
-        while (file && total < 4 * 1024 * 1024)
+        bool writeFailed = false;
+        while (file && total < MAX_STORE_DOWNLOAD)
         {
             u32 read = 0;
             result = httpcDownloadData(&context, buffer, sizeof(buffer), &read);
             if (read)
             {
                 if (std::fwrite(buffer, 1, read, file) != read)
-                    result = -1;
+                {
+                    writeFailed = true;
+                    break;
+                }
                 total += read;
                 DrawStoreTransferProgress(outputPath, total, contentSize);
             }
-            if (read == 0)
+            if (R_FAILED(result) &&
+                result != static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
                 break;
-            if (R_FAILED(result) && result !=
-                static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
-                break;
-            if (result != static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
+            if (result == static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
+                continue;
+            if (read == 0 || R_SUCCEEDED(result))
                 break;
         }
-        if (file)
-            std::fclose(file);
+
+        if (file && std::fclose(file) != 0)
+            writeFailed = true;
         httpcCloseContext(&context);
         httpcExit();
-        const bool success = total > 0 && R_SUCCEEDED(result);
-        if (!success)
-            std::remove(outputPath);
+
+        bool success = !writeFailed && total > 0 && total < MAX_STORE_DOWNLOAD &&
+            R_SUCCEEDED(result) && (contentSize == 0 || total == contentSize);
         if (success)
-            std::snprintf(storeMessage, sizeof(storeMessage), "Downloaded to Store folder");
-        else if (R_FAILED(result))
+        {
+            std::remove(outputPath);
+            success = std::rename(temporaryPath, outputPath) == 0;
+        }
+        if (!success)
+            std::remove(temporaryPath);
+
+        if (success)
+            std::snprintf(storeMessage, sizeof(storeMessage), "Download complete");
+        else if (writeFailed)
+            std::snprintf(storeMessage, sizeof(storeMessage), "SD card write failed");
+        else if (R_FAILED(result) &&
+            result != static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
             std::snprintf(storeMessage, sizeof(storeMessage), "Request failed: 0x%08lX",
                 static_cast<unsigned long>(result));
         else if (status != 200)
             std::snprintf(storeMessage, sizeof(storeMessage), "HTTP status: %lu",
                 static_cast<unsigned long>(status));
+        else if (total >= MAX_STORE_DOWNLOAD)
+            std::snprintf(storeMessage, sizeof(storeMessage), "Download exceeds 32 MB safety limit");
         else
-            std::snprintf(storeMessage, sizeof(storeMessage), "No data received");
+            std::snprintf(storeMessage, sizeof(storeMessage), "Incomplete download; temporary file removed");
         return success;
     }
 
