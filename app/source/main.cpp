@@ -5,6 +5,7 @@
 #include "settings.hpp"
 #include "launcher.hpp"
 #include "modules.hpp"
+#include "model_viewer.hpp"
 
 int main(int, char**)
 {
@@ -96,10 +97,39 @@ int main(int, char**)
         UI::BeginFrame();
 
         const UI::Palette& colors = UI::Colors();
-        C2D_TargetClear(UI::TopTarget(), colors.background);
+        const bool viewing3D = inModule && selected == Launcher::App::ModelViewer;
+        const float slider = osGet3DSliderState();
+        gfxSet3D(slider > 0.0f);
+        if (viewing3D)
+        {
+            C3D_RenderTargetClear(UI::TopTarget(), C3D_CLEAR_ALL, colors.background, 0);
+            C3D_RenderTargetClear(UI::TopRightTarget(), C3D_CLEAR_ALL, colors.background, 0);
+            ModelViewer::Render(UI::TopTarget(), -0.025f * slider);
+            ModelViewer::Render(UI::TopRightTarget(), 0.025f * slider);
+        }
+        else
+        {
+            C2D_TargetClear(UI::TopTarget(), colors.background);
+            C2D_TargetClear(UI::TopRightTarget(), colors.background);
+        }
+
         C2D_SceneBegin(UI::TopTarget());
         UI::DrawStatusBar();
+        if (inModule)
+            Modules::DrawTop(selected, yacmPath);
+        else
+        {
+            UI::DrawText("3DS Multipurpose Loader", 18, 48, 0.82f, colors.ink);
+            UI::DrawText("Selected app", 18, 91, 0.42f, colors.muted);
+            UI::DrawText(Launcher::Name(selected), 18, 112, 0.95f, colors.ink);
+            UI::DrawText(Launcher::Description(selected), 18, 151, 0.52f, colors.muted);
+            UI::FillRect(18, 184, 364, 1, colors.line);
+            UI::DrawText("A  Open", 18, 201, 0.43f, colors.accentDark);
+            UI::DrawText("START / X  Quit", 276, 201, 0.40f, colors.muted);
+        }
 
+        C2D_SceneBegin(UI::TopRightTarget());
+        UI::DrawStatusBar();
         if (inModule)
             Modules::DrawTop(selected, yacmPath);
         else
@@ -131,6 +161,8 @@ int main(int, char**)
         {
             const u8 alpha = static_cast<u8>(transitionFrame * 42);
             C2D_SceneBegin(UI::TopTarget());
+            UI::DrawTransition(alpha, 400.0f);
+            C2D_SceneBegin(UI::TopRightTarget());
             UI::DrawTransition(alpha, 400.0f);
             C2D_SceneBegin(UI::BottomTarget());
             UI::DrawTransition(alpha, 320.0f);
