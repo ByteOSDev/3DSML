@@ -1,6 +1,6 @@
-# Release QR codes
+# Release QR codes and download links
 
-Scan the matching code with the Nintendo 3DS browser. QR images are large and centered for easier scanning.
+Scan the matching code with the Nintendo 3DS browser or download and transfer with FTP or SD card. QR images are large and centered for easier scanning.
 
 **Where to find them on GitHub:** Open a release page and look in its release description for the **QR Codes** section, above the **Assets** list. If a release description does not include that section, use the QR images below.
 
