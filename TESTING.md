@@ -16,7 +16,7 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 - Beta.5 still needs direct testing for START/X exit behavior, HOME blocking during CIA install, and hold-B cancellation.
 - Beta.6 needs testing for Installed Titles enumeration, numeric-title filter toggling, local-network CIA send/receive on port 5050, inbox file integrity, and QR download links.
 - Beta.7 needs testing with Wi-Fi enabled: updater check on the Stable-only and All-builds channels, current-version `Latest` text, and redirected CIA staging.
-- Beta.14 needs confirmation that the top bar clock and battery percentage render correctly, the IDLE label is gone, and all eight launcher labels and transitions work.
+- Version 0.3.0 needs confirmation that the top bar clock and battery percentage render correctly, the IDLE label is gone, and all eight launcher labels and transitions work.
 - This evidence does not replace the full checklist below; the exact console model, build hash, decoder state, and action results were not recorded for every path.
 
 ## Still requires physical Original 3DS testing
@@ -47,12 +47,12 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 - Suspend/resume, lid close, and clean exit behavior.
 - Memory use and responsiveness on an Original 3DS.
 - Store Wi-Fi download, certificate validation, bounded catalog write, failed-request cleanup, and custom HTTPS UniStore entry.
-- Beta.14 branch: confirm GitHub release JSON parsing with whitespace, 3DSML updater redirects, streamed .part downloads, SD write failures, and correct cleanup after disconnects.
-- Beta.14 branch: confirm Store redirects, files larger than 4 MiB, the 32 MiB limit, unknown Content-Length, catalog scrolling beyond ten entries, and 3DSX/CIA format switching.
-- Beta.14 branch: confirm the new Updater launcher entry, saved last-app value of 7, update-channel controls moved out of Settings, and Store navigation from Updater.
-- Beta.14 branch: confirm launcher dots for all eight apps, indicator/tile motion, shared button highlights, and app open/close fade transitions with animations enabled and disabled.
-- Beta.14 branch: confirm nearby CIA transfers reject unsafe filenames, send the exact original file size, and remove partial .part files after disconnects.
-- Beta.14 branch: confirm Installed Titles list scrolling beyond the first ten entries and correct touch selection after scrolling.
+- Version 0.3.0: confirm GitHub release JSON parsing with whitespace, 3DSML updater redirects, streamed .part downloads, SD write failures, and correct cleanup after disconnects.
+- Version 0.3.0: confirm Store redirects, files larger than 4 MiB, the 32 MiB limit, unknown Content-Length, catalog scrolling beyond ten entries, and 3DSX/CIA format switching.
+- Version 0.3.0: confirm the new Updater launcher entry, saved last-app value of 7, update-channel controls moved out of Settings, and Store navigation from Updater.
+- Version 0.3.0: confirm launcher dots for all eight apps, indicator/tile motion, shared button highlights, and app open/close fade transitions with animations enabled and disabled.
+- Version 0.3.0: confirm nearby CIA transfers reject unsafe filenames, send the exact original file size, and remove partial .part files after disconnects.
+- Version 0.3.0: confirm Installed Titles list scrolling beyond the first ten entries and correct touch selection after scrolling.
 - Help topic navigation with D-pad, touchscreen, no wrap-around, and clear text on the Original 3DS.
 - YACM: confirm AM service initialization lists SD titles; numeric-only entries are visible by default; product codes/title IDs display; localized names and per-title icons remain a known limitation.
 - YACM: confirm Receive tab, CIA and non-CIA action sheets, filename label, hidden tabs/footer, touch selection, and no overlap with the bottom hint.
