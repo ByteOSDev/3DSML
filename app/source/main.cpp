@@ -22,6 +22,7 @@ int main(int, char**)
     bool inModule = false;
     int animationFrame = 0;
     int transitionFrame = 0;
+    bool autoCheckAttempted = false;
     char yacmPath[192] = "sdmc:/";
 
     while (aptMainLoop())
@@ -31,6 +32,14 @@ int main(int, char**)
         hidScanInput();
         const u32 pressed = hidKeysDown();
         const u32 held = hidKeysHeld();
+
+        if (!inModule && !autoCheckAttempted &&
+            Settings::Current().autoCheckUpdates && osGetWifiStrength() > 0)
+        {
+            autoCheckAttempted = true;
+            if (Settings::CheckForUpdates() && Settings::UpdateAvailable())
+                UI::ShowPopup("3DSML update available", Settings::UpdateMessage());
+        }
 
         touchPosition touch = {};
         const bool touchDown = (held & KEY_TOUCH) != 0;
@@ -54,16 +63,23 @@ int main(int, char**)
         }
         else
         {
-            selected = Launcher::Update(pressed, held, touchPressed, touch);
+            if (UI::PopupVisible())
+            {
+                if (pressed & (KEY_A | KEY_B))
+                    UI::DismissPopup();
+            }
+            else
+                selected = Launcher::Update(pressed, held, touchPressed, touch);
 
-            if ((pressed & KEY_A) || (touchPressed && Launcher::TouchHitApp(touch)))
+            if (!UI::PopupVisible() &&
+                ((pressed & KEY_A) || (touchPressed && Launcher::TouchHitApp(touch))))
             {
                 inModule = true;
                 Settings::SetLastApp(static_cast<u8>(selected));
                 Settings::Save();
             }
 
-            if (pressed & (KEY_START | KEY_X))
+            if (!UI::PopupVisible() && (pressed & (KEY_START | KEY_X)))
                 break;
         }
 
@@ -94,6 +110,9 @@ int main(int, char**)
             Modules::Draw(selected, yacmPath);
         else
             Launcher::Draw(selected, animationFrame);
+
+        if (!inModule)
+            UI::DrawPopup();
 
         if (Settings::Current().animations &&
             (inModule != wasInModule || (inModule && selected != wasSelected)))
