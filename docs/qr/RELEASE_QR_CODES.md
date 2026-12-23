@@ -6,6 +6,18 @@ Scan the matching code with the Nintendo 3DS browser. QR images are large and ce
 
 ## Latest releases
 
+### v0.3.0-beta.3
+
+**Homebrew Launcher — 3DSX**
+
+<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.3.0-beta.3%2F3DSML.3dsx" alt="Beta 3 3DSX QR code" width="420" /></p>
+<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0-beta.3/3DSML.3dsx">Download 3DSML.3dsx</a></p>
+
+**Installable title — CIA**
+
+<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.3.0-beta.3%2F3DSML.cia" alt="Beta 3 CIA QR code" width="420" /></p>
+<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0-beta.3/3DSML.cia">Download 3DSML.cia</a></p>
+
 ### v0.3.0-beta.2
 
 **Homebrew Launcher — 3DSX**
