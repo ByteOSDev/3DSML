@@ -37,6 +37,7 @@ namespace
 
     int selectedIndex = 0;
     float pageIndicatorX = TILE_X + TILE_W / 2.0f;
+    float menuScroll = 0.0f;
     bool pageIndicatorReady = false;
 
     int FirstVisible(int selected)
@@ -93,10 +94,12 @@ namespace Launcher
 
         if (touchPressed && TouchHitApp(touch))
         {
-            const int firstVisible = FirstVisible(selectedIndex);
-            const int visibleSlot = (touch.px - static_cast<int>(TILE_X)) /
+            const int visibleSlot = (touch.px - static_cast<int>(TILE_X) +
+                static_cast<int>(TILE_W / 2.0f)) /
                 static_cast<int>(TILE_W + TILE_GAP);
-            selectedIndex = firstVisible + visibleSlot;
+            selectedIndex = static_cast<int>(menuScroll + visibleSlot + 0.5f);
+            if (selectedIndex < 0) selectedIndex = 0;
+            if (selectedIndex >= APP_COUNT) selectedIndex = APP_COUNT - 1;
         }
 
         return static_cast<App>(selectedIndex);
@@ -106,16 +109,33 @@ namespace Launcher
     {
         const int selectedId = static_cast<int>(selected);
         const int firstVisible = FirstVisible(selectedId);
-
         const UI::Palette& palette = UI::Colors();
+
+        if (!pageIndicatorReady)
+        {
+            menuScroll = static_cast<float>(firstVisible);
+            pageIndicatorReady = true;
+        }
+        if (Settings::Current().animations)
+            menuScroll += (static_cast<float>(firstVisible) - menuScroll) * 0.22f;
+        else
+            menuScroll = static_cast<float>(firstVisible);
+
+        const float targetX = TILE_X + (selectedId - menuScroll) *
+            (TILE_W + TILE_GAP) + TILE_W / 2.0f;
+        if (Settings::Current().animations)
+            pageIndicatorX += (targetX - pageIndicatorX) * 0.24f;
+        else
+            pageIndicatorX = targetX;
         UI::FillRect(0, 0, 320, 240, palette.background);
         UI::DrawText("YOUR 3DS, MORE USEFUL", 16, 24, 0.48f, palette.muted);
         UI::DrawText("Choose an app", 16, 43, 0.78f, palette.ink);
 
-        for (int slot = 0; slot < 3; ++slot)
+        for (int appIndex = 0; appIndex < APP_COUNT; ++appIndex)
         {
-            const int appIndex = firstVisible + slot;
-            const float x = TILE_X + slot * (TILE_W + TILE_GAP);
+            const float x = TILE_X + (appIndex - menuScroll) * (TILE_W + TILE_GAP);
+            if (x <= -TILE_W || x >= 320.0f)
+                continue;
             const bool active = appIndex == selectedId;
 
             const float bob = active && Settings::Current().animations ?
@@ -188,10 +208,6 @@ namespace Launcher
                 0.43f, active ? palette.panel : palette.ink);
         }
 
-        const float targetX = TILE_X + (selectedId - firstVisible) * (TILE_W + TILE_GAP) + TILE_W / 2.0f;
-        if (!pageIndicatorReady) { pageIndicatorX = targetX; pageIndicatorReady = true; }
-        if (Settings::Current().animations) pageIndicatorX += (targetX - pageIndicatorX) * 0.24f;
-        else pageIndicatorX = targetX;
         UI::FillRect(pageIndicatorX - 17, 188, 34, 3, palette.accent);
         for (int dot = 0; dot < APP_COUNT; ++dot)
             UI::FillRect(120.0f + dot * 11.0f, 196, dot == selectedId ? 7.0f : 5.0f,
