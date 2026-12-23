@@ -212,7 +212,12 @@ namespace
                 total += read;
                 DrawStoreTransferProgress(outputPath, total, contentSize);
             }
-            if (R_FAILED(result) || read == 0)
+            if (read == 0)
+                break;
+            if (R_FAILED(result) && result !=
+                static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
+                break;
+            if (result != static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
                 break;
         }
         if (file)
