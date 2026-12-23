@@ -22,7 +22,7 @@
 
 ### Network reliability
 
-- Store networking still has a limited built-in certificate-root set. It does not yet load and maintain the current Luma3DS CA bundle from sdmc:/config/ssl/cacert.pem.
+- Store networking still depends on the built-in certificate-root set. It does not yet load and maintain the current Luma3DS CA bundle from sdmc:/config/ssl/cacert.pem. Adding more built-in roots may not resolve every modern certificate chain.
 - The Store follows one redirect only. Some hosts can use multiple redirects; the 3DSML updater follows up to three.
 - There is no complete Wi-Fi readiness/retry state machine yet. A user can enter the Store while the console is still associating with an access point.
 - Store catalog and release checks are synchronous. Downloads show progress, but other long requests can still make the interface feel unresponsive.
