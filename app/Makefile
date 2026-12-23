@@ -65,6 +65,9 @@ export DEPSDIR := $(CURDIR)/$(BUILD)
 
 CFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
 CPPFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
+PICAFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.v.pica)))
+OFILES_BIN := $(PICAFILES:.v.pica=.shbin.o)
+HFILES := $(PICAFILES:.v.pica=_shbin.h)
 
 ifeq ($(strip $(CPPFILES)),)
 export LD := $(CC)
@@ -72,7 +75,8 @@ else
 export LD := $(CXX)
 endif
 
-export OFILES := $(CPPFILES:.cpp=.o) $(CFILES:.c=.o)
+export OFILES := $(OFILES_BIN) $(CPPFILES:.cpp=.o) $(CFILES:.c=.o)
+export HFILES := $(HFILES)
 export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
                   $(foreach dir,$(LIBDIRS),-I$(dir)/include)
 export CFLAGS += $(INCLUDE)
@@ -111,6 +115,14 @@ $(OUTPUT).cia: $(OUTPUT).elf $(OUTPUT).smdh $(TOPDIR)/cia.rsf
 $(OUTPUT).3dsx: $(OUTPUT).elf
 
 $(OUTPUT).elf: $(OFILES)
+
+$(OFILES_BIN): $(HFILES)
+
+%.shbin: %.v.pica
+	picasso -o "$@" "$<"
+
+%.shbin.o %_shbin.h: %.shbin
+	$(bin2o)
 
 -include $(DEPSDIR)/*.d
 
