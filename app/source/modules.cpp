@@ -58,6 +58,7 @@ namespace
     InstalledTitle installedTitles[MAX_INSTALLED_TITLES] = {};
     int installedTitleCount = 0;
     int selectedTitle = 0;
+    int titleScroll = 0;
     bool titlesLoaded = false;
     bool titleDetails = false;
     bool installConfirm = false;
@@ -947,6 +948,7 @@ namespace
         }
         selectedTitle = installedTitleCount > 0 ?
             (selectedTitle < installedTitleCount ? selectedTitle : installedTitleCount - 1) : 0;
+        titleScroll = selectedTitle > 9 ? selectedTitle - 9 : 0;
         titlesLoaded = true;
     }
 
@@ -1768,9 +1770,9 @@ namespace
         UI::DrawText("Installed titles", 16, 51, 0.48f, colors.ink);
         UI::DrawText(hideNumericTitles ? "Numeric IDs hidden" : "All titles shown",
             176, 51, 0.36f, colors.muted);
-        for (int i = 0; i < installedTitleCount; ++i)
+        for (int i = titleScroll; i < installedTitleCount && i < titleScroll + 10; ++i)
         {
-            const float y = 72.0f + i * 14.0f;
+            const float y = 72.0f + (i - titleScroll) * 14.0f;
             if (i == selectedTitle)
                 UI::FillRect(10, y - 3, 302, 14, colors.accent);
             char version[24] = {};
@@ -2293,8 +2295,16 @@ namespace Modules
                         titleDetails = false;
                     return app;
                 }
-                if (pressed & KEY_UP && selectedTitle > 0) --selectedTitle;
-                if (pressed & KEY_DOWN && selectedTitle + 1 < installedTitleCount) ++selectedTitle;
+                if (pressed & KEY_UP && selectedTitle > 0)
+                {
+                    --selectedTitle;
+                    if (selectedTitle < titleScroll) titleScroll = selectedTitle;
+                }
+                if (pressed & KEY_DOWN && selectedTitle + 1 < installedTitleCount)
+                {
+                    ++selectedTitle;
+                    if (selectedTitle >= titleScroll + 10) titleScroll = selectedTitle - 9;
+                }
                 if (pressed & KEY_Y)
                 {
                     hideNumericTitles = !hideNumericTitles;
@@ -2310,8 +2320,8 @@ namespace Modules
                 }
                 if (touchPressed && touch.py >= 64 && touch.py < 205)
                 {
-                    selectedTitle = (static_cast<int>(touch.py) - 64) / 14;
-                    if (selectedTitle < installedTitleCount)
+                    selectedTitle = titleScroll + (static_cast<int>(touch.py) - 64) / 14;
+                    if (selectedTitle < installedTitleCount && selectedTitle < titleScroll + 10)
                     {
                         actionMenu = ActionMenu::Title;
                         actionSelection = 0;
