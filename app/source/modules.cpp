@@ -403,6 +403,9 @@ namespace
         UI::DrawText(titles[helpSection], 18, 56, 0.58f, colors.accentDark);
         for (int i = 0; i < 4; ++i)
             UI::DrawText(lines[helpSection][i], 18, 91 + i * 24, 0.40f, colors.ink);
+        char pageText[24] = {};
+        std::snprintf(pageText, sizeof(pageText), "Page %d/6", helpSection + 1);
+        UI::DrawText(pageText, 248, 18, 0.38f, colors.muted);
         UI::DrawText("LEFT/RIGHT topics   B back", 16, 219, 0.36f, colors.muted);
     }
 
@@ -1929,6 +1932,7 @@ namespace Modules
         if (app == Launcher::App::Settings)
         {
             DrawSettings(colors);
+            UI::DrawPopup();
             return;
         }
         if (app == Launcher::App::Music)
@@ -1955,6 +1959,7 @@ namespace Modules
         if (app == Launcher::App::Store)
         {
             DrawStore(colors);
+            UI::DrawPopup();
             return;
         }
         if (app == Launcher::App::Help)
@@ -2172,10 +2177,18 @@ namespace Modules
                     Settings::ToggleUpdateChannel();
                 Settings::Save();
             }
-            if (settingsSection == 0 && settingsItem == 1 && (pressed & KEY_Y))
-                Settings::CheckForUpdates();
-            if (settingsSection == 0 && settingsItem == 1 && (pressed & KEY_X))
-                Settings::DownloadLatestUpdate();
+            if (UI::PopupVisible())
+            {
+                if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
+            }
+            else if (settingsSection == 0 && settingsItem == 1 && (pressed & KEY_Y))
+            {
+                if (!Settings::CheckForUpdates()) UI::ShowPopup("Update check failed", Settings::UpdateMessage());
+            }
+            else if (settingsSection == 0 && settingsItem == 1 && (pressed & KEY_X))
+            {
+                if (!Settings::DownloadLatestUpdate()) UI::ShowPopup("Update download failed", Settings::UpdateMessage());
+            }
             if (pressed & KEY_X)
             {
                 if (settingsSection != 0)
@@ -2336,15 +2349,23 @@ namespace Modules
                 storeFormat = storeFormat == 0 ? 1 : 0;
                 LoadStoreCatalog();
             }
-            if (pressed & KEY_A)
+            if (UI::PopupVisible())
             {
-                if (storeLoaded)
-                    DownloadSelectedStoreEntry();
-                else
-                    DownloadDefaultStore();
+                if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
             }
-            if (pressed & KEY_X)
+            else if (pressed & KEY_A)
+            {
+                if (storeLoaded) DownloadSelectedStoreEntry();
+                else DownloadDefaultStore();
+                if (std::strstr(storeMessage, "failed") || std::strstr(storeMessage, "unavailable"))
+                    UI::ShowPopup("Store download failed", storeMessage);
+            }
+            else if (pressed & KEY_X)
+            {
                 AddStoreUrl();
+                if (std::strstr(storeMessage, "failed") || std::strstr(storeMessage, "unavailable"))
+                    UI::ShowPopup("Catalog download failed", storeMessage);
+            }
             if (touchPressed && touch.py >= 62 && touch.py < 205)
             {
                 const int index = (static_cast<int>(touch.py) - 62) / 14;
