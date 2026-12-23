@@ -248,21 +248,45 @@ namespace Settings
     static bool FindRelease(const char* response, char* tag, unsigned tagCapacity)
     {
         const char* cursor = response;
-        while ((cursor = std::strstr(cursor, "\"tag_name\":\"")) != nullptr)
+        while ((cursor = std::strstr(cursor, "\"tag_name\"")) != nullptr)
         {
-            cursor += 12;
-            const char* end = std::strchr(cursor, '\"');
+            const char* colon = std::strchr(cursor, ':');
+            if (!colon)
+                return false;
+            const char* value = colon + 1;
+            while (*value == ' ' || *value == '\\t' || *value == '\\r' || *value == '\\n')
+                ++value;
+            if (*value != '"')
+            {
+                cursor = colon + 1;
+                continue;
+            }
+            const char* end = std::strchr(value + 1, '"');
             if (!end)
                 return false;
-            const size_t length = static_cast<size_t>(end - cursor);
-            const char* releaseEnd = std::strstr(end, "\"prerelease\":");
-            const bool prerelease = releaseEnd && std::strncmp(releaseEnd + 13, "true", 4) == 0;
+
+            const char* prereleaseKey = std::strstr(end, "\"prerelease\"");
+            bool prerelease = false;
+            if (prereleaseKey)
+            {
+                const char* prereleaseColon = std::strchr(prereleaseKey, ':');
+                if (prereleaseColon)
+                {
+                    const char* prereleaseValue = prereleaseColon + 1;
+                    while (*prereleaseValue == ' ' || *prereleaseValue == '\\t' ||
+                        *prereleaseValue == '\\r' || *prereleaseValue == '\\n')
+                        ++prereleaseValue;
+                    prerelease = std::strncmp(prereleaseValue, "true", 4) == 0;
+                }
+            }
+
             if (state.updatePrereleases || !prerelease)
             {
+                const size_t length = static_cast<size_t>(end - (value + 1));
                 const size_t copy = length < tagCapacity - 1 ? length : tagCapacity - 1;
-                std::memcpy(tag, cursor, copy);
-                tag[copy] = '\0';
-                return true;
+                std::memcpy(tag, value + 1, copy);
+                tag[copy] = '\\0';
+                return copy > 0;
             }
             cursor = end + 1;
         }
