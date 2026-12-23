@@ -1,13 +1,34 @@
 # Release QR codes
 
-Each code links directly to the matching release asset. Scan the QR image with the Nintendo 3DS browser.
+Scan the matching code with the Nintendo 3DS browser. QR images are large and centered for easier scanning.
+
+**Where to find them on GitHub:** Open a release page and look in its release description for the **QR Codes** section, above the **Assets** list. If a release description does not include that section, use the QR images below.
 
 ## Latest releases
 
-| Release | Homebrew Launcher (`.3dsx`) | Installable title (`.cia`) |
-| --- | --- | --- |
-| [v0.2.0-beta.14](https://github.com/ByteOSDev/3DSML/releases/tag/v0.2.0-beta.14) | [QR image](https://api.qrserver.com/v1/create-qr-code/?size=320x320&format=svg&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.3dsx) · [download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.3dsx) | [QR image](https://api.qrserver.com/v1/create-qr-code/?size=320x320&format=svg&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.cia) · [download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.cia) |
-| [v0.2.0-beta.13](https://github.com/ByteOSDev/3DSML/releases/tag/v0.2.0-beta.13) | [QR image](https://api.qrserver.com/v1/create-qr-code/?size=320x320&format=svg&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.13%2F3DSML.3dsx) · [download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.13/3DSML.3dsx) | [QR image](https://api.qrserver.com/v1/create-qr-code/?size=320x320&format=svg&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.13%2F3DSML.cia) · [download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.13/3DSML.cia) |
+### v0.2.0-beta.14
+
+**Homebrew Launcher — 3DSX**
+
+<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=420x420&format=svg&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.3dsx" alt="Beta.14 3DSX QR code" width="360" /></p>
+<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.3dsx">Download 3DSML.3dsx</a></p>
+
+**Installable title — CIA**
+
+<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=420x420&format=svg&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.cia" alt="Beta.14 CIA QR code" width="360" /></p>
+<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.cia">Download 3DSML.cia</a></p>
+
+### v0.2.0-beta.13
+
+**Homebrew Launcher — 3DSX**
+
+<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=420x420&format=svg&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.13%2F3DSML.3dsx" alt="Beta.13 3DSX QR code" width="360" /></p>
+<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.13/3DSML.3dsx">Download 3DSML.3dsx</a></p>
+
+**Installable title — CIA**
+
+<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=420x420&format=svg&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.13%2F3DSML.cia" alt="Beta.13 CIA QR code" width="360" /></p>
+<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.13/3DSML.cia">Download 3DSML.cia</a></p>
 
 ## Older releases
 
