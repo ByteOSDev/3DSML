@@ -1858,14 +1858,29 @@ namespace
             176, 51, 0.36f, colors.muted);
         for (int i = titleScroll; i < installedTitleCount && i < titleScroll + 10; ++i)
         {
-            const float y = 72.0f + (i - titleScroll) * 14.0f;
+            const float rowTop = 66.0f + (i - titleScroll) * 14.0f;
+            const float textY = rowTop + 2.0f;
+            const InstalledTitle& title = installedTitles[i];
             if (i == selectedTitle)
-                UI::DrawSelection(10, y - 3, 302, 14);
+                UI::DrawSelection(8, rowTop, 304, 14);
+
+            // A compact, deterministic placeholder tile is shown until the
+            // title's encrypted SMDH artwork can be read through AM/FS.
+            const u32 tint = C2D_Color32(
+                70 + static_cast<u8>((title.titleId >> 8) & 0x5F),
+                90 + static_cast<u8>((title.titleId >> 16) & 0x5F),
+                115 + static_cast<u8>((title.titleId >> 24) & 0x5F), 255);
+            UI::FillRect(12, rowTop + 1, 12, 12, tint);
+            UI::DrawCenteredText("?", 18, rowTop + 1, 0.34f, colors.panel);
+
+            char titleLabel[28] = {};
+            std::snprintf(titleLabel, sizeof(titleLabel), "Title %08lX",
+                static_cast<unsigned long>(title.titleId & 0xFFFFFFFF));
             char version[24] = {};
-            std::snprintf(version, sizeof(version), "v%u", installedTitles[i].version);
-            UI::DrawText(installedTitles[i].productCode, 18, y, 0.40f,
+            std::snprintf(version, sizeof(version), "v%u", title.version);
+            UI::DrawText(titleLabel, 31, textY, 0.38f,
                 i == selectedTitle ? colors.panel : colors.ink);
-            UI::DrawText(version, 258, y, 0.34f,
+            UI::DrawText(version, 266, textY, 0.32f,
                 i == selectedTitle ? colors.panel : colors.muted);
         }
         if (installedTitleCount == 0)
@@ -2401,9 +2416,9 @@ namespace Modules
                     LoadInstalledTitles();
                     SetStatus("Installed titles refreshed");
                 }
-                if (touchPressed && touch.py >= 64 && touch.py < 205)
+                if (touchPressed && touch.py >= 66 && touch.py < 206)
                 {
-                    selectedTitle = titleScroll + (static_cast<int>(touch.py) - 64) / 14;
+                    selectedTitle = titleScroll + (static_cast<int>(touch.py) - 66) / 14;
                     if (selectedTitle < installedTitleCount && selectedTitle < titleScroll + 10)
                     {
                         actionMenu = ActionMenu::Title;
@@ -2463,14 +2478,24 @@ namespace Modules
                 if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
                 return app;
             }
-            if (pressed & (KEY_LEFT | KEY_L)) settingsSection = (settingsSection + 3) % 4;
-            if (pressed & (KEY_RIGHT | KEY_R)) settingsSection = (settingsSection + 1) % 4;
+            int nextSection = settingsSection;
+            if (pressed & (KEY_LEFT | KEY_L)) nextSection = (settingsSection + 3) % 4;
+            if (pressed & (KEY_RIGHT | KEY_R)) nextSection = (settingsSection + 1) % 4;
             if (touchPressed && touch.py >= 16 && touch.py < 45)
-                settingsSection = touch.px < 80 ? 0 : touch.px < 156 ? 1 :
+                nextSection = touch.px < 80 ? 0 : touch.px < 156 ? 1 :
                     touch.px < 232 ? 2 : 3;
-            const int maxSettingsItem = settingsSection == 0 ? 1 : 0;
-            if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
-            if (pressed & KEY_DOWN && settingsItem < maxSettingsItem) ++settingsItem;
+            if (nextSection != settingsSection)
+            {
+                settingsSection = nextSection;
+                settingsItem = 0;
+            }
+            if (settingsSection == 0)
+            {
+                if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
+                if (pressed & KEY_DOWN && settingsItem < 1) ++settingsItem;
+            }
+            else
+                settingsItem = 0;
             if (settingsSection == 1 && (pressed & KEY_A))
             {
                 Settings::NextTheme();
