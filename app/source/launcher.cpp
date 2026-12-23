@@ -170,9 +170,12 @@ namespace Launcher
                 UI::DrawLine(iconX + 14, iconY - 9, iconX + 14, iconY - 3, 4.0f, iconInk);
                 UI::FillRect(iconX - 5, iconY + 5, 12, 6, iconInk);
             }
-            else if (appIndex == 3) // help-style question mark
+            else if (appIndex == 3) // notes page
             {
-                UI::DrawCenteredText("?", iconX, iconY - 13, 1.45f, iconInk);
+                UI::FillRect(iconX - 12, iconY - 15, 24, 30, iconInk);
+                UI::FillRect(iconX - 7, iconY - 8, 14, 2, colors[appIndex]);
+                UI::FillRect(iconX - 7, iconY - 2, 14, 2, colors[appIndex]);
+                UI::FillRect(iconX - 7, iconY + 4, 10, 2, colors[appIndex]);
             }
             else if (appIndex == 4) // power
             {
@@ -193,11 +196,9 @@ namespace Launcher
                 UI::DrawLine(iconX + 6, iconY - 12, iconX + 8, iconY - 5, 3.0f, iconInk);
                 UI::FillRect(iconX - 2, iconY + 1, 4, 8, colors[appIndex]);
             }
-            else if (appIndex == 6) // help
+            else if (appIndex == 6) // help question mark
             {
-                UI::FillRect(iconX - 13, iconY - 13, 26, 26, iconInk);
-                UI::DrawLine(iconX - 6, iconY - 5, iconX + 5, iconY - 5, 2.5f, colors[appIndex]);
-                UI::DrawLine(iconX - 6, iconY + 2, iconX + 7, iconY + 2, 2.5f, colors[appIndex]);
+                UI::DrawCenteredText("?", iconX, iconY - 15, 1.55f, iconInk);
             }
             else // updater icon: one continuous down arrow over a tray
             {
