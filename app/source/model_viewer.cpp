@@ -367,12 +367,10 @@ namespace ModelViewer
     void DrawInfo()
     {
         const UI::Palette& colors=UI::Colors();
-        UI::DrawText("3D Model Viewer",18,48,0.86f,colors.ink);
-        UI::DrawText("Citro3D stereoscopic model preview",18,82,0.45f,colors.muted);
-        UI::DrawText("Model:",18,119,0.42f,colors.muted);
-        UI::DrawText(loadedName,18,139,0.52f,colors.accentDark);
-        UI::DrawText("3D slider controls depth",18,176,0.42f,colors.ink);
-        UI::DrawText("A Load   X Rescan   B Back",18,211,0.40f,colors.accentDark);
+        UI::FillRect(12,34,184,58,colors.panel);
+        UI::DrawText("3D Model Viewer",20,42,0.62f,colors.ink);
+        UI::DrawText(loadedName,20,67,0.40f,colors.accentDark);
+        UI::DrawText("Use the 3D slider for depth",18,211,0.40f,colors.accentDark);
     }
 
     void DrawControls()
