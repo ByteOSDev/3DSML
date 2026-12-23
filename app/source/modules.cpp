@@ -71,6 +71,7 @@ namespace
     int settingsSection = 0;
     int settingsItem = 0;
     int updaterSelection = 0;
+    bool updatePrompt = false;
 
     struct SimpleEntry
     {
@@ -1986,23 +1987,14 @@ namespace
         }
         else if (settingsSection == 2)
         {
-            UI::DrawText("Original 3DS target", 18, 62, 0.48f, colors.muted);
-            UI::DrawText("Compatibility checklist", 18, 87, 0.62f, colors.ink);
-            UI::DrawText("Runtime actions remain hardware-tested only.", 18, 116,
-                0.40f, colors.muted);
-            UI::DrawText("Use TESTING.md to record each result.", 18, 143,
-                0.35f, colors.muted);
-            UI::DrawText("No New 3DS-only paths enabled", 18, 170, 0.38f, colors.muted);
+            UI::DrawCenteredText("Nothing yet, updates soon to come!", 160, 112,
+                0.43f, colors.muted);
             UI::DrawText("B Back", 18, 219, 0.36f, colors.accentDark);
         }
         else
         {
-            UI::DrawText("Launcher", 18, 62, 0.48f, colors.muted);
-            UI::DrawText("Eight icon modules", 18, 87, 0.62f, colors.ink);
-            UI::DrawText("Icons use a fixed, low-memory layout.", 18, 116,
-                0.40f, colors.muted);
-            UI::DrawText("Updater and app navigation are available.", 18, 143,
-                0.35f, colors.muted);
+            UI::DrawCenteredText("Nothing yet, updates soon to come!", 160, 112,
+                0.43f, colors.muted);
             UI::DrawText("B Back", 18, 219, 0.36f, colors.accentDark);
         }
     }
@@ -2119,14 +2111,27 @@ namespace Modules
         }
         if (app == Launcher::App::Updater)
         {
-            UI::DrawText("Updater", 18, 18, 0.72f, colors.ink);
-            UI::DrawText("3DSML", 18, 55, 0.46f, updaterSelection == 0 ? colors.accentDark : colors.ink);
-            UI::DrawText("Homebrew apps (open Store)", 18, 83, 0.42f, updaterSelection == 1 ? colors.accentDark : colors.ink);
-            UI::DrawText("Luma3DS / Rosalina", 18, 111, 0.42f, updaterSelection == 2 ? colors.accentDark : colors.ink);
-            UI::DrawText("GodMode9", 18, 139, 0.42f, updaterSelection == 3 ? colors.accentDark : colors.ink);
-            UI::DrawText(Settings::UpdateChannelName(), 18, 172, 0.38f, colors.muted);
-            UI::DrawText(Settings::UpdateMessage(), 18, 191, 0.34f, colors.accentDark);
-            UI::DrawText("A Select   Y Check   X Download   B Back", 8, 219, 0.29f, colors.muted);
+            UI::DrawText("Updater", 18, 12, 0.68f, colors.ink);
+            const char* updaterItems[] = {
+                "3DSML", "Homebrew apps", "Luma3DS / Rosalina",
+                "GodMode9", "Switch build", "Check for updates"
+            };
+            for (int i = 0; i < 6; ++i)
+            {
+                const float y = 43.0f + i * 25.0f;
+                UI::DrawButton(updaterItems[i], 12, y, 296, updaterSelection == i);
+            }
+            UI::DrawText(Settings::UpdateChannelName(), 18, 197, 0.34f, colors.muted);
+            UI::DrawText(Settings::UpdateMessage(), 18, 211, 0.29f, colors.accentDark);
+            UI::DrawText("A Select   X Check all   B Back", 8, 229, 0.28f, colors.muted);
+            if (updatePrompt)
+            {
+                UI::FillRect(18, 70, 284, 94, colors.line);
+                UI::FillRect(20, 72, 280, 90, colors.panel);
+                UI::DrawText("Update available", 32, 82, 0.58f, colors.ink);
+                UI::DrawText(Settings::UpdateMessage(), 32, 111, 0.34f, colors.muted);
+                UI::DrawText("A Download   B Later", 32, 139, 0.38f, colors.accentDark);
+            }
             UI::DrawPopup();
             return;
         }
@@ -2395,20 +2400,39 @@ namespace Modules
                 if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
                 return app;
             }
+            if (updatePrompt)
+            {
+                if (pressed & KEY_B)
+                    updatePrompt = false;
+                else if (pressed & KEY_A)
+                {
+                    updatePrompt = false;
+                    if (!Settings::DownloadLatestUpdate())
+                        UI::ShowPopup("Update download failed", Settings::UpdateMessage());
+                    else
+                        UI::ShowPopup("Download complete", Settings::UpdateMessage());
+                }
+                return app;
+            }
             if (pressed & KEY_UP && updaterSelection > 0) --updaterSelection;
-            if (pressed & KEY_DOWN && updaterSelection < 3) ++updaterSelection;
+            if (pressed & KEY_DOWN && updaterSelection < 5) ++updaterSelection;
             if (pressed & KEY_A && updaterSelection == 1)
                 return Launcher::App::Store;
             if (pressed & KEY_A && updaterSelection == 2)
                 UI::ShowPopup("Luma3DS / Rosalina", "Rosalina is part of Luma3DS boot.firm. Verified package staging is not implemented yet.");
             if (pressed & KEY_A && updaterSelection == 3)
                 UI::ShowPopup("GodMode9", "Verified archive extraction and safe file placement are required before automatic updates can be enabled.");
-            if (pressed & KEY_A && updaterSelection == 0)
+            if (pressed & KEY_A && updaterSelection == 4)
                 Settings::ToggleUpdateChannel();
-            if (pressed & KEY_Y && updaterSelection == 0 && !Settings::CheckForUpdates())
-                UI::ShowPopup("Update check failed", Settings::UpdateMessage());
-            if (pressed & KEY_X && updaterSelection == 0 && !Settings::DownloadLatestUpdate())
-                UI::ShowPopup("Update download failed", Settings::UpdateMessage());
+            if (pressed & KEY_X)
+            {
+                if (!Settings::CheckForUpdates())
+                    UI::ShowPopup("Update check failed", Settings::UpdateMessage());
+                else if (Settings::UpdateAvailable())
+                    updatePrompt = true;
+                else
+                    UI::ShowPopup("No updates found", Settings::UpdateMessage());
+            }
         }
         if (app == Launcher::App::Music)
         {
