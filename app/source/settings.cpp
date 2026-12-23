@@ -56,7 +56,7 @@ namespace Settings
             if (disk.theme < static_cast<unsigned char>(Theme::Count))
                 state.theme = static_cast<Theme>(disk.theme);
             state.animations = disk.animations != 0;
-            state.lastApp = disk.lastApp < 7 ? disk.lastApp : 0;
+            state.lastApp = disk.lastApp < 8 ? disk.lastApp : 0;
             state.updatePrereleases = disk.updatePrereleases != 0;
         }
         else
@@ -70,7 +70,7 @@ namespace Settings
                 if (legacyDisk.theme < static_cast<unsigned char>(Theme::Count))
                     state.theme = static_cast<Theme>(legacyDisk.theme);
                 state.animations = legacyDisk.animations != 0;
-                state.lastApp = legacyDisk.lastApp < 7 ? legacyDisk.lastApp : 0;
+                state.lastApp = legacyDisk.lastApp < 8 ? legacyDisk.lastApp : 0;
             }
             // Read the three-byte format used by v0.2.0-dev.1/dev.2.
             else
@@ -82,7 +82,7 @@ namespace Settings
                 if (legacy[0] < static_cast<unsigned char>(Theme::Count))
                     state.theme = static_cast<Theme>(legacy[0]);
                 state.animations = legacy[1] != 0;
-                state.lastApp = legacy[2] < 7 ? legacy[2] : 0;
+                state.lastApp = legacy[2] < 8 ? legacy[2] : 0;
             }
         }
         std::fclose(file);
@@ -150,7 +150,7 @@ namespace Settings
 
     void SetLastApp(u8 app)
     {
-        state.lastApp = app < 7 ? app : 0;
+        state.lastApp = app < 8 ? app : 0;
     }
 
     void Reset()
