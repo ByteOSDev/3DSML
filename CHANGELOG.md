@@ -1,5 +1,21 @@
 # Version history
 
+## [Unreleased]
+
+### Added
+- Optional automatic 3DSML-only update checks when Wi-Fi is connected, with an enable/disable setting in General settings.
+- Shared HTTPS certificate setup that also loads certificates from the Luma3DS CA bundle at `sdmc:/config/ssl/cacert.pem` when present.
+
+### Fixed
+- Kept tab labels stationary while the selection highlight animates between tabs.
+- Simplified the Music launcher icon.
+- Increased the updater action hints for better readability.
+- Corrected compact beta-tag parsing so tags such as `b0.3_2` normalize correctly.
+
+### Changed
+- L/R shoulder buttons now mirror left/right navigation across the launcher and tabbed views.
+- The Updater now checks only 3DSML releases; the release channel remains configurable.
+
 ## [0.3.0-beta.2] — 2026-12-23
 
 ### Fixed
