@@ -22,7 +22,7 @@ int main(int, char**)
     bool inModule = false;
     int animationFrame = 0;
     int transitionFrame = 0;
-    bool autoCheckAttempted = false;
+    u64 nextAutoCheckTime = 0;
     char yacmPath[192] = "sdmc:/";
 
     while (aptMainLoop())
@@ -33,10 +33,13 @@ int main(int, char**)
         const u32 pressed = hidKeysDown();
         const u32 held = hidKeysHeld();
 
-        if (!inModule && !autoCheckAttempted &&
-            Settings::Current().autoCheckUpdates && osGetWifiStrength() > 0)
+        // Run the first check as soon as the app starts, then repeat every
+        // five minutes. A failed/offline attempt is retried on the same cadence.
+        // The existing Settings toggle still controls whether automatic checks run.
+        const u64 now = osGetTime();
+        if (Settings::Current().autoCheckUpdates && now >= nextAutoCheckTime)
         {
-            autoCheckAttempted = true;
+            nextAutoCheckTime = now + 5ULL * 60ULL * 1000ULL;
             if (Settings::CheckForUpdates() && Settings::UpdateAvailable())
                 UI::ShowPopup("3DSML update available", Settings::UpdateMessage());
         }
