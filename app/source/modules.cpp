@@ -2114,16 +2114,16 @@ namespace Modules
             UI::DrawText("Updater", 18, 12, 0.68f, colors.ink);
             const char* updaterItems[] = {
                 "3DSML", "Homebrew apps", "Luma3DS / Rosalina",
-                "GodMode9", "Switch build", "Check all"
+                "GodMode9", "Switch build"
             };
-            for (int i = 0; i < 6; ++i)
+            for (int i = 0; i < 5; ++i)
             {
                 const float y = 43.0f + i * 25.0f;
                 UI::DrawButton(updaterItems[i], 12, y, 296, updaterSelection == i);
             }
-            UI::DrawText(Settings::UpdateChannelName(), 18, 197, 0.34f, colors.muted);
-            UI::DrawText(Settings::UpdateMessage(), 18, 211, 0.29f, colors.accentDark);
-            UI::DrawText("A Select   X Check all   B Back", 8, 229, 0.28f, colors.muted);
+            UI::DrawText(Settings::UpdateChannelName(), 18, 174, 0.36f, colors.muted);
+            UI::DrawText(Settings::UpdateMessage(), 18, 193, 0.32f, colors.accentDark);
+            UI::DrawText("A Check updates   X Check all   B Back", 8, 220, 0.28f, colors.muted);
             if (updatePrompt)
             {
                 UI::FillRect(18, 70, 284, 94, colors.line);
@@ -2415,7 +2415,16 @@ namespace Modules
                 return app;
             }
             if (pressed & KEY_UP && updaterSelection > 0) --updaterSelection;
-            if (pressed & KEY_DOWN && updaterSelection < 5) ++updaterSelection;
+            if (pressed & KEY_DOWN && updaterSelection < 4) ++updaterSelection;
+            if (pressed & KEY_A && updaterSelection == 0)
+            {
+                if (!Settings::CheckForUpdates())
+                    UI::ShowPopup("Update check failed", Settings::UpdateMessage());
+                else if (Settings::UpdateAvailable())
+                    updatePrompt = true;
+                else
+                    UI::ShowPopup("No updates found", Settings::UpdateMessage());
+            }
             if (pressed & KEY_A && updaterSelection == 1)
                 return Launcher::App::Store;
             if (pressed & KEY_A && updaterSelection == 2)
@@ -2431,7 +2440,7 @@ namespace Modules
                 else if (Settings::UpdateAvailable())
                     updatePrompt = true;
                 else
-                    UI::ShowPopup("No updates found", "3DSML is up to date. Other component checks are not available yet.");
+                    UI::ShowPopup("No updates found", "3DSML is up to date. Additional component checks are coming.");
             }
         }
         if (app == Launcher::App::Music)
