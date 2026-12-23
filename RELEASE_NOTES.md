@@ -51,3 +51,19 @@ Version 0.3.0 groups the launcher, updater, YACM, status-bar, networking, and po
 
 ## Validation
 Build from the repository Makefile and complete the checklist in `TESTING.md` before treating this as a hardware-validated release.
+
+## Beta 2 QR downloads
+
+Scan the matching QR code to download the Beta 2 build directly.
+
+### Homebrew Launcher (`.3dsx`)
+
+![3DSML Beta 2 3DSX download QR](https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.3.0-beta.2%2F3DSML.3dsx)
+
+[Download 3DSML Beta 2 (.3dsx)](https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0-beta.2/3DSML.3dsx)
+
+### Installable title (`.cia`)
+
+![3DSML Beta 2 CIA download QR](https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.3.0-beta.2%2F3DSML.cia)
+
+[Download 3DSML Beta 2 (.cia)](https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0-beta.2/3DSML.cia)
