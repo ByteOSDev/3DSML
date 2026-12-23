@@ -370,14 +370,14 @@ namespace Settings
             unsigned major = 0, minor = 0, patch = 0, beta = 0;
             int consumed = 0;
             if (std::sscanf(input, "b%u.%u_%u%n", &major, &minor, &beta, &consumed) == 3 &&
-                input[consumed] == '\\0')
+                input[consumed] == '\0')
             {
                 std::snprintf(output, capacity, "%u.%u.0-beta.%u", major, minor, beta);
                 return true;
             }
             consumed = 0;
             if (std::sscanf(input, "b%u.%u.%u_%u%n", &major, &minor, &patch, &beta,
-                &consumed) == 4 && input[consumed] == '\\0')
+                &consumed) == 4 && input[consumed] == '\0')
             {
                 std::snprintf(output, capacity, "%u.%u.%u-beta.%u",
                     major, minor, patch, beta);
