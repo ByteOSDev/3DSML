@@ -44,17 +44,18 @@ namespace
         return written > 0;
     }
 
-    void AddLumaPemBundle(httpcContext* context)
+    unsigned AddLumaPemBundle(httpcContext* context)
     {
         FILE* file = std::fopen(LUMA_CA_BUNDLE, "rb");
         if (!file)
-            return;
+            return 0;
 
         char line[512] = {};
         char encoded[8192] = {};
         size_t encodedSize = 0;
         bool insideCertificate = false;
         u8 der[6144] = {};
+        unsigned added = 0;
 
         while (std::fgets(line, sizeof(line), file))
         {
@@ -68,8 +69,9 @@ namespace
             if (insideCertificate && std::strstr(line, "-----END CERTIFICATE-----"))
             {
                 u32 derSize = 0;
-                if (DecodeBase64(encoded, der, sizeof(der), &derSize))
-                    httpcAddTrustedRootCA(context, der, derSize);
+                if (DecodeBase64(encoded, der, sizeof(der), &derSize) &&
+                    R_SUCCEEDED(httpcAddTrustedRootCA(context, der, derSize)))
+                    ++added;
                 insideCertificate = false;
                 encodedSize = 0;
                 continue;
@@ -93,6 +95,7 @@ namespace
         }
 
         std::fclose(file);
+        return added;
     }
 }
 
@@ -103,17 +106,30 @@ namespace Network
         if (!context)
             return -1;
 
-        Result result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_CyberTrust);
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_AddTrust_External_CA);
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_COMODO);
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_USERTrust);
-        if (R_SUCCEEDED(result))
-            result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_DigiCert_EV);
-        if (R_SUCCEEDED(result))
-            AddLumaPemBundle(context);
-        return result;
+        // Some system SSL databases do not contain every optional root. Try
+        // each available root independently so one missing certificate does
+        // not prevent later certificates from being attached to the request.
+        const SSLC_DefaultRootCert roots[] = {
+            SSLC_DefaultRootCert_CyberTrust,
+            SSLC_DefaultRootCert_AddTrust_External_CA,
+            SSLC_DefaultRootCert_COMODO,
+            SSLC_DefaultRootCert_USERTrust,
+            SSLC_DefaultRootCert_DigiCert_EV
+        };
+        unsigned added = 0;
+        Result firstError = 0;
+        for (const SSLC_DefaultRootCert root : roots)
+        {
+            const Result result = httpcAddDefaultCert(context, root);
+            if (R_SUCCEEDED(result))
+                ++added;
+            else if (R_SUCCEEDED(firstError))
+                firstError = result;
+        }
+
+        added += AddLumaPemBundle(context);
+        // Keep normal TLS certificate verification enabled. If no trusted
+        // root could be loaded, return the first SSL service error.
+        return added > 0 ? 0 : (R_FAILED(firstError) ? firstError : -1);
     }
 }
