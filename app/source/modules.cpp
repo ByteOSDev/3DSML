@@ -2130,28 +2130,6 @@ namespace Modules
             UI::DrawPopup();
             return;
         }
-        if (app == Launcher::App::Updater)
-        {
-            if (UI::PopupVisible())
-            {
-                if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
-                return app;
-            }
-            if (pressed & KEY_UP && updaterSelection > 0) --updaterSelection;
-            if (pressed & KEY_DOWN && updaterSelection < 3) ++updaterSelection;
-            if (pressed & KEY_A && updaterSelection == 1)
-                return Launcher::App::Store;
-            if (pressed & KEY_A && updaterSelection == 2)
-                UI::ShowPopup("Luma3DS / Rosalina", "Rosalina is part of Luma3DS boot.firm. Verified package staging is not implemented yet.");
-            if (pressed & KEY_A && updaterSelection == 3)
-                UI::ShowPopup("GodMode9", "Verified archive extraction and safe file placement are required before automatic updates can be enabled.");
-            if (pressed & KEY_A && updaterSelection == 0)
-                Settings::ToggleUpdateChannel();
-            if (pressed & KEY_Y && updaterSelection == 0 && !Settings::CheckForUpdates())
-                UI::ShowPopup("Update check failed", Settings::UpdateMessage());
-            if (pressed & KEY_X && updaterSelection == 0 && !Settings::DownloadLatestUpdate())
-                UI::ShowPopup("Update download failed", Settings::UpdateMessage());
-        }
         if (app == Launcher::App::Music)
         {
             if (!musicLoaded)
@@ -2409,6 +2387,28 @@ namespace Modules
                 if (settingsSection != 0)
                     Settings::Reset();
             }
+        }
+        if (app == Launcher::App::Updater)
+        {
+            if (UI::PopupVisible())
+            {
+                if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
+                return app;
+            }
+            if (pressed & KEY_UP && updaterSelection > 0) --updaterSelection;
+            if (pressed & KEY_DOWN && updaterSelection < 3) ++updaterSelection;
+            if (pressed & KEY_A && updaterSelection == 1)
+                return Launcher::App::Store;
+            if (pressed & KEY_A && updaterSelection == 2)
+                UI::ShowPopup("Luma3DS / Rosalina", "Rosalina is part of Luma3DS boot.firm. Verified package staging is not implemented yet.");
+            if (pressed & KEY_A && updaterSelection == 3)
+                UI::ShowPopup("GodMode9", "Verified archive extraction and safe file placement are required before automatic updates can be enabled.");
+            if (pressed & KEY_A && updaterSelection == 0)
+                Settings::ToggleUpdateChannel();
+            if (pressed & KEY_Y && updaterSelection == 0 && !Settings::CheckForUpdates())
+                UI::ShowPopup("Update check failed", Settings::UpdateMessage());
+            if (pressed & KEY_X && updaterSelection == 0 && !Settings::DownloadLatestUpdate())
+                UI::ShowPopup("Update download failed", Settings::UpdateMessage());
         }
         if (app == Launcher::App::Music)
         {
