@@ -113,6 +113,7 @@ int main(int, char**)
             C2D_TargetClear(UI::TopRightTarget(), colors.background);
         }
 
+        C3D_DepthTest(false,GPU_ALWAYS,GPU_WRITE_COLOR);
         C2D_SceneBegin(UI::TopTarget());
         UI::DrawStatusBar();
         if (inModule)
