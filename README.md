@@ -37,14 +37,9 @@ The current development build contains:
 - Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety. Its topic navigation does not wrap around.
 - Power menu includes Power off, Restart, and Homebrew Launcher; Sleep was removed.
 
-### Downloads — v0.3.0-beta.3
+#### Installation
 
-The links below become active after the Beta 3 release is published.
-The QR codes are displayed large and centered below. On a GitHub release page, look in the **release description** for the **QR Codes** section; it appears above the Assets list. If that section is not shown, use the [QR archive](docs/qr/RELEASE_QR_CODES.md).
-
-#### Installable title (`.cia`)
-
-QR codes for current and previous builds are indexed in [the QR archive](docs/qr/RELEASE_QR_CODES.md).
+QR codes and links for current and previous builds are indexed in [the archive](docs/qr/downloads.md).
 
 **Important:** This is a hardware-unvalidated development release. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays bounded 16-bit PCM WAV files and has streaming Ogg Vorbis/MP3 backends when their optional ports are installed. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
 
