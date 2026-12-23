@@ -12,6 +12,8 @@
 ### Fixed
 - Corrected YACM title-action selection state so changing actions cannot carry over a previous delete confirmation.
 - Fixed model filename truncation warnings in the OBJ viewer.
+- Made OBJ scanning ignore directories, accept uppercase `.OBJ` extensions, and restore the built-in cube after a failed model load.
+- Hardened WAV chunk parsing against malformed chunk lengths and integer overflow.
 
 ### Changed
 - Advanced the project version to `0.4.0-beta.2`.
