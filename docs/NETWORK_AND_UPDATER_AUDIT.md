@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-23  
 **Target:** Original Nintendo 3DS (ARMv6K / libctru)  
-**Status:** Source review only. This branch has not yet been compiled or tested on hardware.
+**Status:** Source review only. The latest beta.14 changes have not yet been compiled or tested on hardware.
 
 ## Confirmed issues found in beta.13
 
@@ -16,7 +16,7 @@
 6. **Store catalogs exposed only the first ten results.** The source allowed up to 24 entries but prevented selection beyond index 9. The list now scrolls through the available entries.
 7. **Settings mixed appearance controls and update actions.** The update channel, check, and download actions have moved into a dedicated Updater launcher app.
 8. **Launcher navigation had no all-app position indicator.** The home screen now shows one dot per launcher app, highlights the selected app, and animates a small selection indicator. The selected tile has restrained vertical motion when animations are enabled.
-9. **Nearby CIA transfers could leave partial files and trust the received filename.** The receiver now restricts filenames, writes to a temporary file, checks the exact byte count, and renames only after a complete receive. The sender now sends exactly the file size recorded before transfer and detects local read failures.
+10. **Nearby CIA transfers could leave partial files and trust the received filename.** The receiver now restricts filenames, writes to a temporary file, checks the exact byte count, and renames only after a complete receive. The sender now sends exactly the file size recorded before transfer and detects local read failures.
 
 ## Remaining issues and limitations
 
