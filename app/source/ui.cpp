@@ -1,5 +1,6 @@
 #include "ui.hpp"
 #include "settings.hpp"
+#include <cstdio>
 
 namespace
 {
@@ -7,6 +8,9 @@ namespace
     C3D_RenderTarget* topTarget = nullptr;
     C3D_RenderTarget* bottomTarget = nullptr;
     bool ptmuReady = false;
+    bool popupVisible = false;
+    char popupTitle[48] = {};
+    char popupMessage[128] = {};
     UI::Palette palette = {
         C2D_Color32(241, 237, 228, 255), C2D_Color32(255, 255, 255, 255),
         C2D_Color32(37, 43, 53, 255), C2D_Color32(116, 125, 137, 255),
@@ -186,6 +190,28 @@ namespace UI
         for (int index = 0; index < 5; ++index)
             if (index < battery)
                 FillRect(354 + index * 4, 10, 3, 7, charging ? colors.accent : icon);
+    }
+
+    void ShowPopup(const char* title, const char* message)
+    {
+        std::snprintf(popupTitle, sizeof(popupTitle), "%s", title ? title : "Notice");
+        std::snprintf(popupMessage, sizeof(popupMessage), "%s", message ? message : "");
+        popupVisible = true;
+    }
+
+    void DismissPopup() { popupVisible = false; }
+    bool PopupVisible() { return popupVisible; }
+
+    void DrawPopup()
+    {
+        if (!popupVisible) return;
+        const Palette& colors = Colors();
+        FillRect(24, 66, 272, 108, colors.line);
+        FillRect(26, 68, 268, 104, colors.panel);
+        FillRect(26, 68, 268, 22, colors.accentDark);
+        DrawText(popupTitle, 36, 73, 0.43f, colors.panel);
+        DrawText(popupMessage, 36, 101, 0.34f, colors.ink);
+        DrawText("A / B  Close", 36, 151, 0.36f, colors.accentDark);
     }
 
     void DrawButton(const char* label, float x, float y, float width, bool selected)
