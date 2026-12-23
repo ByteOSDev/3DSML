@@ -56,7 +56,7 @@ namespace
         u32 type;
         char productCode[24];
     };
-    constexpr int MAX_INSTALLED_TITLES = 32;
+    constexpr int MAX_INSTALLED_TITLES = 128;
     InstalledTitle installedTitles[MAX_INSTALLED_TITLES] = {};
     int installedTitleCount = 0;
     int selectedTitle = 0;
@@ -962,7 +962,7 @@ namespace
             output.version = info[index].version;
             output.type = info[index].titleType;
             if (productCode[0])
-                std::snprintf(output.productCode, sizeof(output.productCode), "%s", productCode);
+                std::snprintf(output.productCode, sizeof(output.productCode), "%.*s",\n                    static_cast<int>(sizeof(output.productCode) - 1), productCode);
             else
                 std::snprintf(output.productCode, sizeof(output.productCode), "%016llX",
                     static_cast<unsigned long long>(titleIds[index]));
@@ -1844,7 +1844,7 @@ namespace
             FormatSize(title.size, size, sizeof(size));
             std::snprintf(version, sizeof(version), "%u", title.version);
             UI::DrawText("Title details", 16, 51, 0.60f, colors.ink);
-            UI::DrawText("Installed title", 18, 84, 0.58f, colors.accentDark);
+            UI::DrawText(title.productCode, 18, 84, 0.58f, colors.accentDark);
             UI::DrawText("Title ID", 18, 119, 0.40f, colors.muted);
             UI::DrawText(id, 18, 139, 0.42f, colors.ink);
             UI::DrawText("Version", 18, 165, 0.40f, colors.muted);
@@ -1854,7 +1854,7 @@ namespace
             UI::DrawText("B back", 16, 219, 0.38f, colors.accentDark);
             return;
         }
-        UI::DrawText("Installed titles", 16, 51, 0.48f, colors.ink);
+        UI::DrawText("Installed titles", 16, 51, 0.48f, colors.ink);\n        char countText[24] = {};\n        std::snprintf(countText, sizeof(countText), "%d loaded", installedTitleCount);\n        UI::DrawText(countText, 246, 51, 0.34f, colors.muted);
         UI::DrawText(hideNumericTitles ? "Numeric IDs hidden" : "All titles shown",
             176, 51, 0.36f, colors.muted);
         for (int i = titleScroll; i < installedTitleCount && i < titleScroll + 10; ++i)
