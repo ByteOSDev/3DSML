@@ -289,7 +289,7 @@ namespace Settings
             if (static_cast<u32>(result) == 0xDBA0A03C ||
                 static_cast<u32>(result) == 0xD8A0A03C)
                 std::snprintf(updateMessage, sizeof(updateMessage),
-                    "HTTPS request failed. Check system date/time, Wi-Fi, and DNS.");
+                    "TLS validation failed. Check system date/time and SD:/config/ssl/cacert.pem.");
             else
                 std::snprintf(updateMessage, sizeof(updateMessage),
                     "GitHub request failed: 0x%08lX", static_cast<unsigned long>(result));
