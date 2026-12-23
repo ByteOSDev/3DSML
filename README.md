@@ -50,11 +50,6 @@ The QR codes are displayed large and centered below. On a GitHub release page, l
 
 #### Installable title (`.cia`)
 
-<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.3.0-beta.3%2F3DSML.cia" alt="Beta 3 CIA download QR code" width="420" /></p>
-<p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0-beta.3/3DSML.cia">Download 3DSML.cia</a></p>
-
-[Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0/3DSML.cia)
-
 QR codes for current and previous builds are indexed in [the QR archive](docs/qr/RELEASE_QR_CODES.md).
 
 **Important:** This is a hardware-unvalidated development release. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays bounded 16-bit PCM WAV files and has streaming Ogg Vorbis/MP3 backends when their optional ports are installed. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
