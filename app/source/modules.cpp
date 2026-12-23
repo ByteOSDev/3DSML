@@ -69,6 +69,7 @@ namespace
     char statusMessage[64] = "Ready";
     int settingsSection = 0;
     int settingsItem = 0;
+    int updaterSelection = 0;
 
     struct SimpleEntry
     {
@@ -1846,12 +1847,9 @@ namespace
                 0.62f, settingsItem == 0 ? colors.accentDark : colors.ink);
             UI::DrawText("Disable motion for a calmer interface", 18, 145,
                 0.38f, colors.muted);
-            UI::DrawText("Update channel", 18, 169, 0.42f, colors.muted);
-            UI::DrawText(Settings::UpdateChannelName(), 18, 187, 0.50f,
-                settingsItem == 1 ? colors.accentDark : colors.ink);
-            UI::DrawText(Settings::UpdateMessage(), 150, 187, 0.30f, colors.muted);
-            UI::DrawText("A change/check   X download   B back", 18, 219, 0.34f,
-                colors.accentDark);
+            UI::DrawText("Updates are managed in the Updater app.", 18, 171, 0.42f, colors.muted);
+            UI::DrawText("Open Updater from the home screen.", 18, 192, 0.38f, colors.accentDark);
+            UI::DrawText("A Toggle   B Back", 18, 219, 0.36f, colors.accentDark);
         }
         else if (settingsSection == 1)
         {
@@ -1877,10 +1875,10 @@ namespace
         else
         {
             UI::DrawText("Launcher", 18, 62, 0.48f, colors.muted);
-            UI::DrawText("Five icon modules", 18, 87, 0.62f, colors.ink);
+            UI::DrawText("Eight icon modules", 18, 87, 0.62f, colors.ink);
             UI::DrawText("Icons use a fixed, low-memory layout.", 18, 116,
                 0.40f, colors.muted);
-            UI::DrawText("Reordering and visibility are planned next.", 18, 143,
+            UI::DrawText("Updater and app navigation are available.", 18, 143,
                 0.35f, colors.muted);
             UI::DrawText("B Back", 18, 219, 0.36f, colors.accentDark);
         }
@@ -1929,6 +1927,15 @@ namespace Modules
             UI::DrawText("Safe console action menu", 18, 82, 0.48f, colors.muted);
             UI::DrawText("Actions require physical-console validation", 18, 119,
                 0.42f, colors.accentDark);
+            UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
+            return;
+        }
+        if (app == Launcher::App::Updater)
+        {
+            UI::DrawText("Updater", 18, 48, 0.86f, colors.ink);
+            UI::DrawText("Updates for 3DSML and homebrew", 18, 82, 0.48f, colors.muted);
+            UI::DrawText("Luma3DS and Rosalina are updated together.", 18, 119, 0.42f, colors.accentDark);
+            UI::DrawText("GodMode9 needs verified archive extraction.", 18, 147, 0.38f, colors.muted);
             UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
             return;
         }
@@ -1986,6 +1993,41 @@ namespace Modules
             DrawSettings(colors);
             UI::DrawPopup();
             return;
+        }
+        if (app == Launcher::App::Updater)
+        {
+            UI::DrawText("Updater", 18, 18, 0.72f, colors.ink);
+            UI::DrawText("3DSML", 18, 55, 0.46f, updaterSelection == 0 ? colors.accentDark : colors.ink);
+            UI::DrawText("Homebrew apps (open Store)", 18, 83, 0.42f, updaterSelection == 1 ? colors.accentDark : colors.ink);
+            UI::DrawText("Luma3DS / Rosalina", 18, 111, 0.42f, updaterSelection == 2 ? colors.accentDark : colors.ink);
+            UI::DrawText("GodMode9", 18, 139, 0.42f, updaterSelection == 3 ? colors.accentDark : colors.ink);
+            UI::DrawText(Settings::UpdateChannelName(), 18, 172, 0.38f, colors.muted);
+            UI::DrawText(Settings::UpdateMessage(), 18, 191, 0.34f, colors.accentDark);
+            UI::DrawText("A Select   Y Check   X Download   B Back", 8, 219, 0.29f, colors.muted);
+            UI::DrawPopup();
+            return;
+        }
+        if (app == Launcher::App::Updater)
+        {
+            if (UI::PopupVisible())
+            {
+                if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
+                return app;
+            }
+            if (pressed & KEY_UP && updaterSelection > 0) --updaterSelection;
+            if (pressed & KEY_DOWN && updaterSelection < 3) ++updaterSelection;
+            if (pressed & KEY_A && updaterSelection == 1)
+                return Launcher::App::Store;
+            if (pressed & KEY_A && updaterSelection == 2)
+                UI::ShowPopup("Luma3DS / Rosalina", "Rosalina is part of Luma3DS boot.firm. Verified package staging is not implemented yet.");
+            if (pressed & KEY_A && updaterSelection == 3)
+                UI::ShowPopup("GodMode9", "Verified archive extraction and safe file placement are required before automatic updates can be enabled.");
+            if (pressed & KEY_A && updaterSelection == 0)
+                Settings::ToggleUpdateChannel();
+            if (pressed & KEY_Y && updaterSelection == 0 && !Settings::CheckForUpdates())
+                UI::ShowPopup("Update check failed", Settings::UpdateMessage());
+            if (pressed & KEY_X && updaterSelection == 0 && !Settings::DownloadLatestUpdate())
+                UI::ShowPopup("Update download failed", Settings::UpdateMessage());
         }
         if (app == Launcher::App::Music)
         {
@@ -2212,7 +2254,7 @@ namespace Modules
             if (touchPressed && touch.py >= 16 && touch.py < 45)
                 settingsSection = touch.px < 80 ? 0 : touch.px < 156 ? 1 :
                     touch.px < 232 ? 2 : 3;
-            const int maxSettingsItem = settingsSection == 0 ? 1 : 0;
+            const int maxSettingsItem = 0;
             if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
             if (pressed & KEY_DOWN && settingsItem < maxSettingsItem) ++settingsItem;
             if (settingsSection == 1 && (pressed & (KEY_A | KEY_L | KEY_R)))
@@ -2228,19 +2270,8 @@ namespace Modules
             }
             if (settingsSection == 0 && (pressed & KEY_A))
             {
-                if (settingsItem == 0)
-                    Settings::SetAnimations(!Settings::Current().animations);
-                else
-                    Settings::ToggleUpdateChannel();
+                Settings::SetAnimations(!Settings::Current().animations);
                 Settings::Save();
-            }
-            if (settingsSection == 0 && settingsItem == 1 && (pressed & KEY_Y))
-            {
-                if (!Settings::CheckForUpdates()) UI::ShowPopup("Update check failed", Settings::UpdateMessage());
-            }
-            else if (settingsSection == 0 && settingsItem == 1 && (pressed & KEY_X))
-            {
-                if (!Settings::DownloadLatestUpdate()) UI::ShowPopup("Update download failed", Settings::UpdateMessage());
             }
             if (pressed & KEY_X)
             {
