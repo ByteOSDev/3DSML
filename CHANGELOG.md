@@ -2,6 +2,19 @@
 
 Notable project changes are recorded here. Dates use ISO 8601 format.
 
+## [0.2.0-beta.12] — 2026-12-22
+
+Updater diagnostics and 3DS-style status bar.
+
+### Fixed
+- Added a 20-second response timeout and GitHub `Accept` header to updater requests.
+- Updater failures now distinguish unavailable HTTP service, request result codes, HTTP status codes, and empty responses.
+- Added DigiCert root support while retaining HTTPS certificate verification for GitHub and Store requests.
+
+### Changed
+- Replaced the ambiguous `READY` label with `IDLE`, meaning no install/download operation is currently active.
+- Added Wi-Fi strength bars and PTMU battery bars to the top status bar in a compact HOME-menu-inspired layout.
+
 ## [0.2.0-beta.11] — 2026-12-22
 
 Store catalog browsing and downloads.

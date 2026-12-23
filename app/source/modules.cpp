@@ -151,6 +151,8 @@ namespace
         if (R_SUCCEEDED(result))
             result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_USERTrust);
         if (R_SUCCEEDED(result))
+            result = httpcAddDefaultCert(&context, SSLC_DefaultRootCert_DigiCert_EV);
+        if (R_SUCCEEDED(result))
             result = httpcAddRequestHeaderField(&context, "User-Agent", "3DSML Store");
         if (R_SUCCEEDED(result))
             result = httpcBeginRequest(&context);

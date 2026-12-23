@@ -175,21 +175,32 @@ namespace Settings
         Result result = httpcOpenContext(context, HTTPC_METHOD_GET, url, 1);
         if (R_SUCCEEDED(result))
             result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_USERTrust);
+        // GitHub may serve a chain rooted in DigiCert on some edge nodes.
+        // Keep certificate verification enabled while accepting both roots
+        // available in the Original 3DS libctru service.
+        if (R_SUCCEEDED(result))
+            result = httpcAddDefaultCert(context, SSLC_DefaultRootCert_DigiCert_EV);
         if (R_SUCCEEDED(result))
             result = httpcSetKeepAlive(context, HTTPC_KEEPALIVE_ENABLED);
         if (R_SUCCEEDED(result))
             result = httpcAddRequestHeaderField(context, "User-Agent", "3DSML");
         if (R_SUCCEEDED(result))
+            result = httpcAddRequestHeaderField(context, "Accept", "application/vnd.github+json");
+        if (R_SUCCEEDED(result))
             result = httpcBeginRequest(context);
         if (R_SUCCEEDED(result) && status)
-            result = httpcGetResponseStatusCode(context, status);
+            result = httpcGetResponseStatusCodeTimeout(context, status,
+                static_cast<u64>(20) * 1000000000ULL);
         return result;
     }
 
     static bool ReadReleases(char* response, unsigned capacity)
     {
         if (R_FAILED(httpcInit(0)))
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage), "HTTP service unavailable");
             return false;
+        }
         httpcContext context = {};
         u32 status = 0;
         Result result = OpenGithubRequest(&context, RELEASES_URL, &status);
@@ -214,7 +225,24 @@ namespace Settings
         response[downloaded < capacity ? downloaded : capacity - 1] = '\0';
         httpcCloseContext(&context);
         httpcExit();
-        return status == 200 && downloaded > 0;
+        if (R_FAILED(result))
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage),
+                "GitHub request failed: 0x%08lX", static_cast<unsigned long>(result));
+            return false;
+        }
+        if (status != 200)
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage),
+                "GitHub HTTP status: %lu", static_cast<unsigned long>(status));
+            return false;
+        }
+        if (downloaded == 0)
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage), "GitHub returned no data");
+            return false;
+        }
+        return true;
     }
 
     static bool FindRelease(const char* response, char* tag, unsigned tagCapacity)
@@ -247,11 +275,7 @@ namespace Settings
         std::memset(response, 0, sizeof(response));
         std::memset(latestTag, 0, sizeof(latestTag));
         if (!ReadReleases(response, sizeof(response)))
-        {
-            std::snprintf(updateMessage, sizeof(updateMessage),
-                "GitHub check failed; check Wi-Fi");
             return false;
-        }
         if (!FindRelease(response, latestTag, sizeof(latestTag)))
         {
             std::snprintf(updateMessage, sizeof(updateMessage), state.updatePrereleases ?

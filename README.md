@@ -1,6 +1,6 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.2.0-beta.11`
+**Current version:** `0.2.0-beta.12`
 **Status:** Active development / pre-hardware validation
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
@@ -31,6 +31,8 @@ The current development build contains:
 - HOME is blocked only during CIA installation; holding B cancels the active transfer safely.
 - GitHub updater requests use the libctru-compatible proxy/TLS flow and follow release-asset redirects.
 - Settings displays the build version directly from `VERSION`.
+- The updater uses libctru HTTP/HTTPS with certificate validation, GitHub API status diagnostics, and release redirect handling.
+- The top bar shows 3DSML, an idle-operation label, Wi-Fi strength, and battery level; `IDLE` does not mean that Wi-Fi is connected.
 - Store parses UniStore catalogs, filters 3DSX/CIA entries, and downloads selected files into a controlled 3DSML folder.
 - Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety.
 
@@ -40,19 +42,19 @@ Scan the specific code for the file you want.
 
 #### Homebrew Launcher — `3DSML.3dsx`
 
-<a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.11/3DSML.3dsx"><img src="docs/qr/3DSML-3dsx.svg" alt="3DSML 3DSX download QR" width="180"></a>
+<a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.12/3DSML.3dsx"><img src="docs/qr/3DSML-3dsx.svg" alt="3DSML 3DSX download QR" width="180"></a>
 
-[Direct `.3dsx` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.11/3DSML.3dsx)
+[Direct `.3dsx` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.12/3DSML.3dsx)
 
 ---
 
 #### Installable title — `3DSML.cia`
 
-<a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.11/3DSML.cia"><img src="docs/qr/3DSML-cia.svg" alt="3DSML CIA download QR" width="180"></a>
+<a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.12/3DSML.cia"><img src="docs/qr/3DSML-cia.svg" alt="3DSML CIA download QR" width="180"></a>
 
-[Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.11/3DSML.cia)
+[Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.12/3DSML.cia)
 
-The QR images are versioned in `docs/qr/` and point to the beta.11 GitHub release assets.
+The QR images are versioned in `docs/qr/` and point to the beta.12 GitHub release assets.
 
 **Important:** This is a hardware-unvalidated beta. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays bounded 16-bit PCM WAV files and has streaming Ogg Vorbis/MP3 backends when their optional ports are installed. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
 

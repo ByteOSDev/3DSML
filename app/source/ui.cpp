@@ -6,6 +6,7 @@ namespace
     C2D_TextBuf textBuffer = nullptr;
     C3D_RenderTarget* topTarget = nullptr;
     C3D_RenderTarget* bottomTarget = nullptr;
+    bool ptmuReady = false;
     UI::Palette palette = {
         C2D_Color32(241, 237, 228, 255), C2D_Color32(255, 255, 255, 255),
         C2D_Color32(37, 43, 53, 255), C2D_Color32(116, 125, 137, 255),
@@ -54,6 +55,7 @@ namespace UI
         }
 
         C2D_Prepare();
+        ptmuReady = R_SUCCEEDED(ptmuInit());
         topTarget = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
         bottomTarget = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
         textBuffer = C2D_TextBufNew(8192);
@@ -65,6 +67,11 @@ namespace UI
             textBuffer = nullptr;
             topTarget = nullptr;
             bottomTarget = nullptr;
+            if (ptmuReady)
+            {
+                ptmuExit();
+                ptmuReady = false;
+            }
             C2D_Fini();
             C3D_Fini();
             return false;
@@ -78,6 +85,12 @@ namespace UI
         {
             C2D_TextBufDelete(textBuffer);
             textBuffer = nullptr;
+        }
+
+        if (ptmuReady)
+        {
+            ptmuExit();
+            ptmuReady = false;
         }
 
         C2D_Fini();
@@ -144,9 +157,35 @@ namespace UI
     void DrawStatusBar()
     {
         const Palette& colors = Colors();
-        FillRect(0, 0, 400, 22, colors.ink);
-        DrawText("3DSML", 12, 5, 0.48f, colors.panel);
-        DrawText("READY", 348, 5, 0.38f, colors.panel);
+        const u32 bar = C2D_Color32(34, 37, 45, 255);
+        const u32 icon = C2D_Color32(235, 238, 244, 255);
+        FillRect(0, 0, 400, 24, bar);
+        FillRect(0, 23, 400, 1, colors.accentDark);
+        DrawText("3DSML", 10, 5, 0.48f, icon);
+        DrawText("IDLE", 278, 6, 0.32f, C2D_Color32(190, 197, 208, 255));
+
+        // Small HOME-menu-like Wi-Fi meter. A zero strength means disconnected.
+        const u8 wifi = osGetWifiStrength();
+        for (int index = 0; index < 3; ++index)
+        {
+            const float height = 4.0f + index * 3.0f;
+            FillRect(327.0f + index * 5.0f, 19.0f - height, 3.0f, height,
+                index < wifi ? icon : C2D_Color32(93, 98, 108, 255));
+        }
+
+        // PTMU reports battery levels as five coarse bars on 3DS hardware.
+        u8 battery = 0;
+        u8 charging = 0;
+        if (ptmuReady)
+        {
+            PTMU_GetBatteryLevel(&battery);
+            PTMU_GetBatteryChargeState(&charging);
+        }
+        FillRect(352, 8, 24, 11, C2D_Color32(93, 98, 108, 255));
+        FillRect(376, 11, 2, 5, icon);
+        for (int index = 0; index < 5; ++index)
+            if (index < battery)
+                FillRect(354 + index * 4, 10, 3, 7, charging ? colors.accent : icon);
     }
 
     void DrawButton(const char* label, float x, float y, float width, bool selected)

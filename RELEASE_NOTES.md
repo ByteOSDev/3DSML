@@ -1,4 +1,4 @@
-# 3DSML 0.2.0-beta.11
+# 3DSML 0.2.0-beta.12
 
 **Release stage:** Development snapshot
 **Date:** 2026-12-22
@@ -35,7 +35,10 @@
 - GitHub updater request and redirect handling compatible with the installed libctru HTTP service.
 - Clear Stable-only messaging when no stable release exists yet.
 - Settings version display sourced from `VERSION`.
-- QR codes updated to the beta.11 assets.
+- QR codes updated to the beta.12 assets.
+- Updater diagnostics and a 20-second GitHub response timeout.
+- Certificate-validated GitHub/Store requests now accept both USERTrust and DigiCert default roots.
+- 3DS-style top bar with Wi-Fi strength, battery bars, and an `IDLE` operation indicator.
 - Store app with Universal-DB as the default UniStore catalog and HTTPS custom repository downloads.
 - Offline Help app covering common beginner 3DS homebrew workflows.
 - Store catalog browsing with 3DSX/CIA filtering and selected-file downloads.
@@ -43,7 +46,7 @@
 
 ## Important limitations
 
-This is a major beta snapshot. Builds made after installing the documented ports enable Ogg Vorbis and MP3 streaming; builds without them remain WAV-only. M4A decoding remains unavailable. The updater stages an official GitHub CIA for manual installation; it does not overwrite the running title. Nearby transfer is CIA-only and writes to the inbox without installing. Installed-title export is not included because the current AM target exposes metadata but not a general CIA export operation. Store parses UniStore catalogs and downloads selected 3DSX/CIA files into `sdmc:/3ds/3DSML/downloads/`, but does not install them automatically; Universal-DB is the default source. The updater and Store keep HTTPS certificate verification enabled using libctru's USERTrust root; whether that root validates on an Original 3DS still requires physical testing. All install, playback, drawing, power, updater, Store, network, input, and handoff paths require physical Original 3DS testing.
+This is a major beta snapshot. Builds made after installing the documented ports enable Ogg Vorbis and MP3 streaming; builds without them remain WAV-only. M4A decoding remains unavailable. The updater stages an official GitHub CIA for manual installation; it does not overwrite the running title. Nearby transfer is CIA-only and writes to the inbox without installing. Installed-title export is not included because the current AM target exposes metadata but not a general CIA export operation. Store parses UniStore catalogs and downloads selected 3DSX/CIA files into `sdmc:/3DSML/downloads/`, but does not install them automatically; Universal-DB is the default source. `IDLE` in the top bar means no active operation; it is not a Wi-Fi status. Wi-Fi strength is shown separately. The updater and Store keep HTTPS certificate verification enabled; whether the certificate roots and GitHub endpoints work on an Original 3DS still requires physical testing. All install, playback, drawing, power, updater, Store, network, input, and handoff paths require physical Original 3DS testing.
 
 A CIA package can be generated locally with `make cia`, but it is not hardware-validated. Use the `.3dsx` build for development testing only until the checklist is completed.
 
