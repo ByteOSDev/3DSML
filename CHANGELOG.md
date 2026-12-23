@@ -1,27 +1,28 @@
 # Version history
 
-## [Unreleased]
+## [0.3.0-beta.3] — 2026-12-23
 
-### Improved
-- Increased the status-bar battery percentage size and contrast.
-- Added visible loading screens when opening Store, Updater, and Power, and before catalog, update-check, download, and power actions.
-- Fixed Power menu touch selection so the selected row is updated before an A-button action is processed.
-
-## [Unreleased]
+Battery, loading-state, power-menu, and updater usability update.
 
 ### Added
 - Optional automatic 3DSML-only update checks when Wi-Fi is connected, with an enable/disable setting in General settings.
 - Shared HTTPS certificate setup that also loads certificates from the Luma3DS CA bundle at `sdmc:/config/ssl/cacert.pem` when present.
+- Loading screens when opening Store, Updater, and Power, and before catalog, update-check, download, and power operations.
+
+### Improved
+- Increased the status-bar battery percentage size and contrast.
+- Increased the updater action hints for better readability.
+- Kept tab labels stationary while the selection highlight animates between tabs.
 
 ### Fixed
-- Kept tab labels stationary while the selection highlight animates between tabs.
+- Updated Power menu touch selection before processing an A-button action to avoid acting on a previously selected row.
 - Simplified the Music launcher icon.
-- Increased the updater action hints for better readability.
 - Corrected compact beta-tag parsing so tags such as `b0.3_2` normalize correctly.
 
 ### Changed
 - L/R shoulder buttons now mirror left/right navigation across the launcher and tabbed views.
 - The Updater now checks only 3DSML releases; the release channel remains configurable.
+
 
 ## [0.3.0-beta.2] — 2026-12-23
 
