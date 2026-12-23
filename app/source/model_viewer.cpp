@@ -324,6 +324,18 @@ namespace ModelViewer
         if (!Initialize() || !target) return;
         C3D_FrameDrawOn(target);
         C3D_BindProgram(&shaderProgram);
+        C3D_AttrInfo* attributes=C3D_GetAttrInfo();
+        AttrInfo_Init(attributes);
+        AttrInfo_AddLoader(attributes,0,GPU_FLOAT,3);
+        AttrInfo_AddLoader(attributes,1,GPU_FLOAT,4);
+        C3D_BufInfo* bufferInfo=C3D_GetBufInfo();
+        BufInfo_Init(bufferInfo);
+        BufInfo_Add(bufferInfo,vertexBuffer,sizeof(Vertex),2,0x10);
+        C3D_TexEnv* environment=C3D_GetTexEnv(0);
+        C3D_TexEnvInit(environment);
+        C3D_TexEnvSrc(environment,C3D_Both,GPU_PRIMARY_COLOR,0,0);
+        C3D_TexEnvFunc(environment,C3D_Both,GPU_REPLACE);
+        C3D_DepthTest(true,GPU_GEQUAL,GPU_WRITE_ALL);
         C3D_Mtx modelView;
         Mtx_Identity(&modelView);
         Mtx_Translate(&modelView,eyeOffset,0.0f,-3.5f,true);
