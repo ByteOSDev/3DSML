@@ -1050,9 +1050,10 @@ namespace
         {
             const u8* chunk = wavAllocation + offset;
             const u32 chunkSize = ReadU32(chunk + 4);
-            const u32 next = offset + 8 + chunkSize + (chunkSize & 1);
-            if (next > fileSize)
+            const u32 remaining = fileSize - offset - 8;
+            if (chunkSize > remaining || ((chunkSize & 1) && chunkSize + 1 > remaining))
                 break;
+            const u32 next = offset + 8 + chunkSize + (chunkSize & 1);
             if (std::memcmp(chunk, "fmt ", 4) == 0 && chunkSize >= 16)
             {
                 format = ReadU16(chunk + 8);
@@ -1069,7 +1070,7 @@ namespace
         }
         if (format != 1 || bits != 16 || (channels != 1 && channels != 2) ||
             sampleRate == 0 || dataOffset == 0 || dataSize == 0 ||
-            dataOffset + dataSize > fileSize)
+            dataSize > fileSize - dataOffset)
         {
             StopWav();
             std::snprintf(musicMessage, sizeof(musicMessage),
