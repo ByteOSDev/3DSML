@@ -36,9 +36,9 @@ The current development build contains:
 - Store parses UniStore catalogs, filters 3DSX/CIA entries, and downloads selected files into a controlled 3DSML folder.
 - Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety.
 
-### Download QR codes
+### Downloads
 
-Scan the specific code for the file you want.
+The links below become active after the beta.13 release is published.
 
 #### Homebrew Launcher — `3DSML.3dsx`
 
@@ -50,7 +50,7 @@ Scan the specific code for the file you want.
 
 [Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.13/3DSML.cia)
 
-The QR images are versioned in `docs/qr/` and point to the beta.13 GitHub release assets. Every published release also includes its own release-specific QR pair; see [the complete QR index](docs/qr/RELEASE_QR_CODES.md).
+Previous release QR assets are indexed in [the QR archive](docs/qr/RELEASE_QR_CODES.md).
 
 **Important:** This is a hardware-unvalidated beta. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays bounded 16-bit PCM WAV files and has streaming Ogg Vorbis/MP3 backends when their optional ports are installed. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
 
