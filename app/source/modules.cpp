@@ -504,7 +504,7 @@ namespace
                 const StoreEntry& entry = storeEntries[index];
                 const float y = 65 + (index - storeScroll) * 14;
                 if (index == storeSelected)
-                    UI::FillRect(8, y - 2, 304, 15, colors.accent);
+                    UI::DrawSelection(8, y - 2, 304, 15);
                 UI::DrawText(entry.title, 14, y, 0.34f,
                     index == storeSelected ? colors.panel : colors.ink);
                 UI::DrawText(entry.version, 238, y, 0.30f,
@@ -1703,7 +1703,7 @@ namespace
         {
             const float y = 70.0f + i * 14.0f;
             if (i == selectedEntry)
-                UI::FillRect(14, y - 3, 292, 14, colors.accent);
+                UI::DrawSelection(14, y - 3, 292, 14);
             char size[20] = {};
             FormatSize(entries[i].size, size, sizeof(size));
             UI::DrawText(entries[i].directory ? ">" : " ", 18, y, 0.38f,
@@ -1775,7 +1775,7 @@ namespace
         {
             const float y = 72.0f + (i - titleScroll) * 14.0f;
             if (i == selectedTitle)
-                UI::FillRect(10, y - 3, 302, 14, colors.accent);
+                UI::DrawSelection(10, y - 3, 302, 14);
             char version[24] = {};
             std::snprintf(version, sizeof(version), "v%u", installedTitles[i].version);
             UI::DrawText(installedTitles[i].productCode, 18, y, 0.40f,
@@ -1834,7 +1834,7 @@ namespace
         {
             const float y = 75.0f + i * 11.0f;
             if (i == musicSelected)
-                UI::FillRect(14, y - 2, 292, 13, colors.accent);
+                UI::DrawSelection(14, y - 2, 292, 13);
             UI::DrawText(musicEntries[i].name, 22, y, 0.42f,
                 i == musicSelected ? colors.panel : colors.ink);
         }
@@ -1901,7 +1901,7 @@ namespace
         {
             const float y = 78.0f + i * 13.0f;
             if (i == noteSelected)
-                UI::FillRect(14, y - 2, 292, 15, colors.accent);
+                UI::DrawSelection(14, y - 2, 292, 15);
             UI::DrawText(noteEntries[i].name, 22, y, 0.44f,
                 i == noteSelected ? colors.panel : colors.ink);
         }
@@ -1930,7 +1930,7 @@ namespace
         {
             const float y = 78.0f + i * 25.0f;
             if (i == actionSelection)
-                UI::FillRect(16, y - 3, 288, 21, colors.accent);
+                UI::DrawSelection(16, y - 3, 288, 21);
             UI::DrawText(labels[i], 28, y, 0.46f,
                 i == actionSelection ? colors.panel : colors.ink);
         }
@@ -1948,7 +1948,7 @@ namespace
         {
             const float y = 78.0f + i * 23.0f;
             if (i == powerSelected)
-                UI::FillRect(16, y - 3, 288, 21, colors.accent);
+                UI::DrawSelection(16, y - 3, 288, 21);
             UI::DrawText(actions[i], 28, y, 0.48f,
                 i == powerSelected ? colors.panel : colors.ink);
         }
