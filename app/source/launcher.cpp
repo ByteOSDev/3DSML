@@ -1,9 +1,11 @@
 #include "launcher.hpp"
 #include "ui.hpp"
+#include "settings.hpp"
+#include <cmath>
 
 namespace
 {
-    constexpr int APP_COUNT = 7;
+    constexpr int APP_COUNT = 8;
     constexpr float TILE_X = 16.0f;
     constexpr float TILE_Y = 96.0f;
     constexpr float TILE_W = 88.0f;
@@ -11,7 +13,7 @@ namespace
     constexpr float TILE_GAP = 12.0f;
 
     const char* names[APP_COUNT] = {
-        "Settings", "YACM", "Music", "Notes", "Power", "Store", "Help"
+        "Settings", "YACM", "Music", "Notes", "Power", "Store", "Help", "Updater"
     };
 
     const char* descriptions[APP_COUNT] = {
@@ -19,7 +21,7 @@ namespace
         "Manage titles and files",
         "Play music from your SD",
         "Write and draw notes",
-        "Console power options", "Homebrew downloads", "Learn 3DS homebrew"
+        "Console power options", "Homebrew downloads", "Learn 3DS homebrew", "Manage updates"
     };
 
     const u32 colors[APP_COUNT] = {
@@ -29,10 +31,14 @@ namespace
         C2D_Color32(209, 138, 88, 255),
         C2D_Color32(104, 113, 127, 255),
         C2D_Color32(205, 135, 74, 255),
-        C2D_Color32(74, 143, 184, 255)
+        C2D_Color32(74, 143, 184, 255),
+        C2D_Color32(92, 151, 112, 255)
     };
 
     int selectedIndex = 0;
+    float pageIndicatorX = TILE_X + TILE_W / 2.0f;
+    float menuScroll = 0.0f;
+    bool pageIndicatorReady = false;
 
     int FirstVisible(int selected)
     {
@@ -81,45 +87,64 @@ namespace Launcher
 
     App Update(u32 pressed, u32, bool touchPressed, const touchPosition& touch)
     {
-        if (pressed & KEY_LEFT)
-            selectedIndex = (selectedIndex + APP_COUNT - 1) % APP_COUNT;
-        if (pressed & KEY_RIGHT)
-            selectedIndex = (selectedIndex + 1) % APP_COUNT;
+        if ((pressed & KEY_LEFT) && selectedIndex > 0)
+            --selectedIndex;
+        if ((pressed & KEY_RIGHT) && selectedIndex < APP_COUNT - 1)
+            ++selectedIndex;
 
         if (touchPressed && TouchHitApp(touch))
         {
-            const int firstVisible = FirstVisible(selectedIndex);
-            const int visibleSlot = (touch.px - static_cast<int>(TILE_X)) /
+            const int visibleSlot = (touch.px - static_cast<int>(TILE_X) +
+                static_cast<int>(TILE_W / 2.0f)) /
                 static_cast<int>(TILE_W + TILE_GAP);
-            selectedIndex = firstVisible + visibleSlot;
+            selectedIndex = static_cast<int>(menuScroll + visibleSlot + 0.5f);
+            if (selectedIndex < 0) selectedIndex = 0;
+            if (selectedIndex >= APP_COUNT) selectedIndex = APP_COUNT - 1;
         }
 
         return static_cast<App>(selectedIndex);
     }
 
-    void Draw(App selected, int)
+    void Draw(App selected, int animationFrame)
     {
         const int selectedId = static_cast<int>(selected);
         const int firstVisible = FirstVisible(selectedId);
-
         const UI::Palette& palette = UI::Colors();
+
+        if (!pageIndicatorReady)
+        {
+            menuScroll = static_cast<float>(firstVisible);
+            pageIndicatorReady = true;
+        }
+        if (Settings::Current().animations)
+            menuScroll += (static_cast<float>(firstVisible) - menuScroll) * 0.22f;
+        else
+            menuScroll = static_cast<float>(firstVisible);
+
+        const float targetX = TILE_X + (selectedId - menuScroll) *
+            (TILE_W + TILE_GAP) + TILE_W / 2.0f;
+        if (Settings::Current().animations)
+            pageIndicatorX += (targetX - pageIndicatorX) * 0.24f;
+        else
+            pageIndicatorX = targetX;
         UI::FillRect(0, 0, 320, 240, palette.background);
         UI::DrawText("YOUR 3DS, MORE USEFUL", 16, 24, 0.48f, palette.muted);
         UI::DrawText("Choose an app", 16, 43, 0.78f, palette.ink);
 
-        for (int slot = 0; slot < 3; ++slot)
+        for (int appIndex = 0; appIndex < APP_COUNT; ++appIndex)
         {
-            const int appIndex = firstVisible + slot;
-            const float x = TILE_X + slot * (TILE_W + TILE_GAP);
+            const float x = TILE_X + (appIndex - menuScroll) * (TILE_W + TILE_GAP);
+            if (x <= -TILE_W || x >= 320.0f)
+                continue;
             const bool active = appIndex == selectedId;
 
-            UI::FillRect(x - (active ? 2 : 0), TILE_Y - (active ? 5 : 0),
-                TILE_W + (active ? 4 : 0), TILE_H + (active ? 10 : 0),
-                active ? palette.accent : palette.panel);
+            const float bob = active && Settings::Current().animations ?
+                std::sin(static_cast<float>(animationFrame) * 0.075f) * 1.2f : 0.0f;
+            UI::FillRect(x, TILE_Y + bob, TILE_W, TILE_H, active ? palette.accent : palette.panel);
 
-            UI::FillRect(x + 18, TILE_Y + 10, TILE_W - 36, 42, colors[appIndex]);
+            UI::FillRect(x + 18, TILE_Y + 10 + bob, TILE_W - 36, 42, colors[appIndex]);
             const float iconX = x + TILE_W / 2.0f;
-            const float iconY = TILE_Y + 31.0f;
+            const float iconY = TILE_Y + 31.0f + bob;
             const u32 iconInk = C2D_Color32(255, 255, 255, 235);
             if (appIndex == 0) // settings gear/card
             {
@@ -134,12 +159,13 @@ namespace Launcher
                 UI::FillRect(iconX - 12, iconY - 11, 12, 5, iconInk);
                 UI::FillRect(iconX - 10, iconY - 5, 20, 2, colors[appIndex]);
             }
-            else if (appIndex == 2) // music note
+            else if (appIndex == 2) // double music note
             {
-                UI::FillRect(iconX + 5, iconY - 13, 4, 18, iconInk);
-                UI::FillRect(iconX + 5, iconY - 13, 11, 4, iconInk);
-                UI::FillRect(iconX - 8, iconY + 4, 12, 4, iconInk);
-                UI::FillRect(iconX - 10, iconY + 4, 5, 7, iconInk);
+                UI::FillRect(iconX + 8, iconY - 13, 3, 22, iconInk);
+                UI::FillRect(iconX - 7, iconY - 9, 3, 18, iconInk);
+                UI::FillRect(iconX - 7, iconY - 13, 18, 4, iconInk);
+                UI::FillRect(iconX - 11, iconY + 5, 9, 5, iconInk);
+                UI::FillRect(iconX + 4, iconY + 1, 9, 5, iconInk);
             }
             else if (appIndex == 3) // note
             {
@@ -150,11 +176,14 @@ namespace Launcher
             }
             else if (appIndex == 4) // power
             {
-                UI::FillRect(iconX - 2, iconY - 14, 4, 14, iconInk);
-                UI::DrawLine(iconX - 9, iconY - 8, iconX - 13, iconY + 3, 3.0f, iconInk);
-                UI::DrawLine(iconX + 9, iconY - 8, iconX + 13, iconY + 3, 3.0f, iconInk);
-                UI::DrawLine(iconX - 13, iconY + 3, iconX - 7, iconY + 11, 3.0f, iconInk);
-                UI::DrawLine(iconX + 13, iconY + 3, iconX + 7, iconY + 11, 3.0f, iconInk);
+                UI::FillRect(iconX - 2, iconY - 14, 4, 17, iconInk);
+                UI::DrawLine(iconX - 8, iconY - 7, iconX - 13, iconY - 1, 3.0f, iconInk);
+                UI::DrawLine(iconX - 13, iconY - 1, iconX - 14, iconY + 7, 3.0f, iconInk);
+                UI::DrawLine(iconX - 14, iconY + 7, iconX - 8, iconY + 13, 3.0f, iconInk);
+                UI::DrawLine(iconX - 8, iconY + 13, iconX + 8, iconY + 13, 3.0f, iconInk);
+                UI::DrawLine(iconX + 8, iconY + 13, iconX + 14, iconY + 7, 3.0f, iconInk);
+                UI::DrawLine(iconX + 14, iconY + 7, iconX + 13, iconY - 1, 3.0f, iconInk);
+                UI::DrawLine(iconX + 13, iconY - 1, iconX + 8, iconY - 7, 3.0f, iconInk);
             }
             else if (appIndex == 5) // store bag
             {
@@ -162,18 +191,29 @@ namespace Launcher
                 UI::DrawLine(iconX - 7, iconY - 5, iconX - 4, iconY - 12, 3.0f, iconInk);
                 UI::DrawLine(iconX + 7, iconY - 5, iconX + 4, iconY - 12, 3.0f, iconInk);
             }
-            else // help
+            else if (appIndex == 6) // help
             {
                 UI::FillRect(iconX - 13, iconY - 13, 26, 26, iconInk);
                 UI::DrawLine(iconX - 6, iconY - 5, iconX + 5, iconY - 5, 2.5f, colors[appIndex]);
                 UI::DrawLine(iconX - 6, iconY + 2, iconX + 7, iconY + 2, 2.5f, colors[appIndex]);
             }
-            UI::DrawCenteredText(names[appIndex], x + TILE_W / 2, TILE_Y + 62,
+            else // updater icon
+            {
+                UI::FillRect(iconX - 2, iconY - 13, 4, 17, iconInk);
+                UI::DrawLine(iconX - 9, iconY - 1, iconX, iconY + 8, 3.0f, iconInk);
+                UI::DrawLine(iconX + 9, iconY - 1, iconX, iconY + 8, 3.0f, iconInk);
+                UI::FillRect(iconX - 14, iconY + 10, 28, 4, iconInk);
+            }
+            UI::DrawCenteredText(names[appIndex], x + TILE_W / 2, TILE_Y + 62 + bob,
                 0.43f, active ? palette.panel : palette.ink);
         }
 
-        UI::FillRect(16, 202, 288, 1, palette.line);
-        UI::DrawText("LEFT / RIGHT  Select", 16, 214, 0.40f, palette.muted);
-        UI::DrawText("A Open   START/X Quit", 154, 214, 0.38f, palette.muted);
+        UI::FillRect(pageIndicatorX - 17, 188, 34, 3, palette.accent);
+        for (int dot = 0; dot < APP_COUNT; ++dot)
+            UI::FillRect(120.0f + dot * 11.0f, 196, dot == selectedId ? 7.0f : 5.0f,
+                5.0f, dot == selectedId ? palette.accentDark : palette.line);
+        UI::FillRect(16, 205, 288, 1, palette.line);
+        UI::DrawText("LEFT / RIGHT  Select", 16, 216, 0.40f, palette.muted);
+        UI::DrawText("A Open   START/X Quit", 154, 216, 0.38f, palette.muted);
     }
 }

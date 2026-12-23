@@ -1,55 +1,53 @@
-# 3DSML 0.2.0-beta.13
+# 3DSML 0.3.0
 
-**Release stage:** Development snapshot
-**Date:** 2026-12-23
+**Release stage:** Development snapshot  
+**Date:** 2026-12-23  
+**Target:** Original Nintendo 3DS (O3DS)
 
-## What is included
+Version 0.3.0 groups the launcher, updater, YACM, status-bar, networking, and power-menu work from the previous beta.14 development pass into the next minor-version milestone.
 
-- Everything from the completed `0.1.0-beta.1` launcher foundation.
-- Persistent settings and last-app restoration.
-- Warm, Midnight, and Mint themes with a Settings screen.
-- Three-section Settings navigation with General, Themes, and Launcher views.
-- YACM Browser, Storage, and Queue views with CIA filtering, sorting, file sizes, and SD free-space information.
-- A bounded in-memory CIA staging queue with explicit non-installing behavior.
-- A documented physical-test checklist.
-- Bug fixes for launcher restoration, shared text rendering, settings validation, and SD path/file metadata handling.
-- Native 3DS software-keyboard editing for text notes.
-- Bounded 16-bit PCM WAV playback through NDSP; other formats remain queue-only.
-- Explicit CIA queue confirmation and AM-backed installation.
-- Touch drawing notes saved as compact `.draw` files.
-- Homebrew Launcher loader handoff path with error feedback.
-- Optional streaming Ogg Vorbis and MP3 decoder backends with bounded NDSP buffers.
-- Decoder-enabled build promotion for environments with the official 3DS decoder ports installed.
-- Libctru-backed Power off, Restart, and Sleep calls with error feedback.
-- Theme-aware launcher icons and refreshed HOME Menu SMDH metadata.
-- Note and CIA action menus with guarded destructive actions.
-- Smoother interpolated drawing strokes with stroke breaks preserved on save.
-- Top-locked YACM navigation header and larger, less crowded file rows.
-- Settings update channel selection, GitHub release checks, and bounded CIA update staging.
-- START-to-quit behavior from the launcher and modules.
-- X-to-quit support from the launcher.
-- Hold-B CIA-install cancellation with HOME-button blocking only during the active install.
-- Installed Titles view with default filtering of unnamed/numeric-only title entries.
-- Bounded local-network CIA send/receive support on port 5050.
-- QR code downloads for the `.3dsx` and `.cia` assets.
-- GitHub updater request and redirect handling compatible with the installed libctru HTTP service.
-- Clear Stable-only messaging when no stable release exists yet.
-- Settings version display sourced from `VERSION`.
-- QR codes updated to the beta.12 assets.
-- Promoted the updater diagnostics and 20-second GitHub response timeout from the beta.12 development snapshot.
-- Retained certificate-validated GitHub/Store requests with USERTrust and DigiCert default roots.
-- Retained the 3DS-style top bar with Wi-Fi strength, battery bars, and an `IDLE` operation indicator.
-- Store app with Universal-DB as the default UniStore catalog and HTTPS custom repository downloads.
-- Offline Help app covering common beginner 3DS homebrew workflows.
-- Store catalog browsing with 3DSX/CIA filtering and selected-file downloads.
-- Bounded UniStore parsing and download error handling for Original 3DS memory constraints.
+## Launcher and interface
+- Expanded the launcher to eight apps, including a dedicated Updater tile.
+- Added launcher page dots, smooth horizontal scrolling, eased selection movement, and short screen fades.
+- Refined the Music and Power launcher icons.
+- Updated the status bar with a centered clock, Wi-Fi indicator, and battery percentage inside the battery icon; removed the IDLE label.
+- Removed left/right wrap-around from launcher and Help topic navigation.
 
-## Important limitations
+## YACM
+- Initialize the AM service before querying installed SD titles and show product-code/title-ID fallback labels.
+- Changed the Nearby tab label to Receive.
+- Moved SD-card information and queue content to the top of their views.
+- Aligned file-row text with the selection highlight.
+- CIA action sheets show the selected filename and retain CIA-specific actions.
+- Non-CIA files use a separate File actions sheet with Rename and Delete only.
+- Hide YACM tabs and the browser footer while an action sheet is open; reposition the action hint to avoid overlap.
 
-This is a major beta snapshot. Builds made after installing the documented ports enable Ogg Vorbis and MP3 streaming; builds without them remain WAV-only. M4A decoding remains unavailable. The updater stages an official GitHub CIA for manual installation; it does not overwrite the running title. Nearby transfer is CIA-only and writes to the inbox without installing. Installed-title export is not included because the current AM target exposes metadata but not a general CIA export operation. Store parses UniStore catalogs and downloads selected 3DSX/CIA files into `sdmc:/3DSML/downloads/`, but does not install them automatically; Universal-DB is the default source. `IDLE` in the top bar means no active operation; it is not a Wi-Fi status. Wi-Fi strength is shown separately. The updater and Store keep HTTPS certificate verification enabled; whether the certificate roots and GitHub endpoints work on an Original 3DS still requires physical testing. All install, playback, drawing, power, updater, Store, network, input, and handoff paths require physical Original 3DS testing.
+## Power
+- Removed Sleep from the Power menu.
+- Corrected the Homebrew Launcher target title ID.
+- Initialize the PTM system service before requesting shutdown or restart.
 
-A CIA package can be generated locally with `make cia`, but it is not hardware-validated. Use the `.3dsx` build for development testing only until the checklist is completed.
+## Store and updater
+- Added additional built-in trusted root certificates to Store and updater HTTPS requests while keeping certificate verification enabled.
+- Improved messaging for HTTPS certificate failures.
+- Added the dedicated Updater app, update confirmation, and download progress.
+- Improved GitHub release JSON parsing, redirect handling, streamed downloads, temporary-file staging, transfer checks, and cleanup.
+- Improved Store catalog parsing, scrolling, download limits, redirect handling, and partial-download cleanup.
+- Hardened nearby CIA transfer filename and byte-count validation.
 
-## Testing feedback
+## Settings and documentation
+- Console and Apps settings tabs display a short coming-soon message.
+- Updated build/version and testing documentation for the 0.3.0 milestone.
 
-Please report the console model, exact reproduction steps, and any error messages. O3DS testing is especially important because it is the project's baseline hardware target.
+## Known limitations
+- Installed Titles currently enumerates SD title metadata and displays product codes or title IDs. Localized SMDH title names and per-title artwork are not extracted.
+- The additional trusted roots may resolve some certificate chains, but Store and updater networking still require physical Wi-Fi testing. TLS verification remains enabled.
+- Store follows one redirect; some catalogs may use more.
+- Automatic third-party app updates, Luma3DS/Rosalina installation, and GodMode9 archive extraction are not implemented.
+- The updater has a working 3DSML release feed only; other component entries remain placeholders.
+- Store downloads are staged, not installed. CIA files require a CIA installer; 3DSX files must be placed where Homebrew Launcher can browse them.
+- No trusted SHA-256 manifest verification is implemented.
+- The exact 0.3.0 source revision has not been confirmed to build or tested on a physical Original 3DS.
+
+## Validation
+Build from the repository Makefile and complete the checklist in `TESTING.md` before treating this as a hardware-validated release.

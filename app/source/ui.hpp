@@ -30,7 +30,9 @@ namespace UI
     void DrawText(const char* value, float x, float y, float scale, u32 color);
     void DrawCenteredText(const char* value, float centerX, float y, float scale, u32 color);
     void DrawStatusBar();
+    void DrawTransition(u8 alpha, float width);
     void DrawButton(const char* label, float x, float y, float width, bool selected);
+    void DrawSelection(float x, float y, float width, float height);
     void ShowPopup(const char* title, const char* message);
     void DrawPopup();
     void DismissPopup();

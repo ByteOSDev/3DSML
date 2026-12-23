@@ -1,6 +1,8 @@
 #include "ui.hpp"
 #include "settings.hpp"
 #include <cstdio>
+#include <cmath>
+#include <ctime>
 
 namespace
 {
@@ -9,8 +11,11 @@ namespace
     C3D_RenderTarget* bottomTarget = nullptr;
     bool ptmuReady = false;
     bool popupVisible = false;
+    unsigned long long uiFrame = 0;
     char popupTitle[48] = {};
     char popupMessage[128] = {};
+    float buttonX = 0.0f, buttonY = 0.0f, buttonW = 0.0f;
+    bool buttonReady = false;
     UI::Palette palette = {
         C2D_Color32(241, 237, 228, 255), C2D_Color32(255, 255, 255, 255),
         C2D_Color32(37, 43, 53, 255), C2D_Color32(116, 125, 137, 255),
@@ -105,6 +110,7 @@ namespace UI
 
     void BeginFrame()
     {
+        ++uiFrame;
         if (textBuffer)
             C2D_TextBufClear(textBuffer);
         C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
@@ -158,6 +164,11 @@ namespace UI
             y, 0.5f, scale, scale, color);
     }
 
+    void DrawTransition(u8 alpha, float width)
+    {
+        FillRect(0, 0, width, 240, C2D_Color32(14, 17, 24, alpha));
+    }
+
     void DrawStatusBar()
     {
         const Palette& colors = Colors();
@@ -166,7 +177,12 @@ namespace UI
         FillRect(0, 0, 400, 24, bar);
         FillRect(0, 23, 400, 1, colors.accentDark);
         DrawText("3DSML", 10, 5, 0.48f, icon);
-        DrawText("IDLE", 278, 6, 0.32f, C2D_Color32(190, 197, 208, 255));
+        const std::time_t now = std::time(nullptr);
+        std::tm* localTime = std::localtime(&now);
+        char clockText[8] = "--:--";
+        if (localTime)
+            std::strftime(clockText, sizeof(clockText), "%H:%M", localTime);
+        DrawCenteredText(clockText, 200, 5, 0.42f, icon);
 
         // Small HOME-menu-like Wi-Fi meter. A zero strength means disconnected.
         const u8 wifi = osGetWifiStrength();
@@ -185,11 +201,14 @@ namespace UI
             PTMU_GetBatteryLevel(&battery);
             PTMU_GetBatteryChargeState(&charging);
         }
-        FillRect(352, 8, 24, 11, C2D_Color32(93, 98, 108, 255));
-        FillRect(376, 11, 2, 5, icon);
-        for (int index = 0; index < 5; ++index)
-            if (index < battery)
-                FillRect(354 + index * 4, 10, 3, 7, charging ? colors.accent : icon);
+        FillRect(346, 6, 38, 14, C2D_Color32(93, 98, 108, 255));
+        FillRect(384, 10, 3, 6, icon);
+        FillRect(348, 8, 34, 10, bar);
+        char batteryText[8] = {};
+        std::snprintf(batteryText, sizeof(batteryText), "%u%%",
+            static_cast<unsigned>(battery > 5 ? 100 : battery * 20));
+        DrawCenteredText(batteryText, 365, 8, 0.28f,
+            charging ? colors.accent : icon);
     }
 
     void ShowPopup(const char* title, const char* message)
@@ -214,10 +233,40 @@ namespace UI
         DrawText("A / B  Close", 36, 151, 0.36f, colors.accentDark);
     }
 
+    void DrawSelection(float x, float y, float width, float height)
+    {
+        if (!buttonReady)
+        {
+            buttonX = x; buttonY = y; buttonW = width; buttonReady = true;
+        }
+        if (Settings::Current().animations)
+        {
+            buttonX += (x - buttonX) * 0.30f;
+            buttonY += (y - buttonY) * 0.30f;
+            buttonW += (width - buttonW) * 0.30f;
+        }
+        else
+        {
+            buttonX = x; buttonY = y; buttonW = width;
+        }
+        FillRect(buttonX, buttonY, buttonW, height, palette.accent);
+        const float wave = 0.5f + 0.5f *
+            std::sin(static_cast<float>(uiFrame) * 0.09f);
+        const u8 alpha = static_cast<u8>(90.0f + wave * 120.0f);
+        FillRect(buttonX + 2, buttonY + height - 3, buttonW - 4, 2,
+            C2D_Color32(255, 255, 255, alpha));
+    }
+
     void DrawButton(const char* label, float x, float y, float width, bool selected)
     {
-        FillRect(x, y, width, 25, selected ? palette.accent : palette.panel);
-        DrawCenteredText(label, x + width / 2.0f, y + 6, 0.42f,
-            selected ? palette.panel : palette.ink);
+        FillRect(x, y, width, 25, palette.panel);
+        if (selected)
+        {
+            DrawSelection(x, y, width, 25);
+            DrawCenteredText(label, buttonX + buttonW / 2.0f, buttonY + 6,
+                0.42f, palette.panel);
+        }
+        else
+            DrawCenteredText(label, x + width / 2.0f, y + 6, 0.42f, palette.ink);
     }
 }

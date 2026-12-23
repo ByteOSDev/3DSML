@@ -1,0 +1,75 @@
+# Network, Store, and Updater Audit
+
+**Audit date:** 2026-12-23  
+**Target:** Original Nintendo 3DS (ARMv6K / libctru)  
+**Status:** Source review only. The latest 0.3.0 changes have not yet been compiled or tested on hardware.
+
+## Confirmed issues carried forward from beta.13
+
+### Implemented in this branch
+
+1. **Release checks assumed compact JSON.** The updater searched for the exact substring "tag_name":"". GitHub's Releases API returns normal JSON with whitespace between keys, colons, and values (for example, "tag_name": "v0.2.0-beta.13"). The parser now skips JSON whitespace and reads the prerelease value separately.
+2. **Store downloads did not follow release-asset redirects.** The Store accepted only HTTP 200 from the original URL. GitHub release assets commonly redirect to object storage, so a valid catalog entry could fail with a 3xx response. The Store now follows one absolute HTTPS redirect and checks the final status.
+3. **Store downloads were capped at 4 MiB.** Larger CIA files or homebrew packages could be cut off. The limit is now 32 MiB, the advertised content length is checked, and the transfer is streamed in small chunks instead of buffering the entire file.
+4. **Updater downloads buffered the entire package and had a 2 MiB ceiling.** The updater now streams to a temporary file, supports up to three HTTPS redirects, checks the reported content length, checks SD write/close errors, and only renames the temporary file after a complete transfer.
+5. **Failed downloads could leave a file with its final extension.** Store and 3DSML updater downloads now use a .part file and remove it when validation or writing fails.
+6. **Store catalogs exposed only the first ten results.** The source allowed up to 24 entries but prevented selection beyond index 9. The list now scrolls through the available entries.
+7. **Settings mixed appearance controls and update actions.** The update channel, check, and download actions have moved into a dedicated Updater launcher app.
+8. **Launcher navigation had no all-app position indicator.** The home screen now shows one dot per launcher app, highlights the selected app, and animates a small selection indicator. The selected tile has restrained vertical motion when animations are enabled.
+10. **Nearby CIA transfers could leave partial files and trust the received filename.** The receiver now restricts filenames, writes to a temporary file, checks the exact byte count, and renames only after a complete receive. The sender now sends exactly the file size recorded before transfer and detects local read failures.
+
+## Remaining issues and limitations
+
+### Network reliability
+
+- Store networking still depends on the built-in certificate-root set. It does not yet load and maintain the current Luma3DS CA bundle from sdmc:/config/ssl/cacert.pem. Adding more built-in roots may not resolve every modern certificate chain.
+- The Store follows one redirect only. Some hosts can use multiple redirects; the 3DSML updater follows up to three.
+- There is no complete Wi-Fi readiness/retry state machine yet. A user can enter the Store while the console is still associating with an access point.
+- Store catalog and release checks are synchronous. Downloads show progress, but other long requests can still make the interface feel unresponsive.
+- Custom DNS, incorrect console date/time, captive portals, weak Wi-Fi, and TLS certificate errors need clearer, separately classified diagnostics.
+- The simple UniStore parser is not a full JSON parser. Escaped strings, unusual formatting, nested metadata, and some archive-based app entries may be skipped or misread.
+- Store entries still use a fixed in-memory limit of 24. Catalog pagination/search and app-specific metadata are not implemented.
+
+### Download and install behavior
+
+- Store downloads are staged under sdmc:/3ds/3DSML/downloads/. They are not automatically installed or copied into an app-specific Homebrew Launcher folder. CIA files still require a CIA installer; 3DSX files must be placed in a location the Homebrew Launcher can browse.
+- The Store currently selects direct .3dsx or .cia URLs. It does not yet safely extract ZIP/7z packages or honor per-app install instructions.
+- The current updater downloads the 3DSML CIA only. It stages the file; it does not install or replace the running title automatically.
+- Download integrity is checked using transfer completion and Content-Length when provided. A trusted SHA-256 manifest and digest verification are still needed before enabling one-tap installs.
+- Filename validation and collision handling for arbitrary catalog URLs need a dedicated pass.
+
+### Luma3DS, Rosalina, and GodMode9
+
+- **Rosalina is part of Luma3DS**, not an independent package. A Luma update must treat the matching boot.firm and release files as one versioned package.
+- The Updater currently displays Luma3DS/Rosalina and GodMode9 as planned targets; it does not install either yet.
+- Luma3DS releases include a release archive and boot.firm. A safe updater needs to verify the selected stable release, stage a backup, verify the downloaded file, and provide a recoverable replacement flow.
+- GodMode9 releases are archives with more than one relevant file. Supporting them requires verified archive extraction and preserving the expected SD-card directory structure.
+- No updater action should write to NAND or silently change boot-critical files. Firmware-component updates should remain opt-in, clearly show the exact files being changed, and preserve a rollback copy.
+
+### UI and runtime
+
+- Motion now includes the launcher indicator/tile, shared selected-button highlights, and short fade transitions when opening, closing, or switching modules. Per-row list interpolation, dialog transitions, and animated tab slides are not yet implemented.
+- The Original 3DS is memory- and CPU-constrained. Animation should be short, low-cost, optional, and never block input or background network work.
+- Hardware tests are still required for Wi-Fi startup, redirect handling, large downloads, SD-full behavior, interrupted transfers, and all screen transitions.
+
+## Suggested test matrix
+
+| Area | Test cases |
+|---|---|
+| Wi-Fi | Connected before launch; Wi-Fi connects after launch; disconnected; weak signal; incorrect system date; custom DNS |
+| HTTP/TLS | HTTP 200; 3xx redirect; redirect chain; 404; 429; 5xx; timeout; certificate failure |
+| Store | Catalog refresh; custom HTTPS catalog; malformed catalog; 24+ entries; scroll to last item; switch 3DSX/CIA |
+| Downloads | Small and large files; unknown Content-Length; SD nearly full; disconnect mid-transfer; retry after failure |
+| Nearby transfer | Invalid filename; wrong transfer size; sender read failure; receiver disconnect; incomplete file cleanup |
+| File results | No final file on failure; no leftover .part; exact size on success; existing filename collision |
+| 3DSX | Confirm output location is visible in Homebrew Launcher and required companion files are present |
+| CIA | Confirm staged file can be opened by a CIA installer; verify failed/incomplete files are rejected |
+| 3DSML updater | Stable-only channel; all-builds channel; current version; no stable release; release with missing CIA asset |
+| System components | Luma stable package and rollback; Rosalina version matches Luma; GodMode9 archive layout and rollback |
+| UI | Every app dot; wraparound selection; touch selection; animations enabled/disabled; no dropped input during motion |
+
+## External implementation references
+
+- Universal-Updater releases document Wi-Fi readiness, CA bundle handling, certificate verification, progress indicators, and network-related fixes.
+- Luma3DS installation and upgrade notes describe updating from its release archive and replacing boot.firm.
+- The Universal-Updater guide describes the distinction between CIA installation and 3DSX placement, plus catalog-driven downloads.

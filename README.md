@@ -1,6 +1,6 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.2.0-beta.14`
+**Current version:** `0.3.0`
 **Status:** Active development / pre-hardware validation
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
@@ -11,14 +11,14 @@
 The current development build contains:
 
 - A two-screen Citro2D/Citro3D rendering foundation.
-- A seven-item launcher: Settings, YACM, Music, Notes, Power, Store, and Help, with persistent last-app selection.
+- An eight-item launcher: Settings, YACM, Music, Notes, Power, Store, Help, and Updater, with persistent last-app selection.
 - D-pad navigation and touchscreen tile selection.
 - A selected-app information area on the top screen.
 - A functional Settings foundation with three low-memory palettes, animation preference, reset, update-channel selection, and SD-backed persistence.
-- A four-section Settings screen covering General, Themes, Console, and Apps, with a GitHub release check and staged CIA update download.
+- A four-section Settings screen covering General, Themes, Console, and Apps, with a dedicated Updater app with release checks and staged CIA downloads.
 - A functional YACM foundation with bounded directory browsing, CIA filtering, sorting, storage overview, a visible install queue, and CIA context actions.
-- YACM Installed Titles view using AM title metadata, with a default filter that hides unnamed/numeric-only entries and a toggle to show all titles.
-- Bounded nearby CIA transfer over the local network: send a selected CIA by IPv4 address or receive one into the 3DSML inbox.
+- YACM Installed Titles view using initialized AM title metadata, with product-code/title-ID fallback labels and a toggle to filter numeric-only entries. Localized SMDH names and per-title artwork are not extracted yet.
+- Bounded nearby CIA transfer over the local network: send a selected CIA by IPv4 address or receive one into the 3DSML inbox. The YACM tab is labeled Receive.
 - A devkitPro/devkitARM build that produces `.3dsx`, ELF, and CIA artifacts.
 - A bug-fix pass covering launcher state restoration, frame text rendering, settings-file validation, and filesystem edge cases.
 - Foundations for all five apps: Settings, YACM, Music, Notes, and Power now have distinct navigation and state instead of placeholder-only pages.
@@ -31,17 +31,20 @@ The current development build contains:
 - HOME is blocked only during CIA installation; holding B cancels the active transfer safely.
 - GitHub updater requests use the libctru-compatible proxy/TLS flow and follow release-asset redirects.
 - Settings displays the build version directly from `VERSION`.
-- The updater uses libctru HTTP/HTTPS with certificate validation, GitHub API status diagnostics, and release redirect handling.
-- The top bar shows 3DSML, an idle-operation label, Wi-Fi strength, and battery level; `IDLE` does not mean that Wi-Fi is connected.
+- The updater uses libctru HTTP/HTTPS with certificate validation, GitHub API status diagnostics, and release redirect handling. Additional built-in certificate roots are enabled without disabling TLS verification.
+- The top bar shows a centered clock, Wi-Fi strength, and battery percentage inside the battery icon.
 - Store parses UniStore catalogs, filters 3DSX/CIA entries, and downloads selected files into a controlled 3DSML folder.
-- Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety.
+- Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety. Its topic navigation does not wrap around.
+- Power menu includes Power off, Restart, and Homebrew Launcher; Sleep was removed.
 
 ### Downloads — v0.2.0-beta.14
 
+The links below become active after the 0.3.0 release is published.
 The QR codes are displayed large and centered below. On a GitHub release page, look in the **release description** for the **QR Codes** section; it appears above the Assets list. If that section is not shown, use the [QR archive](docs/qr/RELEASE_QR_CODES.md).
 
 #### Homebrew Launcher (`.3dsx`)
 
+[Direct `.3dsx` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0/3DSML.3dsx)
 <p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.3dsx" alt="Beta.14 3DSX download QR code" width="420" /></p>
 <p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.3dsx">Download 3DSML.3dsx</a></p>
 
@@ -50,7 +53,11 @@ The QR codes are displayed large and centered below. On a GitHub release page, l
 <p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fv0.2.0-beta.14%2F3DSML.cia" alt="Beta.14 CIA download QR code" width="420" /></p>
 <p align="center"><a href="https://github.com/ByteOSDev/3DSML/releases/download/v0.2.0-beta.14/3DSML.cia">Download 3DSML.cia</a></p>
 
-Previous releases: [QR archive](docs/qr/RELEASE_QR_CODES.md).
+[Direct `.cia` download](https://github.com/ByteOSDev/3DSML/releases/download/v0.3.0/3DSML.cia)
+
+QR codes for current and previous builds are indexed in [the QR archive](docs/qr/RELEASE_QR_CODES.md).
+
+**Important:** This is a hardware-unvalidated development release. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays bounded 16-bit PCM WAV files and has streaming Ogg Vorbis/MP3 backends when their optional ports are installed. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
 
 ## Project goals
 
@@ -123,7 +130,7 @@ The CIA uses a development/homebrew packaging configuration and a fixed project 
 
 ## Installation and testing
 
-The current beta is intended for development testing only. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
+Version 0.3.0 is intended for development testing only. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
 
 Do not install an unverified CIA or assume that a successful compile proves runtime compatibility. See [TESTING.md](TESTING.md) for the explicit physical-test checklist and remaining claims.
 

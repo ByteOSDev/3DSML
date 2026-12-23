@@ -32,6 +32,7 @@ namespace Settings
     const char* UpdateChannelName();
     void ToggleUpdateChannel();
     bool CheckForUpdates();
+    bool UpdateAvailable();
     bool DownloadLatestUpdate();
     const char* UpdateMessage();
     const char* VersionName();

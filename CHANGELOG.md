@@ -1,6 +1,61 @@
 # Version history
 
+## [0.3.0] — 2026-12-23
+
+Minor-version milestone combining the previous beta.14 launcher, updater, YACM, networking, and power-menu work.
+
+### Added
+- Dedicated Updater app with confirmation and download progress.
+- Centered status-bar clock and battery percentage.
+- Launcher page dots, smooth app-strip scrolling, shared selection animation, and screen fades.
+- Context-sensitive YACM File actions for non-CIA files.
+
+### Fixed
+- Initialized AM before querying installed SD titles.
+- Initialized PTM system service before shutdown/restart requests.
+- Corrected the Homebrew Launcher handoff title ID.
+- Improved GitHub release parsing, redirect handling, streamed downloads, and incomplete-transfer cleanup.
+- Added additional trusted certificate roots without disabling TLS verification.
+
+### Changed
+- Renamed the YACM Send tab to Receive.
+- Moved SD storage and queue content to the top of their views.
+- CIA action sheets show the filename; non-CIA files no longer show CIA installation actions.
+- Removed Sleep and the IDLE status label; Help navigation no longer wraps.
+
+### Testing
+- This exact 0.3.0 revision still requires a local build and physical Original 3DS validation. Localized Installed Titles names and artwork extraction remain unfinished.
+
+
 Notable project changes are recorded here. Dates use ISO 8601 format.
+
+## [0.2.0-beta.14] — 2026-12-23
+
+Launcher, YACM, status bar, and power-menu refinement.
+
+### Added
+- Centered clock and battery percentage in the top status bar.
+- Smooth launcher strip scrolling and shared selection animation across modules.
+- Context-sensitive YACM File actions for non-CIA files.
+- A confirmation prompt and live progress display for 3DSML updater downloads.
+
+### Fixed
+- Initialized the AM service before querying installed SD titles.
+- Disabled the default numeric-title filter so installed-title metadata is visible by default.
+- Initialized the PTM system service before shutdown/restart requests.
+- Corrected the Homebrew Launcher handoff title ID.
+- Added extra built-in trusted certificate roots for Store and GitHub HTTPS requests without disabling verification.
+- Removed wrap-around from the launcher and Help navigation.
+
+### Changed
+- Renamed the YACM Send tab to Receive.
+- Moved SD storage and queue content to the top of their views.
+- CIA action sheets show the selected filename; non-CIA files no longer show CIA install actions.
+- Removed Sleep from the Power menu and removed the confusing IDLE status label.
+- Console and Apps settings tabs now show a short coming-soon message.
+
+### Testing
+- This revision still requires a local build and physical Original 3DS validation. Installed-title localized names and artwork extraction remain unfinished.
 
 ## [0.2.0-beta.13] — 2026-12-23
 
