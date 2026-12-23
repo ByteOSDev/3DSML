@@ -158,6 +158,11 @@ namespace UI
             y, 0.5f, scale, scale, color);
     }
 
+    void DrawTransition(u8 alpha, float width)
+    {
+        FillRect(0, 0, width, 240, C2D_Color32(14, 17, 24, alpha));
+    }
+
     void DrawStatusBar()
     {
         const Palette& colors = Colors();
