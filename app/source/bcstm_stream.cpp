@@ -98,6 +98,7 @@ namespace
         if (declaredSize < 0x40 || declaredSize > fileSize ||
             sectionCount == 0 || sectionCount > 8)
             return false;
+        fileSize = declaredSize;
 
         u32 infoOffset = 0;
         u32 dataBlockOffset = 0;
@@ -164,11 +165,13 @@ namespace
             streamInfo.lastBlockPaddedSize > streamInfo.blockSize)
             return false;
 
-        const u32 expectedBlockBytes = streamInfo.encoding == 0
+        const u64 expectedBlockBytes = streamInfo.encoding == 0
             ? streamInfo.blockSamples
-            : (streamInfo.encoding == 1 ? streamInfo.blockSamples * 2u
-                                        : (streamInfo.blockSamples + 1u) / 2u);
-        if (expectedBlockBytes > streamInfo.blockSize)
+            : (streamInfo.encoding == 1 ? static_cast<u64>(streamInfo.blockSamples) * 2u
+                                        : static_cast<u64>((streamInfo.blockSamples + 13u) / 14u) * 8u);
+        if (expectedBlockBytes > streamInfo.blockSize ||
+            static_cast<u64>(streamInfo.blockCount - 1) * streamInfo.blockSamples +
+                streamInfo.lastBlockSamples > 0xFFFFFFFFull)
             return false;
 
         u32 channelCount = 0;
@@ -209,11 +212,15 @@ namespace
         if (dataOffset > declaredSize || dataBytes > declaredSize - dataOffset)
             return false;
 
+        const u64 totalSamples = static_cast<u64>(streamInfo.blockCount - 1) *
+            streamInfo.blockSamples + streamInfo.lastBlockSamples;
         loopStartBlock = streamInfo.loopStart / streamInfo.blockSamples;
         loopEndBlock = streamInfo.loopEnd == 0 ? streamInfo.blockCount :
-            (streamInfo.loopEnd + streamInfo.blockSamples - 1) / streamInfo.blockSamples;
+            static_cast<u32>((static_cast<u64>(streamInfo.loopEnd) +
+                streamInfo.blockSamples - 1) / streamInfo.blockSamples);
         if (streamInfo.looping &&
             (streamInfo.loopStart >= streamInfo.loopEnd ||
+             streamInfo.loopEnd > totalSamples ||
              loopStartBlock >= streamInfo.blockCount ||
              loopEndBlock > streamInfo.blockCount))
             return false;
@@ -287,6 +294,8 @@ namespace
 
     bool FillBuffer(unsigned bufferIndex)
     {
+        if (streamInfo.looping && currentBlock >= loopEndBlock)
+            currentBlock = loopStartBlock;
         if (!streamFile || currentBlock >= streamInfo.blockCount)
             return false;
         const u32 bytesPerChannel = currentBlock == streamInfo.blockCount - 1
@@ -400,15 +409,10 @@ namespace BCSTMStream
         if (!allDone)
             return;
 
-        if (currentBlock >= streamInfo.blockCount)
+        if (!streamInfo.looping && currentBlock >= streamInfo.blockCount)
         {
-            if (streamInfo.looping)
-                currentBlock = loopStartBlock;
-            else
-            {
-                draining = true;
-                return;
-            }
+            draining = true;
+            return;
         }
         if (!FillBuffer(bufferCursor))
         {
