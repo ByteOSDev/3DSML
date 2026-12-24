@@ -304,7 +304,11 @@ namespace UI
             {
                 char path[224] = {};
                 std::snprintf(path, sizeof(path),
-                    "sdmc:/3ds/3DSML/themes/%.47s/background_top.rgb565", previewFolder);
+                    "sdmc:/3ds/3DSML/themes/%.47s/preview.rgb565", previewFolder);
+                struct stat previewInfo = {};
+                if (stat(path, &previewInfo) != 0)
+                    std::snprintf(path, sizeof(path),
+                        "sdmc:/3ds/3DSML/themes/%.47s/background_top.rgb565", previewFolder);
                 previewReady = LoadRgb565Texture(path, true, &previewTexture, &previewSub);
             }
         }
