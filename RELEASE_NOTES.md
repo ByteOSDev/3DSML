@@ -16,6 +16,9 @@ Beta 4 is a focused stability and usability pass over the Beta 3 launcher, Setti
 - Removed M4A files from the Music library because no M4A decoder is implemented.
 - Added validation for compressed audio sample rates and mono/stereo channel counts before allocating playback buffers.
 - Added null and empty path validation to the compressed audio player.
+- Validated WAV sample rate, channel block alignment, and data alignment before playback.
+- Skipped directories and non-regular files when scanning Music and Notes libraries.
+- Hardened OBJ face-index parsing against integer overflow and malformed indices; rejected non-finite or extreme vertex/normal values.
 - Deferred automatic update checks until Wi-Fi is connected.
 
 ## Existing functionality retained
