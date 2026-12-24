@@ -31,7 +31,8 @@ namespace
                 return true;
         }
 
-        int selection = static_cast<int>(AudioBackend::PreferredMode());
+        int selection = AudioBackend::PreferredMode() == AudioBackend::Mode::OpenDSP ? 0 :
+            AudioBackend::PreferredMode() == AudioBackend::Mode::FirmwareDump ? 1 : 2;
         bool dontShow = AudioBackend::DontShowAgain();
         bool showDumpHelp = false;
         bool complete = false;
