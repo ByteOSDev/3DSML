@@ -1,5 +1,6 @@
 #include "audio_decoder.hpp"
 #include "audio_backend.hpp"
+#include "bcstm_stream.hpp"
 
 #include <3ds.h>
 #include <opendsp.h>
@@ -186,6 +187,8 @@ namespace AudioDecoder
             std::snprintf(message, sizeof(message), "Unknown audio format");
             return false;
         }
+        if (std::strcmp(dot, ".bcstm") == 0 || std::strcmp(dot, ".BCSTM") == 0)
+            return BCSTMStream::Play(path, message, sizeof(message));
 #if defined(THREEDSML_HAS_VORBIS)
         if (std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0)
         {
@@ -252,6 +255,7 @@ namespace AudioDecoder
 
     void Update()
     {
+        BCSTMStream::Update();
         if (!ndspReady || endOfStream)
             return;
         for (int index = 0; index < BUFFER_COUNT; ++index)
@@ -271,6 +275,7 @@ namespace AudioDecoder
 
     void Stop()
     {
+        BCSTMStream::Stop();
 #if defined(THREEDSML_HAS_VORBIS)
         if (vorbisOpen)
         {
