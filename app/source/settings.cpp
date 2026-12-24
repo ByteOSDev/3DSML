@@ -362,6 +362,16 @@ namespace Settings
         httpcContext context = {};
         u32 status = 0;
         Result result = OpenGithubRequest(&context, RELEASES_URL, &status);
+        u32 contentSize = 0;
+        if (R_SUCCEEDED(result) && status == 200)
+            httpcGetDownloadSizeState(&context, nullptr, &contentSize);
+        if (contentSize >= capacity && contentSize != 0)
+        {
+            httpcCloseContext(&context);
+            httpcExit();
+            std::snprintf(updateMessage, sizeof(updateMessage), "GitHub release list exceeds size limit");
+            return false;
+        }
         u32 downloaded = 0;
         while (R_SUCCEEDED(result) && status == 200 && downloaded < capacity - 1)
         {
@@ -403,6 +413,11 @@ namespace Settings
         if (downloaded == 0)
         {
             std::snprintf(updateMessage, sizeof(updateMessage), "GitHub returned no data");
+            return false;
+        }
+        if (downloaded >= capacity - 1)
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage), "GitHub release list was truncated");
             return false;
         }
         return true;
@@ -520,7 +535,7 @@ namespace Settings
 
     bool CheckForUpdates()
     {
-        static char response[16384] = {};
+        static char response[65536] = {};
         std::memset(response, 0, sizeof(response));
         std::memset(latestTag, 0, sizeof(latestTag));
         updateAvailable = false;
