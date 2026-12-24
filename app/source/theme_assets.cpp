@@ -1,4 +1,5 @@
 #include "theme_assets.hpp"
+#include "miniz/miniz_zip.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -276,4 +277,216 @@ namespace ThemeAssets
             error[0] = '\0';
         return true;
     }
+
+    bool ImportAnemoneZip(const char* zipPath, const char* outputDirectory,
+        const char* themeName, const char* sourceUrl, char* error, unsigned errorSize)
+    {
+        if (!zipPath || !outputDirectory || !themeName || !*zipPath ||
+            !*outputDirectory || !*themeName)
+        {
+            SetError(error, errorSize, "Invalid theme import arguments");
+            return false;
+        }
+
+        struct stat archiveInfo = {};
+        if (stat(zipPath, &archiveInfo) != 0 || archiveInfo.st_size < 22 ||
+            archiveInfo.st_size > 16 * 1024 * 1024)
+        {
+            SetError(error, errorSize, "Theme ZIP is missing or exceeds 16 MB");
+            return false;
+        }
+
+        mkdir(outputDirectory, 0777);
+        char sentinelPath[256] = {};
+        std::snprintf(sentinelPath, sizeof(sentinelPath), "%s/.incomplete", outputDirectory);
+        FILE* sentinel = std::fopen(sentinelPath, "wb");
+        if (!sentinel)
+        {
+            SetError(error, errorSize, "Could not create theme staging folder");
+            return false;
+        }
+        std::fclose(sentinel);
+
+        mz_zip_archive archive = {};
+        if (!mz_zip_reader_init_file(&archive, zipPath, 0))
+        {
+            std::remove(sentinelPath);
+            SetError(error, errorSize, "Invalid or unsupported ZIP archive");
+            return false;
+        }
+
+        unsigned totalBytes = 0;
+        unsigned recognized = 0;
+        unsigned seen = 0;
+        bool success = true;
+        if (archive.m_total_files > 64)
+            success = false;
+
+        for (mz_uint index = 0; index < archive.m_total_files && success; ++index)
+        {
+            mz_zip_archive_file_stat entry = {};
+            if (!mz_zip_reader_file_stat(&archive, index, &entry))
+            {
+                success = false;
+                break;
+            }
+            if (entry.m_is_directory)
+                continue;
+            if (entry.m_is_encrypted || !entry.m_is_supported ||
+                entry.m_uncomp_size > 8 * 1024 * 1024 ||
+                entry.m_uncomp_size > 8 * 1024 * 1024 - totalBytes)
+            {
+                success = false;
+                break;
+            }
+            totalBytes += static_cast<unsigned>(entry.m_uncomp_size);
+
+            const char* name = entry.m_filename;
+            if (!name || !*name || name[0] == '/' || name[0] == '\\' ||
+                std::strchr(name, ':') || std::strstr(name, "..") ||
+                std::strchr(name, '\\'))
+            {
+                success = false;
+                break;
+            }
+            const char* baseName = std::strrchr(name, '/');
+            if (baseName)
+            {
+                if (baseName == name || std::strchr(name, '/') != baseName)
+                {
+                    success = false;
+                    break;
+                }
+                ++baseName;
+            }
+            else
+                baseName = name;
+
+            const char* allowed[] = {
+                "body_LZ.bin", "BODY_LZ.BIN", "bgm.bcstm", "BGM.BCSTM",
+                "preview.png", "background_top.png", "background_bottom.png",
+                "theme.ini"
+            };
+            int asset = -1;
+            for (int i = 0; i < 8; ++i)
+                if (std::strcmp(baseName, allowed[i]) == 0)
+                    asset = i;
+            if (asset < 0)
+                continue;
+
+            const unsigned bit = 1u << asset;
+            if (seen & bit)
+            {
+                success = false;
+                break;
+            }
+            seen |= bit;
+
+            const unsigned unixMode = entry.m_external_attr >> 16;
+            if ((unixMode & 0170000) == 0120000)
+            {
+                success = false;
+                break;
+            }
+            if ((asset <= 1 && entry.m_uncomp_size > 0x150000) ||
+                ((asset == 4 || asset == 5 || asset == 6) &&
+                 entry.m_uncomp_size > 2 * 1024 * 1024) ||
+                (asset == 7 && entry.m_uncomp_size > 4096))
+            {
+                success = false;
+                break;
+            }
+
+            char destination[256] = {};
+            std::snprintf(destination, sizeof(destination), "%s/%s", outputDirectory,
+                asset <= 1 ? "body_LZ.bin" :
+                asset <= 3 ? "music.bcstm" :
+                asset == 4 ? "preview.png" :
+                asset == 5 ? "background_top.png" :
+                asset == 6 ? "background_bottom.png" : "theme.ini");
+            if (!mz_zip_reader_extract_to_file(&archive, index, destination, 0))
+            {
+                success = false;
+                break;
+            }
+
+            if (asset <= 1)
+            {
+                FILE* body = std::fopen(destination, "rb");
+                unsigned char magic = 0;
+                if (!body || std::fread(&magic, 1, 1, body) != 1 || magic != 0x11)
+                    success = false;
+                if (body) std::fclose(body);
+            }
+            else if (asset == 2 || asset == 3)
+            {
+                FILE* music = std::fopen(destination, "rb");
+                char magic[4] = {};
+                if (!music || std::fread(magic, 1, 4, music) != 4 ||
+                    (std::memcmp(magic, "CSTM", 4) != 0 &&
+                     std::memcmp(magic, "FSTM", 4) != 0))
+                    success = false;
+                if (music) std::fclose(music);
+            }
+            else if (asset >= 4 && asset <= 6)
+            {
+                FILE* image = std::fopen(destination, "rb");
+                unsigned char signature[8] = {};
+                static const unsigned char pngSignature[8] =
+                    { 137, 80, 78, 71, 13, 10, 26, 10 };
+                if (!image || std::fread(signature, 1, 8, image) != 8 ||
+                    std::memcmp(signature, pngSignature, 8) != 0)
+                    success = false;
+                if (image) std::fclose(image);
+            }
+            if (success)
+                ++recognized;
+        }
+        mz_zip_reader_end(&archive);
+
+        if (success && recognized > 0 && (seen & 3u))
+        {
+            char bodyPath[256] = {};
+            std::snprintf(bodyPath, sizeof(bodyPath), "%s/body_LZ.bin", outputDirectory);
+            struct stat bodyInfo = {};
+            if (stat(bodyPath, &bodyInfo) == 0)
+            {
+                ConvertedInfo converted = {};
+                if (!ConvertBodyLZ(bodyPath, outputDirectory, &converted, error, errorSize))
+                    success = false;
+            }
+        }
+        else if (recognized == 0)
+            success = false;
+
+        if (success)
+        {
+            char manifestPath[256] = {};
+            std::snprintf(manifestPath, sizeof(manifestPath), "%s/theme.ini", outputDirectory);
+            struct stat manifestInfo = {};
+            if (stat(manifestPath, &manifestInfo) != 0)
+            {
+                FILE* manifest = std::fopen(manifestPath, "wb");
+                if (!manifest)
+                    success = false;
+                else
+                {
+                    std::fprintf(manifest, "format=1\nname=%.48s\nauthor=Imported from Anemone\nsource=%.180s\n",
+                        themeName, sourceUrl ? sourceUrl : "");
+                    if (std::fclose(manifest) != 0)
+                        success = false;
+                }
+            }
+        }
+
+        if (success)
+        {
+            std::remove(sentinelPath);
+            if (error && errorSize) error[0] = '\\0';
+            return true;
+        }
+        SetError(error, errorSize, "Theme ZIP contains unsupported, unsafe, or invalid assets");
+        return false;
+    }
+
 }
