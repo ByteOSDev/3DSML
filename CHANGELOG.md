@@ -15,6 +15,8 @@
 - Hardened OBJ face-index parsing against integer overflow, malformed index syntax, and invalid floating-point geometry.
 - Deferred automatic update checks until Wi-Fi is connected.
 - Increased the bounded GitHub release-list response buffer and reject truncated/oversized responses instead of parsing incomplete JSON.
+- Changed stable-only update checks to GitHub's latest-stable endpoint and limited all-build checks to the newest ten releases.
+- Corrected the updater's CIA asset URL to match the repository's versioned release asset naming convention (for example, `3DSML_b0.4-3.cia`).
 
 ### Changed
 - Advanced the project version to `0.4.0-beta.4`.
