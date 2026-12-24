@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <sys/stat.h>
+#include <unistd.h>
 
 namespace
 {
@@ -111,6 +112,24 @@ namespace
             }
         }
         return true;
+    }
+
+    void RemoveThemeStagingFiles(const char* directory)
+    {
+        if (!directory || !*directory)
+            return;
+        const char* names[] = {
+            ".incomplete", "body_LZ.bin", "music.bcstm", "preview.png",
+            "background_top.png", "background_bottom.png", "theme.ini",
+            "background_top.rgb565", "background_bottom.rgb565", "preview.rgb565"
+        };
+        for (const char* name : names)
+        {
+            char path[320] = {};
+            std::snprintf(path, sizeof(path), "%s/%s", directory, name);
+            std::remove(path);
+        }
+        rmdir(directory);
     }
 
     bool ExportTexture(const unsigned char* body, unsigned bodySize,
@@ -583,12 +602,19 @@ namespace ThemeAssets
             return false;
         }
 
-        mkdir(outputDirectory, 0777);
+        struct stat existingDirectory = {};
+        if (stat(outputDirectory, &existingDirectory) == 0 ||
+            mkdir(outputDirectory, 0777) != 0)
+        {
+            SetError(error, errorSize, "Theme staging folder already exists or cannot be created");
+            return false;
+        }
         char sentinelPath[256] = {};
         std::snprintf(sentinelPath, sizeof(sentinelPath), "%s/.incomplete", outputDirectory);
         FILE* sentinel = std::fopen(sentinelPath, "wb");
         if (!sentinel)
         {
+            RemoveThemeStagingFiles(outputDirectory);
             SetError(error, errorSize, "Could not create theme staging folder");
             return false;
         }
@@ -597,7 +623,7 @@ namespace ThemeAssets
         mz_zip_archive archive = {};
         if (!mz_zip_reader_init_file(&archive, zipPath, 0))
         {
-            std::remove(sentinelPath);
+            RemoveThemeStagingFiles(outputDirectory);
             SetError(error, errorSize, "Invalid or unsupported ZIP archive");
             return false;
         }
@@ -613,6 +639,12 @@ namespace ThemeAssets
         {
             mz_zip_archive_file_stat entry = {};
             if (!mz_zip_reader_file_stat(&archive, index, &entry))
+            {
+                success = false;
+                break;
+            }
+            const unsigned unixMode = entry.m_external_attr >> 16;
+            if ((unixMode & 0170000) == 0120000)
             {
                 success = false;
                 break;
@@ -672,12 +704,6 @@ namespace ThemeAssets
             }
             seen |= bit;
 
-            const unsigned unixMode = entry.m_external_attr >> 16;
-            if ((unixMode & 0170000) == 0120000)
-            {
-                success = false;
-                break;
-            }
             if ((asset <= 1 && entry.m_uncomp_size > 0x150000) ||
                 ((asset == 4 || asset == 5 || asset == 6) &&
                  entry.m_uncomp_size > 2 * 1024 * 1024) ||
@@ -800,6 +826,7 @@ namespace ThemeAssets
             if (error && errorSize) error[0] = '\0';
             return true;
         }
+        RemoveThemeStagingFiles(outputDirectory);
         SetError(error, errorSize, "Theme ZIP contains unsupported, unsafe, or invalid assets");
         return false;
     }
