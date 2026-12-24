@@ -101,3 +101,8 @@ These are source-level corrections only. They still require compilation and phys
 
 - The updater previously requested a fixed `3DSML.cia` asset, while the published Beta 3 release actually uses `3DSML_b0.4-3.cia`. The download URL now derives the versioned asset name from the release tag (underscore normalized to hyphen).
 - Stable-only update checks now query GitHub's dedicated latest-stable endpoint instead of scanning a bounded page of prereleases. All-build checks request only the newest ten releases.
+
+- Notes previously drew all entries without scrolling even though only the first eight rows fit the visible area; D-pad selection could reach invisible entries. Added an eight-row scrolling window and matching touch-index calculation.
+- Drawing-note loading now validates the stored point count and exact file length before reading; malformed files leave an empty drawing instead of retaining stale point data.
+- Note rename now requires the original extension, preventing notes from disappearing from the filtered list or being misinterpreted as drawing files.
+- Corrected Music and Notes status/help text so it matches current controls and supported formats.
