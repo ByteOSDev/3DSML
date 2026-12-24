@@ -2828,8 +2828,8 @@ namespace Modules
                 if (pressed & KEY_B) { themeManagerOpen = false; themeDeleteConfirm = false; return app; }
                 if (pressed & KEY_UP && importedThemeSelected > 0) --importedThemeSelected;
                 if (pressed & KEY_DOWN && importedThemeSelected + 1 < importedThemeCount) ++importedThemeSelected;
-                if (pressed & KEY_LEFT) themeAssignTarget = (themeAssignTarget + 9) % 10;
-                if (pressed & KEY_RIGHT) themeAssignTarget = (themeAssignTarget + 1) % 10;
+                if (pressed & (KEY_LEFT | KEY_L)) themeAssignTarget = (themeAssignTarget + 9) % 10;
+                if (pressed & (KEY_RIGHT | KEY_R)) themeAssignTarget = (themeAssignTarget + 1) % 10;
                 if (importedThemeSelected < importedThemeScroll) importedThemeScroll = importedThemeSelected;
                 if (importedThemeSelected >= importedThemeScroll + 7) importedThemeScroll = importedThemeSelected - 6;
                 if (pressed & KEY_Y) { themeDeleteConfirm = false; ImportAnemoneTheme(); return app; }
