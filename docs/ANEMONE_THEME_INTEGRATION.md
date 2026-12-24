@@ -2,45 +2,46 @@
 
 ## Goal
 
-Import themes from the same QR codes used by Anemone3DS and use supported assets inside 3DSML. Imported files stay inside 3DSML's SD-card directory; the app does not install themes into or modify HOME Menu extdata.
+Import themes from Anemone3DS QR codes and use supported assets inside 3DSML. Imported files remain under 3DSML's SD-card directory. The importer does not install themes into or modify Nintendo HOME Menu extdata.
 
-## Supported import pipeline
+## Import pipeline
 
-1. Capture a QR frame with the outer camera and decode its HTTPS URL with quirc.
-2. Download the ZIP over verified HTTPS with a bounded transfer.
-3. Inspect and extract only allowlisted files with miniz. Reject unsafe paths, symlinks, encrypted entries, duplicate assets, unsupported entries, and size overflows.
-4. Validate and decompress supported LZ11 `body_LZ.bin` files.
-5. Convert supported static top/bottom HOME Menu RGB565 textures to row-major files.
-6. Store imported themes under `sdmc:/3ds/3DSML/themes/`.
+1. Capture a frame with the outer camera and decode an HTTPS URL with quirc.
+2. Download the ZIP with TLS certificate validation and bounded transfer size.
+3. Inspect the archive with miniz and extract only allowlisted files. Reject unsafe paths, symlinks, encrypted or unsupported entries, duplicate assets, and excessive expanded sizes.
+4. Convert supported static HOME Menu LZ11 RGB565 backgrounds.
+5. Decode supported PNG artwork and convert it to RGB565 textures.
+6. Validate and store BCSTM music for streamed playback.
+7. Save the theme under `sdmc:/3ds/3DSML/themes/`.
 
-## Current implementation
+## Implemented features
 
-- [x] Eight built-in color presets.
-- [x] Regular, List, and Grid launcher layouts.
-- [x] QR camera capture and HTTPS URL decoding.
-- [x] Bounded HTTPS ZIP download and allowlisted extraction.
-- [x] ZIP path, symlink, encryption, duplicate, and expanded-size validation.
-- [x] LZ11 decoding and bounded static background extraction from `body_LZ.bin`.
-- [x] Converted RGB565 background rendering on both screens.
-- [x] Imported theme activation and persistent global assignment.
-- [x] Persistent per-module imported theme assignment for all nine modules.
-- [x] Palette overrides from supported `color_*` keys in `theme.ini`.
-- [x] Derived palette fallback based on converted top background artwork.
-- [x] Imported-theme manager with listing, QR import, confirmed deletion, and a preview of converted top-screen artwork.
-- [ ] Decode and display the package's standalone `preview.png`.
-- [ ] Decode standalone `background_top.png` and `background_bottom.png` assets.
-- [ ] BCSTM parsing, streaming playback, looping, and music controls.
-- [ ] Physical Original 3DS validation of theme rendering, memory use, and audio.
+- [x] QR capture and HTTPS URL validation.
+- [x] Bounded HTTPS ZIP download.
+- [x] Safe allowlisted extraction and cleanup of failed imports.
+- [x] LZ11 decompression and static top/bottom background extraction from `body_LZ.bin`.
+- [x] PNG decoding for 8-bit RGB, RGBA, indexed, grayscale, and grayscale-alpha images.
+- [x] PNG CRC checking, size/dimension bounds, filter reconstruction, and RGB565 conversion.
+- [x] Custom top- and bottom-screen background rendering.
+- [x] Imported-theme preview rendering, preferring `preview.png` and falling back to converted top-screen artwork.
+- [x] Imported-theme activation and persistent global/per-module assignment for all nine modules.
+- [x] Palette overrides from supported `color_*` keys in `theme.ini`, with an artwork-derived fallback palette.
+- [x] Confirmed deletion, including generated textures and assignment cleanup.
+- [x] BCSTM stream parsing, block-based streaming, DSP ADPCM/PCM8/PCM16 playback, looping, pause, resume, and stop.
+- [x] Automatic playback of the active imported theme's `music.bcstm`.
+- [x] Music library support for BCSTM files with pause and stop controls.
 
-## Current limitations
+## Compatibility limits
 
-Anemone's HOME Menu format is not a one-to-one match for 3DSML. The importer currently converts supported static RGB565 frames from `body_LZ.bin`; animated flipbook frames and other HOME Menu effects are not reproduced. The manager preview uses the converted top-screen background, not the ZIP's standalone `preview.png`.
-
-The ZIP importer recognizes and stores BCSTM music assets, but 3DSML does not yet decode or play them. It must not be described as supporting theme music until a bounded streaming decoder is implemented and tested on Original 3DS hardware.
+- HOME Menu `body_LZ.bin` animation, flipbook frames, and other HOME Menu effects are not reproduced; supported static RGB565 frames are converted.
+- Standalone PNG support is limited to non-interlaced, 8-bit RGB/RGBA/indexed/grayscale/grayscale-alpha images up to 512×256. Other PNG bit depths and interlaced images are rejected.
+- BCSTM playback supports little-endian CSTM files, one or two channels, PCM8, PCM16, and DSP ADPCM, with bounded file and block sizes. IMA ADPCM, FSTM, big-endian files, and streams with more than two channels are not supported.
+- BCSTM loop points must begin on a block boundary for looping. If a loop start is not block-aligned, playback falls back to playing through once.
+- Physical Original 3DS testing is still required for audio stability, texture memory, frame pacing, camera capture, and theme switching.
 
 ## Persistence
 
-Imported-theme global and per-module assignments are stored in `sdmc:/3ds/3DSML/theme_assignments.dat`. Imported files are stored under `sdmc:/3ds/3DSML/themes/`. Removing an imported theme clears any assignments that refer to it.
+Imported-theme global and per-module assignments are stored in `sdmc:/3ds/3DSML/theme_assignments.dat`. Imported assets are stored under `sdmc:/3ds/3DSML/themes/`. Removing a theme clears assignments that refer to it.
 
 ## References
 
