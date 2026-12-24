@@ -2854,9 +2854,9 @@ namespace Modules
                         themeDeleteConfirm = false;
                     }
                 }
-                if (touchPressed && touch.py >= 68 && touch.py < 205)
+                if (touchPressed && touch.py >= 67 && touch.py < 186)
                 {
-                    const int index = importedThemeScroll + (touch.py - 68) / 17;
+                    const int index = importedThemeScroll + (touch.py - 67) / 17;
                     if (index < importedThemeCount) importedThemeSelected = index;
                 }
                 return app;
