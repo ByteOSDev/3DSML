@@ -1,6 +1,25 @@
 # Version history
 
-## Unreleased — 0.4.0 Beta 3
+## Unreleased — 0.4.0 Beta 4
+
+### Fixed
+- Fixed the Regular launcher touch boundary for Wide icon spacing so the final visible tile remains selectable.
+- Moved Regular-layout spacing controls into the available screen area and hid them for List/Grid layouts, preventing overlap with Grid row controls.
+- Kept Settings keyboard focus aligned with the option selected by touch.
+- Replaced stale Music and Notes top-screen placeholder text with the current playback and editing status.
+- Removed unsupported M4A files from the Music library instead of presenting them as selectable tracks.
+- Validated compressed audio sample rates and channel counts before allocating NDSP buffers, preventing unreasonable decoder metadata from causing oversized allocations or invalid channel layouts.
+- Added null/empty path validation to the compressed audio player.
+- Deferred automatic update checks until Wi-Fi is connected.
+
+### Changed
+- Advanced the project version to `0.4.0-beta.4`.
+
+### Validation status
+- Source-level bug review completed for the launcher touch bounds, Settings layout/focus, Music extension filtering, compressed audio metadata bounds, and offline updater startup.
+- Beta 4 has not yet been compiled or tested on a physical 3DS. Do not treat it as a verified release until the build and hardware checklist pass.
+
+## 0.4.0 Beta 3
 
 ### Added
 - Added Ocean, Sunset, Monochrome, Lavender, and Forest color presets alongside Warm, Midnight, and Mint.
