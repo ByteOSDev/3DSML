@@ -38,7 +38,8 @@ int main(int, char**)
         // five minutes. A failed/offline attempt is retried on the same cadence.
         // The existing Settings toggle still controls whether automatic checks run.
         const u64 now = osGetTime();
-        if (Settings::Current().autoCheckUpdates && now >= nextAutoCheckTime)
+        if (Settings::Current().autoCheckUpdates && osGetWifiStrength() > 0 &&
+            now >= nextAutoCheckTime)
         {
             nextAutoCheckTime = now + 5ULL * 60ULL * 1000ULL;
             if (Settings::CheckForUpdates() && Settings::UpdateAvailable())
