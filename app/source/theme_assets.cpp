@@ -157,6 +157,233 @@ namespace
 
 namespace ThemeAssets
 {
+    bool ConvertPngToRgb565(const char* pngPath, const char* outputPath,
+        unsigned targetWidth, unsigned targetHeight, bool contain,
+        char* error, unsigned errorSize)
+    {
+        if (!pngPath || !outputPath || !targetWidth || !targetHeight ||
+            targetWidth > 512 || targetHeight > 256)
+        {
+            SetError(error, errorSize, "Invalid PNG conversion dimensions");
+            return false;
+        }
+        FILE* file = std::fopen(pngPath, "rb");
+        if (!file)
+        {
+            SetError(error, errorSize, "Could not open PNG");
+            return false;
+        }
+        std::fseek(file, 0, SEEK_END);
+        const long fileLength = std::ftell(file);
+        std::rewind(file);
+        if (fileLength < 57 || fileLength > 2 * 1024 * 1024)
+        {
+            std::fclose(file);
+            SetError(error, errorSize, "PNG size is outside the supported limit");
+            return false;
+        }
+        unsigned char* fileData = static_cast<unsigned char*>(std::malloc(fileLength));
+        if (!fileData || std::fread(fileData, 1, fileLength, file) !=
+            static_cast<size_t>(fileLength))
+        {
+            if (fileData) std::free(fileData);
+            std::fclose(file);
+            SetError(error, errorSize, "Could not read PNG");
+            return false;
+        }
+        std::fclose(file);
+
+        static const unsigned char signature[8] =
+            {137, 80, 78, 71, 13, 10, 26, 10};
+        bool valid = std::memcmp(fileData, signature, sizeof(signature)) == 0;
+        unsigned width = 0, height = 0, channels = 0;
+        unsigned char* compressed = static_cast<unsigned char*>(
+            std::malloc(2 * 1024 * 1024));
+        unsigned compressedSize = 0;
+        bool sawHeader = false, sawEnd = false;
+        unsigned cursor = 8;
+        while (valid && cursor + 12 <= static_cast<unsigned>(fileLength))
+        {
+            const unsigned chunkSize = (static_cast<unsigned>(fileData[cursor]) << 24) |
+                (static_cast<unsigned>(fileData[cursor + 1]) << 16) |
+                (static_cast<unsigned>(fileData[cursor + 2]) << 8) |
+                static_cast<unsigned>(fileData[cursor + 3]);
+            if (chunkSize > static_cast<unsigned>(fileLength) - cursor - 12)
+            {
+                valid = false;
+                break;
+            }
+            const unsigned char* type = fileData + cursor + 4;
+            const unsigned char* data = fileData + cursor + 8;
+            const unsigned expectedCrc = (static_cast<unsigned>(
+                fileData[cursor + 8 + chunkSize]) << 24) |
+                (static_cast<unsigned>(fileData[cursor + 9 + chunkSize]) << 16) |
+                (static_cast<unsigned>(fileData[cursor + 10 + chunkSize]) << 8) |
+                static_cast<unsigned>(fileData[cursor + 11 + chunkSize]);
+            const unsigned actualCrc = static_cast<unsigned>(
+                mz_crc32(0, type, chunkSize + 4));
+            if (actualCrc != expectedCrc)
+            {
+                valid = false;
+                break;
+            }
+            if (std::memcmp(type, "IHDR", 4) == 0)
+            {
+                if (sawHeader || chunkSize != 13)
+                {
+                    valid = false;
+                    break;
+                }
+                width = (static_cast<unsigned>(data[0]) << 24) |
+                    (static_cast<unsigned>(data[1]) << 16) |
+                    (static_cast<unsigned>(data[2]) << 8) | data[3];
+                height = (static_cast<unsigned>(data[4]) << 24) |
+                    (static_cast<unsigned>(data[5]) << 16) |
+                    (static_cast<unsigned>(data[6]) << 8) | data[7];
+                if (!width || !height || width > 512 || height > 256 ||
+                    data[8] != 8 || (data[9] != 2 && data[9] != 6) ||
+                    data[10] != 0 || data[11] != 0 || data[12] != 0)
+                    valid = false;
+                channels = data[9] == 6 ? 4 : 3;
+                sawHeader = true;
+            }
+            else if (std::memcmp(type, "IDAT", 4) == 0)
+            {
+                if (!sawHeader || !compressed ||
+                    chunkSize > 2 * 1024 * 1024 - compressedSize)
+                {
+                    valid = false;
+                    break;
+                }
+                std::memcpy(compressed + compressedSize, data, chunkSize);
+                compressedSize += chunkSize;
+            }
+            else if (std::memcmp(type, "IEND", 4) == 0)
+            {
+                if (chunkSize != 0) valid = false;
+                sawEnd = true;
+                break;
+            }
+            cursor += chunkSize + 12;
+        }
+
+        const unsigned rowBytes = width * channels;
+        const size_t decodedSize = static_cast<size_t>(rowBytes + 1) * height;
+        unsigned char* decoded = nullptr;
+        if (valid && sawHeader && sawEnd && compressedSize && decodedSize <= 600000)
+            decoded = static_cast<unsigned char*>(std::malloc(decodedSize));
+        if (!decoded) valid = false;
+        if (valid)
+        {
+            mz_ulong outputSize = static_cast<mz_ulong>(decodedSize);
+            if (mz_uncompress(decoded, &outputSize, compressed, compressedSize) != MZ_OK ||
+                outputSize != decodedSize)
+                valid = false;
+        }
+        if (compressed) std::free(compressed);
+        std::free(fileData);
+
+        if (valid)
+        {
+            for (unsigned y = 0; y < height; ++y)
+            {
+                unsigned char* row = decoded + static_cast<size_t>(y) * (rowBytes + 1);
+                const unsigned filter = row[0];
+                unsigned char* pixels = row + 1;
+                const unsigned char* previous = y ? decoded +
+                    static_cast<size_t>(y - 1) * (rowBytes + 1) + 1 : nullptr;
+                if (filter > 4) { valid = false; break; }
+                for (unsigned x = 0; x < rowBytes; ++x)
+                {
+                    const int left = x >= channels ? pixels[x - channels] : 0;
+                    const int above = previous ? previous[x] : 0;
+                    const int upperLeft = previous && x >= channels ?
+                        previous[x - channels] : 0;
+                    int predictor = 0;
+                    if (filter == 1) predictor = left;
+                    else if (filter == 2) predictor = above;
+                    else if (filter == 3) predictor = (left + above) / 2;
+                    else if (filter == 4)
+                    {
+                        const int p = left + above - upperLeft;
+                        const int pa = std::abs(p - left);
+                        const int pb = std::abs(p - above);
+                        const int pc = std::abs(p - upperLeft);
+                        predictor = pa <= pb && pa <= pc ? left :
+                            (pb <= pc ? above : upperLeft);
+                    }
+                    pixels[x] = static_cast<unsigned char>(pixels[x] + predictor);
+                }
+            }
+        }
+
+        FILE* output = nullptr;
+        if (valid)
+            output = std::fopen(outputPath, "wb");
+        if (!output) valid = false;
+        if (valid)
+        {
+            unsigned drawWidth = targetWidth;
+            unsigned drawHeight = targetHeight;
+            unsigned destX = 0, destY = 0;
+            if (contain)
+            {
+                const u64 scaleX = (static_cast<u64>(targetWidth) << 16) / width;
+                const u64 scaleY = (static_cast<u64>(targetHeight) << 16) / height;
+                const u64 scale = scaleX < scaleY ? scaleX : scaleY;
+                drawWidth = static_cast<unsigned>((static_cast<u64>(width) * scale) >> 16);
+                drawHeight = static_cast<unsigned>((static_cast<u64>(height) * scale) >> 16);
+                if (!drawWidth) drawWidth = 1;
+                if (!drawHeight) drawHeight = 1;
+                destX = (targetWidth - drawWidth) / 2;
+                destY = (targetHeight - drawHeight) / 2;
+            }
+            unsigned char row[512 * 2] = {};
+            bool writeOk = true;
+            for (unsigned y = 0; y < targetHeight && writeOk; ++y)
+            {
+                for (unsigned x = 0; x < targetWidth; ++x)
+                {
+                    unsigned red = 28, green = 32, blue = 42;
+                    if (x >= destX && x < destX + drawWidth &&
+                        y >= destY && y < destY + drawHeight)
+                    {
+                        const unsigned sx = static_cast<unsigned>(
+                            (static_cast<u64>(x - destX) * width) / drawWidth);
+                        const unsigned sy = static_cast<unsigned>(
+                            (static_cast<u64>(y - destY) * height) / drawHeight);
+                        const unsigned char* pixel = decoded +
+                            static_cast<size_t>(sy) * (rowBytes + 1) + 1 + sx * channels;
+                        red = pixel[0]; green = pixel[1]; blue = pixel[2];
+                        if (channels == 4 && pixel[3] != 255)
+                        {
+                            const unsigned alpha = pixel[3];
+                            red = (red * alpha + 28 * (255 - alpha)) / 255;
+                            green = (green * alpha + 32 * (255 - alpha)) / 255;
+                            blue = (blue * alpha + 42 * (255 - alpha)) / 255;
+                        }
+                    }
+                    const u16 color = static_cast<u16>(((red >> 3) << 11) |
+                        ((green >> 2) << 5) | (blue >> 3));
+                    row[x * 2] = static_cast<unsigned char>(color & 0xFF);
+                    row[x * 2 + 1] = static_cast<unsigned char>(color >> 8);
+                }
+                writeOk = std::fwrite(row, 2, targetWidth, output) == targetWidth;
+            }
+            if (std::fclose(output) != 0) writeOk = false;
+            if (!writeOk) valid = false;
+        }
+        if (decoded) std::free(decoded);
+        if (!valid)
+        {
+            if (output) std::remove(outputPath);
+            SetError(error, errorSize, "Unsupported, malformed, or oversized PNG");
+            return false;
+        }
+        if (error && errorSize) error[0] = 0;
+        return true;
+    }
+
     bool ConvertBodyLZ(const char* bodyPath, const char* outputDirectory,
         ConvertedInfo* info, char* error, unsigned errorSize)
     {
