@@ -2519,6 +2519,7 @@ namespace Modules
     {
         const UI::Palette& colors = UI::Colors();
         UI::FillRect(0, 0, 320, 240, colors.background);
+        UI::DrawThemeBackground(false);
         if (app == Launcher::App::YACM)
         {
             if (!directoryLoaded)
