@@ -75,3 +75,8 @@ The current YACM conversion action accepts a standalone `body_LZ.bin`, validates
 ## Audio backend selection
 
 At boot, 3DSML checks for `sdmc:/3ds/dspfirm.cdc` and presents OpenDSP, firmware-dump, and no-sound choices. When the dump is absent, the firmware option displays instructions for creating a personal dump with DSP1 and lets the user re-check. The application never dumps or redistributes Nintendo firmware itself. BCSTM theme playback remains a separate, unimplemented feature.
+
+
+## Audio setup behavior
+
+At startup, the app checks for `sdmc:/3ds/dspfirm.cdc` and presents OpenDSP (**EASY**), DSP firmware dump (**RECOMMENDED**), and no sound (**NOT RECOMMENDED**). 3DSML does not create the proprietary firmware dump itself. If absent, instructions point to Luma3DS Rosalina's **Miscellaneous options → Dump DSP firmware**. The choice and **Don't show again** setting are saved in `sdmc:/3ds/3dsml_audio.cfg`; Settings → Console can change them later. OpenDSP is reused after successful initialization; the dump option continues prompting until the dump is found; no-sound continues prompting unless the checkbox is enabled.
