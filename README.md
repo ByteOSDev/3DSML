@@ -24,7 +24,7 @@ The current development build contains:
 - A bug-fix pass covering launcher state restoration, frame text rendering, settings-file validation, and filesystem edge cases.
 - Foundations for all five apps: Settings, YACM, Music, Notes, and Power now have distinct navigation and state instead of placeholder-only pages.
 - A major module pass: WAV playback, text editing, drawing notes, CIA installation, and a Homebrew Launcher loader handoff path.
-- Optional streaming decoder integration for Ogg Vorbis and MP3 when the matching devkitPro 3DS ports are installed.
+- OpenDSP integration for DSP audio without requiring users to dump Nintendo's DSP firmware; the pinned OpenDSP library is fetched and built automatically.
 - Theme-aware launcher icons, clearer spacing, and a regenerated SMDH Home Menu banner/icon.
 - Note and CIA action menus with open/edit/delete/rename and install/queue/delete workflows.
 - Interpolated drawing strokes with stroke separators instead of isolated touch dots.
@@ -43,7 +43,7 @@ The current development build contains:
 
 QR codes and links for current and previous builds are indexed in [the archive](docs/qr/downloads.md).
 
-**Important:** This is a hardware-unvalidated development release. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays bounded 16-bit PCM WAV files and has streaming Ogg Vorbis/MP3 backends when their optional ports are installed; unsupported M4A files are not shown. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
+**Important:** This is a hardware-unvalidated development release. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays bounded 16-bit PCM WAV files and has optional streaming Ogg Vorbis/MP3 backends when their matching devkitPro ports are installed. OpenDSP supplies the DSP firmware implementation for audio; it does not require a Nintendo DSP firmware dump. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
 
 ## Project goals
 
@@ -70,7 +70,7 @@ These are project goals, not claims about features in the current beta.
 - devkitPro with the `3ds-dev` package installed.
 - devkitARM, libctru, Citro2D, and Citro3D.
 - GNU Make and Python 3.
-- For CIA packaging: `makerom` and `smdhtool` on your PATH.
+- `git` (used to fetch the pinned OpenDSP source during the build).\n- For CIA packaging: `makerom` and `smdhtool` on your PATH.
 
 Optional compressed-audio support:
 
@@ -116,7 +116,7 @@ The CIA uses a development/homebrew packaging configuration and a fixed project 
 
 ## Themes and launcher customization
 
-The current build includes eight built-in color presets and three launcher layouts. Anemone QR importing, imported-theme management, custom background images, and BCSTM theme music are not implemented yet. Their package format, security requirements, and implementation checklist are documented in [docs/THEME_FORMAT.md](docs/THEME_FORMAT.md), [docs/ANEMONE_THEME_INTEGRATION.md](docs/ANEMONE_THEME_INTEGRATION.md), and [docs/LAUNCHER_ROADMAP.md](docs/LAUNCHER_ROADMAP.md). Imported themes are intended to remain inside 3DSML's own SD-card directory; the importer will not modify HOME Menu theme extdata.
+The current build includes eight built-in color presets and three launcher layouts. Anemone QR importing and imported-theme management are implemented. The Windows 11 theme ZIP format is recognized (body_LZ.bin and preview.png); full background rendering, activation, per-module assignment, previews in the manager, and BCSTM theme music are still pending. Their package format, security requirements, and implementation checklist are documented in [docs/THEME_FORMAT.md](docs/THEME_FORMAT.md), [docs/ANEMONE_THEME_INTEGRATION.md](docs/ANEMONE_THEME_INTEGRATION.md), and [docs/LAUNCHER_ROADMAP.md](docs/LAUNCHER_ROADMAP.md). Imported themes are intended to remain inside 3DSML's own SD-card directory; the importer will not modify HOME Menu theme extdata.
 
 ## 3D Model Viewer
 
