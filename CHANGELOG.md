@@ -5,6 +5,7 @@
 ### Added
 - Added Ocean, Sunset, Monochrome, Lavender, and Forest color presets alongside Warm, Midnight, and Mint.
 - Added Regular, List, and Grid launcher layouts; Grid supports one, two, or three visible icon rows.
+- Added Compact, Normal, and Wide Regular-layout icon spacing, persisted in settings with migration from settings-file version 4.
 - Persisted launcher layout and grid-row settings, with migration from the previous settings-file format.
 - Added the theme package/manifest specification, including bounded asset validation, safe import staging, attribution, and recovery behavior.
 - Added a launcher/theme implementation checklist covering Anemone QR import, backgrounds, BCSTM music, theme management, and additional launcher customization.
