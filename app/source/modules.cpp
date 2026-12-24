@@ -1394,6 +1394,17 @@ namespace
         BuildChildPath(oldPath, sizeof(oldPath), "sdmc:/3ds/3DSML/notes",
             noteEntries[noteSelected].name);
         BuildChildPath(newPath, sizeof(newPath), "sdmc:/3ds/3DSML/notes", name);
+        if (std::strcmp(oldPath, newPath) == 0)
+        {
+            SetStatus("Filename unchanged");
+            return;
+        }
+        struct stat destinationInfo = {};
+        if (stat(newPath, &destinationInfo) == 0)
+        {
+            SetStatus("A note with that name already exists");
+            return;
+        }
         if (std::rename(oldPath, newPath) != 0)
             SetStatus("Could not rename note");
         else
@@ -1472,6 +1483,17 @@ namespace
         char newPath[192] = {};
         BuildChildPath(oldPath, sizeof(oldPath), currentPath, entries[selectedEntry].name);
         BuildChildPath(newPath, sizeof(newPath), currentPath, name);
+        if (std::strcmp(oldPath, newPath) == 0)
+        {
+            SetStatus("Filename unchanged");
+            return;
+        }
+        struct stat destinationInfo = {};
+        if (stat(newPath, &destinationInfo) == 0)
+        {
+            SetStatus("A file with that name already exists");
+            return;
+        }
         if (std::rename(oldPath, newPath) != 0)
             SetStatus("Could not rename CIA");
         else
@@ -1502,6 +1524,17 @@ namespace
         char oldPath[192] = {}, newPath[192] = {};
         BuildChildPath(oldPath, sizeof(oldPath), currentPath, entries[selectedEntry].name);
         BuildChildPath(newPath, sizeof(newPath), currentPath, name);
+        if (std::strcmp(oldPath, newPath) == 0)
+        {
+            SetStatus("Filename unchanged");
+            return;
+        }
+        struct stat destinationInfo = {};
+        if (stat(newPath, &destinationInfo) == 0)
+        {
+            SetStatus("A file with that name already exists");
+            return;
+        }
         if (std::rename(oldPath, newPath) != 0)
             SetStatus("Could not rename file");
         else
