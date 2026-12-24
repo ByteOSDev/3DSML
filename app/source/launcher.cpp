@@ -162,6 +162,7 @@ namespace Launcher
         if (layout == Settings::Layout::List)
         {
             UI::FillRect(0, 0, 320, 240, palette.background);
+            UI::DrawThemeBackground(false);
             UI::DrawText("APPLICATIONS", 16, 24, 0.48f, palette.muted);
             UI::DrawText("Choose an app", 16, 42, 0.72f, palette.ink);
             for (int i = 0; i < APP_COUNT; ++i)
@@ -181,6 +182,7 @@ namespace Launcher
             const int capacity = 4 * rows;
             const int first = (selectedId / capacity) * capacity;
             UI::FillRect(0, 0, 320, 240, palette.background);
+            UI::DrawThemeBackground(false);
             UI::DrawText("APPLICATION GRID", 16, 24, 0.48f, palette.muted);
             UI::DrawText("Choose an app", 16, 42, 0.72f, palette.ink);
             for (int slot = 0; slot < capacity && first + slot < APP_COUNT; ++slot)
@@ -219,6 +221,7 @@ namespace Launcher
         else
             pageIndicatorX = targetX;
         UI::FillRect(0, 0, 320, 240, palette.background);
+            UI::DrawThemeBackground(false);
         UI::DrawText("YOUR 3DS, MORE USEFUL", 16, 24, 0.48f, palette.muted);
         UI::DrawText("Choose an app", 16, 43, 0.78f, palette.ink);
 
