@@ -7,7 +7,7 @@
 - [ ] In Grid, test one, two, and three icon rows; verify paging, touch hitboxes, and D-pad navigation at the first and last apps.
 - [ ] Save settings, restart 3DSML, and confirm the selected preset/layout/row count/icon spacing persists.
 - [ ] Test Compact, Normal, and Wide spacing in Regular layout; confirm touch hitboxes still select the intended app.
-- [ ] Load a settings file from the previous v3 format and confirm it migrates to Regular layout with three grid rows without losing existing preferences.
+- [ ] Load settings files from v3 and v4; confirm both migrate to the v5 format, preserve existing preferences, and default icon spacing to Normal.
 
 - [ ] Confirm YACM displays the full name, Yet Another CIA Manager, on the top screen.
 - [ ] Open Installed Titles and verify the displayed count matches the loaded list (up to the 128-entry cap).
