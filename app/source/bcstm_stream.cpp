@@ -97,7 +97,8 @@ namespace
         const u32 declaredSize = U32(header + 0x0C);
         const u16 sectionCount = U16(header + 0x10);
         if (declaredSize < 0x40 || declaredSize > fileSize ||
-            sectionCount != 3 || U16(header + 6) < 0x14 + sectionCount * 12)
+            sectionCount < 2 || sectionCount > 8 ||
+            U16(header + 6) < 0x14 + sectionCount * 12)
             return false;
         fileSize = declaredSize;
 
