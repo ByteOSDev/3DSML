@@ -97,7 +97,7 @@ namespace
         const u32 declaredSize = U32(header + 0x0C);
         const u16 sectionCount = U16(header + 0x10);
         if (declaredSize < 0x40 || declaredSize > fileSize ||
-            sectionCount == 0 || sectionCount > 8)
+            sectionCount != 3 || U16(header + 6) < 0x14 + sectionCount * 12)
             return false;
         fileSize = declaredSize;
 
@@ -134,7 +134,8 @@ namespace
         u8 streamRef[8] = {};
         u8 channelTableRef[8] = {};
         if (!ReadAt(file, infoOffset + 8, streamRef, sizeof(streamRef)) ||
-            !ReadAt(file, infoOffset + 24, channelTableRef, sizeof(channelTableRef)))
+            !ReadAt(file, infoOffset + 24, channelTableRef, sizeof(channelTableRef)) ||
+            U16(streamRef) != 0x4100 || U16(channelTableRef) != 0x0101)
             return false;
         const u64 streamInfoOffset64 = static_cast<u64>(infoBase) + U32(streamRef + 4);
         const u64 channelTableOffset64 = static_cast<u64>(infoBase) + U32(channelTableRef + 4);
@@ -177,7 +178,7 @@ namespace
         const u64 expectedBlockBytes = streamInfo.encoding == 0
             ? streamInfo.blockSamples
             : (streamInfo.encoding == 1 ? static_cast<u64>(streamInfo.blockSamples) * 2u
-                                        : static_cast<u64>((streamInfo.blockSamples + 13u) / 14u) * 8u);
+                                        : ((static_cast<u64>(streamInfo.blockSamples) + 13u) / 14u) * 8u);
         if (expectedBlockBytes > streamInfo.blockSize ||
             static_cast<u64>(streamInfo.blockCount - 1) * streamInfo.blockSamples +
                 streamInfo.lastBlockSamples > 0xFFFFFFFFull)
@@ -208,6 +209,8 @@ namespace
             const u32 channelInfoOffset = static_cast<u32>(channelInfoOffset64);
             if (streamInfo.encoding == 2)
             {
+                if (U16(nestedRef) != 0x0300)
+                    return false;
                 u8 dspInfo[0x2C] = {};
                 if (!ReadAt(file, channelInfoOffset, dspInfo, sizeof(dspInfo)))
                     return false;
