@@ -2534,20 +2534,23 @@ namespace Modules
                 else if ((pressed & KEY_A) && settingsItem == 3) { const u8 spacing = Settings::Current().iconSpacing == 8 ? 12 : Settings::Current().iconSpacing == 12 ? 16 : 8; Settings::SetIconSpacing(spacing); Settings::Save(); }
                 if (touchPressed)
                 {
-                    if (touch.py >= 57 && touch.py < 112) { Settings::NextTheme(); Settings::Save(); }
+                    if (touch.py >= 57 && touch.py < 112) { settingsItem = 0; Settings::NextTheme(); Settings::Save(); }
                     else if (touch.py >= 137 && touch.py < 163)
                     {
                         if (touch.px < 108) Settings::SetLayout(Settings::Layout::Regular);
                         else if (touch.px < 202) Settings::SetLayout(Settings::Layout::List);
                         else Settings::SetLayout(Settings::Layout::Grid);
+                        settingsItem = 1;
                         Settings::Save();
                     }
                     else if (touch.py >= 187 && touch.py < 213 && Settings::Current().layout == Settings::Layout::Grid)
                     {
+                        settingsItem = 2;
                         Settings::SetGridRows(static_cast<u8>((touch.px - 18) / 94 + 1)); Settings::Save();
                     }
                     else if (Settings::Current().layout == Settings::Layout::Regular && touch.py >= 209 && touch.py < 234)
                     {
+                        settingsItem = 3;
                         Settings::SetIconSpacing(touch.px < 108 ? 8 : touch.px < 202 ? 12 : 16); Settings::Save();
                     }
                 }
