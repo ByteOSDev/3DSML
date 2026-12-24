@@ -19,7 +19,7 @@ Beta 4 is a focused stability and usability pass over the Beta 3 launcher, Setti
 - Validated WAV sample rate, channel block alignment, and data alignment before playback.
 - Skipped directories and non-regular files when scanning Music and Notes libraries.
 - Hardened OBJ face-index parsing against integer overflow and malformed indices; rejected non-finite or extreme vertex/normal values.
-- Added scrolling to the Notes list for entries beyond the first screen.
+- Added scrolling to the Notes list, Music library, and YACM file browser for entries beyond the first screen; touch hitboxes now follow the visible rows.
 - Validated drawing-note data length/count before loading and preserved note extensions during rename.
 - Corrected Music and Notes control hints and removed the outdated M4A suggestion.
 - Deferred automatic update checks until Wi-Fi is connected.
