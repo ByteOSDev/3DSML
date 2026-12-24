@@ -29,6 +29,8 @@ namespace Settings
         u8 lastApp;
         bool updatePrereleases;
         bool autoCheckUpdates;
+        u8 moduleThemes[9];
+        u8 activeModule;
     };
 
     void Load();
@@ -44,6 +46,9 @@ namespace Settings
     void SetIconSpacing(u8 spacing);
     void SetAnimations(bool enabled);
     void SetLastApp(u8 app);
+    void SetActiveModule(u8 module);
+    Theme ThemeForModule(u8 module);
+    void SetModuleTheme(u8 module, Theme theme);
     void Reset();
     const char* UpdateChannelName();
     void ToggleUpdateChannel();
