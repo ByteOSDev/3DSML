@@ -1099,7 +1099,7 @@ namespace
         wavBuffer = {};
         if (ndspReady)
         {
-            ndspExit();
+            opendspExit();
             ndspReady = false;
         }
     }
@@ -1182,7 +1182,7 @@ namespace
                 "Only 16-bit PCM WAV is supported");
             return false;
         }
-        if (R_FAILED(ndspInit()))
+        if (R_FAILED(opendspInit()))
         {
             StopWav();
             std::snprintf(musicMessage, sizeof(musicMessage), "Audio service unavailable");
