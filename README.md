@@ -13,9 +13,9 @@ The current development build contains:
 - A two-screen Citro2D/Citro3D rendering foundation, including stereoscopic left/right top-screen rendering for the 3D Viewer.
 - A nine-item launcher: Settings, Yet Another CIA Manager (YACM), Music, Notes, Power, Store, Help, Updater, and 3D Viewer, with persistent last-app selection.
 - D-pad navigation and touchscreen tile selection.
-- Regular, List, and Grid launcher layouts; Grid supports one, two, or three visible rows.
+- Regular, List, and Grid launcher layouts; Grid supports one, two, or three visible rows, and Regular supports Compact, Normal, and Wide icon spacing.
 - A selected-app information area on the top screen.
-- A Settings foundation with eight built-in color presets, Regular/List/Grid launcher layouts, one-to-three-row Grid configuration, animation preference, reset, update-channel selection, and SD-backed persistence.
+- A Settings foundation with eight built-in color presets, Regular/List/Grid launcher layouts, one-to-three-row Grid configuration, adjustable Regular-layout icon spacing, animation preference, reset, update-channel selection, and SD-backed persistence.
 - A four-section Settings screen covering General, Themes, Console, and Apps, with a dedicated Updater app with release checks and staged CIA downloads.
 - A functional YACM foundation with bounded directory browsing, CIA filtering, sorting, storage overview, a visible install queue, and CIA context actions.
 - YACM (Yet Another CIA Manager) Installed Titles view using initialized AM title metadata, product-code labels, a 128-title display capacity, details, and a toggle to filter numeric-only entries. Localized SMDH names and per-title artwork are not extracted yet.
