@@ -136,3 +136,13 @@ These checks become applicable as the corresponding features are implemented; th
 - [ ] Preview, rename, delete, and restore imported themes; built-in themes must not be deletable.
 - [ ] Verify deleting the active imported theme returns to a built-in fallback.
 - [ ] Test adjustable launcher icon spacing, selection restoration, and page indicators in Regular/List/Grid modes.
+
+
+## Theme import validation
+
+- Scan an Anemone QR code with the outer camera in Settings > Themes > Imported themes.
+- Confirm non-HTTPS QR payloads are rejected.
+- Confirm a valid HTTPS theme ZIP downloads and appears in the manager.
+- Confirm malformed ZIPs, encrypted entries, symlinks, duplicate asset names, traversal paths, oversized archives, invalid PNG signatures, and invalid BCSTM signatures are rejected.
+- Confirm imported theme deletion removes only the selected theme folder's known assets.
+- Confirm imported backgrounds are not yet rendered or applied; this remains a known limitation.
