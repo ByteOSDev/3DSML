@@ -62,16 +62,16 @@ Place any referenced `.mtl` files in the same folder.
 
 ## QR downloads
 
-Scan the appropriate code with FBI's QR installer. These codes point to the beta 3 release assets; the release must be published with both files for the downloads to resolve.
+The Beta 3 release is published. The 3DSX and CIA QR codes below point to the exact uploaded asset filenames. Use FBI's QR installer for the CIA; download the 3DSX separately and place it on the SD card for Homebrew Launcher.
 
 ### Homebrew Launcher (.3dsx)
 
-![3DSML beta 3 3DSX QR code](https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fb0.4_3%2F3DSML.3dsx)
+![3DSML beta 3 3DSX QR code](https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fb0.4_3%2F3DSML_b0.4-3.3dsx)
 
-[Download 3DSML.3dsx](https://github.com/ByteOSDev/3DSML/releases/download/b0.4_3/3DSML.3dsx)
+[Download 3DSML_b0.4-3.3dsx](https://github.com/ByteOSDev/3DSML/releases/download/b0.4_3/3DSML_b0.4-3.3dsx)
 
 ### Installable title (.cia)
 
-![3DSML beta 3 CIA QR code](https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fb0.4_3%2F3DSML.cia)
+![3DSML beta 3 CIA QR code](https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fb0.4_3%2F3DSML_b0.4-3.cia)
 
-[Download 3DSML.cia](https://github.com/ByteOSDev/3DSML/releases/download/b0.4_3/3DSML.cia)
+[Download 3DSML_b0.4-3.cia](https://github.com/ByteOSDev/3DSML/releases/download/b0.4_3/3DSML_b0.4-3.cia)
