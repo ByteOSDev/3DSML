@@ -1,6 +1,7 @@
 #include "modules.hpp"
 #include "model_viewer.hpp"
 #include "audio_decoder.hpp"
+#include "audio_backend.hpp"
 #include "settings.hpp"
 #include "network.hpp"
 #include "ui.hpp"
@@ -1099,7 +1100,7 @@ namespace
         wavBuffer = {};
         if (ndspReady)
         {
-            opendspExit();
+            AudioBackend::Shutdown();
             ndspReady = false;
         }
     }
@@ -1182,7 +1183,7 @@ namespace
                 "Only 16-bit PCM WAV is supported");
             return false;
         }
-        if (R_FAILED(opendspInit()))
+        if (!AudioBackend::Initialize())
         {
             StopWav();
             std::snprintf(musicMessage, sizeof(musicMessage), "Audio service unavailable");
