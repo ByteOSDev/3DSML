@@ -23,6 +23,7 @@ namespace AudioBackend
     inline Mode selectedMode = Mode::Disabled;
     inline Mode preferredMode = Mode::OpenDSP;
     inline bool dontShowAgain = false;
+    inline bool preferencesLoaded = false;
     inline bool initialized = false;
 
     inline bool FirmwareDumpExists()
@@ -42,6 +43,7 @@ namespace AudioBackend
         if (!valid || prefs.magic != PREFERENCES_MAGIC || prefs.mode > 2) return;
         preferredMode = static_cast<Mode>(prefs.mode);
         dontShowAgain = prefs.dontShowAgain != 0;
+        preferencesLoaded = true;
     }
 
     inline void SavePreferences()
@@ -59,7 +61,15 @@ namespace AudioBackend
     {
         selectedMode = mode;
         preferredMode = mode;
+        preferencesLoaded = true;
         if (save) SavePreferences();
+    }
+
+    inline void SetPreferredMode(Mode mode)
+    {
+        preferredMode = mode;
+        preferencesLoaded = true;
+        SavePreferences();
     }
 
     inline Mode GetMode() { return selectedMode; }
@@ -73,6 +83,7 @@ namespace AudioBackend
 
     inline bool ShouldShowBootPrompt()
     {
+        if (!preferencesLoaded) return true;
         if (preferredMode == Mode::OpenDSP && !dontShowAgain)
             return false; // OpenDSP is the seamless default once selected.
         if (preferredMode == Mode::FirmwareDump && FirmwareDumpExists())
