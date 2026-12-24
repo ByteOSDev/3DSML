@@ -122,6 +122,7 @@ namespace
     char musicMessage[64] = "Select WAV, OGG, MP3, or BCSTM audio";
     char themeMusicPath[224] = {};
     bool themeMusicActive = false;
+    bool themePrefsLoadedForAudio = false;
     bool musicPaused = false;
     constexpr const char* DEFAULT_UNISTORE_URL =
         "https://db.universal-team.net/unistore/universal-db.unistore";
@@ -1215,9 +1216,14 @@ namespace
         return true;
     }
 
-    void SyncImportedThemeMusic(Launcher::App app)
+    void SyncImportedThemeMusic(bool inModule, u8 activeModule)
     {
-        if (app == Launcher::App::Music)
+        if (!themePrefsLoadedForAudio)
+        {
+            ImportedThemePrefs::Load();
+            themePrefsLoadedForAudio = true;
+        }
+        if (inModule && activeModule == static_cast<u8>(Launcher::App::Music))
         {
             if (themeMusicActive)
                 AudioDecoder::Stop();
@@ -1226,8 +1232,8 @@ namespace
             return;
         }
 
-        const char* folder = ImportedThemePrefs::ForModule(
-            Settings::Current().activeModule);
+        const char* folder = inModule ?
+            ImportedThemePrefs::ForModule(activeModule) : ImportedThemePrefs::Global();
         char requestedPath[224] = {};
         if (folder && *folder)
             std::snprintf(requestedPath, sizeof(requestedPath),
@@ -2662,7 +2668,6 @@ namespace Modules
         bool touchDown, const touchPosition& touch, char* path, unsigned pathSize)
     {
         AudioDecoder::Update();
-        SyncImportedThemeMusic(app);
         if ((pressed & KEY_START) && !installActive)
             return Launcher::App::Count;
         if (app == Launcher::App::ModelViewer)
@@ -3359,6 +3364,11 @@ namespace Modules
             return Launcher::App::Count;
         }
         return app;
+    }
+
+    void UpdateThemeMusic(bool inModule, u8 activeModule)
+    {
+        SyncImportedThemeMusic(inModule, activeModule);
     }
 
     void Shutdown()
