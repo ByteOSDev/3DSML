@@ -2540,23 +2540,53 @@ namespace Modules
                 if (touchPressed)
                 {
                     if (touch.py >= 57 && touch.py < 112) { settingsItem = 0; Settings::NextTheme(); Settings::Save(); }
-                    else if (touch.py >= 137 && touch.py < 163)
+                    else if (touch.py >= 137 && touch.py < 162)
                     {
-                        if (touch.px < 108) Settings::SetLayout(Settings::Layout::Regular);
-                        else if (touch.px < 202) Settings::SetLayout(Settings::Layout::List);
-                        else Settings::SetLayout(Settings::Layout::Grid);
-                        settingsItem = 1;
-                        Settings::Save();
+                        if (touch.px >= 18 && touch.px < 106)
+                        {
+                            Settings::SetLayout(Settings::Layout::Regular);
+                            settingsItem = 1;
+                            Settings::Save();
+                        }
+                        else if (touch.px >= 112 && touch.px < 200)
+                        {
+                            Settings::SetLayout(Settings::Layout::List);
+                            settingsItem = 1;
+                            Settings::Save();
+                        }
+                        else if (touch.px >= 206 && touch.px < 294)
+                        {
+                            Settings::SetLayout(Settings::Layout::Grid);
+                            settingsItem = 1;
+                            Settings::Save();
+                        }
                     }
-                    else if (touch.py >= 187 && touch.py < 213 && Settings::Current().layout == Settings::Layout::Grid)
+                    else if (touch.py >= 187 && touch.py < 212 && Settings::Current().layout == Settings::Layout::Grid)
                     {
-                        settingsItem = 2;
-                        Settings::SetGridRows(static_cast<u8>((touch.px - 18) / 94 + 1)); Settings::Save();
+                        u8 rows = 0;
+                        if (touch.px >= 18 && touch.px < 106) rows = 1;
+                        else if (touch.px >= 112 && touch.px < 200) rows = 2;
+                        else if (touch.px >= 206 && touch.px < 294) rows = 3;
+                        if (rows)
+                        {
+                            settingsItem = 2;
+                            Settings::SetGridRows(rows);
+                            Settings::Save();
+                        }
                     }
-                    else if (Settings::Current().layout == Settings::Layout::Regular && touch.py >= 209 && touch.py < 234)
+                    else if (Settings::Current().layout == Settings::Layout::Regular &&
+                        touch.py >= 209 && touch.py < 234)
                     {
-                        settingsItem = 2;
-                        Settings::SetIconSpacing(touch.px < 108 ? 8 : touch.px < 202 ? 12 : 16); Settings::Save();
+                        u8 spacing = 0;
+                        if (touch.px >= 18 && touch.px < 106) spacing = 8;
+                        else if (touch.px >= 112 && touch.px < 200) spacing = 12;
+                        else if (touch.px >= 206 && touch.px < 294) spacing = 16;
+                        if (spacing)
+                        {
+                            settingsItem = 2;
+                            Settings::SetIconSpacing(spacing);
+                            Settings::Save();
+                        }
                     }
                 }
             }
