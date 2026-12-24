@@ -223,7 +223,8 @@ namespace ThemeAssets
         unsigned char* compressed = static_cast<unsigned char*>(
             std::malloc(2 * 1024 * 1024));
         unsigned compressedSize = 0;
-        bool sawHeader = false, sawEnd = false;
+        bool sawHeader = false, sawEnd = false, sawPalette = false;
+        bool sawTransparency = false, sawIdat = false, idatEnded = false;
         unsigned cursor = 8;
         while (valid && cursor + 12 <= static_cast<unsigned>(fileLength))
         {
@@ -252,7 +253,7 @@ namespace ThemeAssets
             }
             if (std::memcmp(type, "IHDR", 4) == 0)
             {
-                if (sawHeader || chunkSize != 13)
+                if (sawHeader || cursor != 8 || chunkSize != 13)
                 {
                     valid = false;
                     break;
@@ -275,7 +276,7 @@ namespace ThemeAssets
             }
             else if (std::memcmp(type, "PLTE", 4) == 0)
             {
-                if (!sawHeader || chunkSize == 0 || chunkSize > sizeof(palette) ||
+                if (!sawHeader || sawPalette || sawIdat || chunkSize == 0 || chunkSize > sizeof(palette) ||
                     chunkSize % 3 != 0)
                 {
                     valid = false;
@@ -283,19 +284,21 @@ namespace ThemeAssets
                 }
                 std::memcpy(palette, data, chunkSize);
                 paletteEntries = chunkSize / 3;
+                sawPalette = true;
             }
             else if (std::memcmp(type, "tRNS", 4) == 0 && colorType == 3)
             {
-                if (chunkSize > sizeof(paletteAlpha))
+                if (!sawPalette || sawTransparency || sawIdat || chunkSize > sizeof(paletteAlpha))
                 {
                     valid = false;
                     break;
                 }
                 std::memcpy(paletteAlpha, data, chunkSize);
+                sawTransparency = true;
             }
             else if (std::memcmp(type, "IDAT", 4) == 0)
             {
-                if (!sawHeader || !compressed ||
+                if (!sawHeader || idatEnded || (colorType == 3 && !sawPalette) || !compressed ||
                     chunkSize > 2 * 1024 * 1024 - compressedSize)
                 {
                     valid = false;
@@ -303,13 +306,23 @@ namespace ThemeAssets
                 }
                 std::memcpy(compressed + compressedSize, data, chunkSize);
                 compressedSize += chunkSize;
+                sawIdat = true;
             }
             else if (std::memcmp(type, "IEND", 4) == 0)
             {
-                if (chunkSize != 0) valid = false;
+                if (chunkSize != 0 || !sawIdat) valid = false;
                 sawEnd = true;
+                cursor += chunkSize + 12;
                 break;
             }
+            else
+            {
+                if (sawIdat) idatEnded = true;
+                if ((type[0] & 0x20) == 0)
+                    valid = false;
+            }
+            if (sawIdat && std::memcmp(type, "IDAT", 4) != 0)
+                idatEnded = true;
             cursor += chunkSize + 12;
         }
 
