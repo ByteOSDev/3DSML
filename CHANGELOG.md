@@ -17,6 +17,7 @@
 - Added scrolling to the Music library and YACM file browser, with touch rows aligned to the visible entries.
 - Validated drawing-note file length/count before loading points, and required note renames to preserve their extension.
 - Corrected Music and Notes helper text to match the actual controls and supported formats.
+- Prevented CIA, general-file, and note rename operations from overwriting an existing destination file.
 - Deferred automatic update checks until Wi-Fi is connected.
 - Increased the bounded GitHub release-list response buffer and reject truncated/oversized responses instead of parsing incomplete JSON.
 - Changed stable-only update checks to GitHub's latest-stable endpoint and limited all-build checks to the newest ten releases.
