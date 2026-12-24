@@ -95,3 +95,6 @@ These are source-level corrections only. They still require compilation and phys
 - Music/Notes directory scans now require regular files, avoiding directories with media-like suffixes being listed as tracks or notes.
 - OBJ parsing now checks integer conversion range and token structure before resolving face indices; ARM32-safe negative-index handling and finite/bounded geometry checks prevent overflow and invalid floating-point data from reaching the renderer.
 - Settings option navigation now uses the correct dynamic item count for Regular, List, and Grid layouts.
+
+- The updater now uses a larger bounded release-list response buffer and rejects oversized or truncated API responses instead of treating a partial JSON document as complete.
+- Settings touch hitboxes now match the visible button bounds; taps in the margins no longer accidentally change layouts, grid row counts, or icon spacing.
