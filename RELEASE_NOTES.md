@@ -69,7 +69,9 @@ Beta 4 completes the Anemone theme-import pipeline and adds streamed BCSTM theme
 ## Validation status
 
 - Source-level review and documentation updates are complete.
-- GitHub Actions build verification is pending for the final Beta 4 commit.
+- GitHub Actions clean devkitARM build passed on commit `196cae0`; the `.3dsx` and ELF outputs were verified and uploaded as build artifacts.
+- CIA packaging was skipped because `makerom` is not installed in the CI container; `make cia` still needs a local devkitPro environment with `makerom` and `smdhtool`.
+- The build reports non-fatal compiler warnings in vendored OpenDSP/Opusfile sources. The project-source build completed successfully.
 - Physical Original 3DS testing remains required for camera capture, theme rendering, audio formats, looping, pause/resume, memory use, and general stability.
 - Do not describe this beta as hardware-verified until the physical test checklist in `TESTING.md` is completed.
 
