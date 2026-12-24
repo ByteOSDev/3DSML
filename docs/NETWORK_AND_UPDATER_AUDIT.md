@@ -106,3 +106,5 @@ These are source-level corrections only. They still require compilation and phys
 - Drawing-note loading now validates the stored point count and exact file length before reading; malformed files leave an empty drawing instead of retaining stale point data.
 - Note rename now requires the original extension, preventing notes from disappearing from the filtered list or being misinterpreted as drawing files.
 - Corrected Music and Notes status/help text so it matches current controls and supported formats.
+
+- Music and YACM previously drew every entry into a fixed-height screen region without a corresponding scrolling window; later entries were clipped and touch coordinates could select the wrong item. Both lists now show bounded visible windows, scroll with D-pad navigation, and map touch rows to the current scroll offset.
