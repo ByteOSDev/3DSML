@@ -26,7 +26,7 @@ namespace UI
 {
     const Palette& Colors()
     {
-        switch (Settings::Current().theme)
+        switch (Settings::ThemeForModule(Settings::Current().activeModule))
         {
             case Settings::Theme::Midnight:
                 palette = { C2D_Color32(24, 29, 43, 255), C2D_Color32(39, 47, 66, 255),
