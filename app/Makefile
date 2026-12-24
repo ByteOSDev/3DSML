@@ -31,7 +31,7 @@ CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 CXXFLAGS += -DTHREEDSML_VERSION=\"$(PROJECT_VERSION)\"
 ASFLAGS := -g $(ARCH)
 LDFLAGS = -specs=3dsx.specs -g $(ARCH)
-LIBS := -lcitro2d -lcitro3d -lctru -lm
+LIBS := -lopendsp -lcitro2d -lcitro3d -lctru -lm
 
 # Optional streaming decoder ports. The base build remains usable when the
 # packages are not installed; installing 3ds-libvorbisidec and 3ds-mpg123
@@ -54,7 +54,11 @@ LIBS += $(MPG123_LIBS)
 endif
 
 # Use explicit devkitPro library paths instead of relying on CTRULIB.
-LIBDIRS := $(DEVKITPRO)/libctru $(DEVKITPRO)/citro2d $(DEVKITPRO)/citro3d
+OPENDSP_DIR := $(TOPDIR)/opendsp
+OPENDSP_COMMIT := 7302b7a75719ccf7ef915547a0d2a41a9becc17b
+CXXFLAGS += -I$(OPENDSP_DIR)/library/include
+CFLAGS += -I$(OPENDSP_DIR)/library/include
+LIBDIRS := $(OPENDSP_DIR)/library $(DEVKITPRO)/libctru $(DEVKITPRO)/citro2d $(DEVKITPRO)/citro3d
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
 
@@ -100,8 +104,16 @@ clean:
 
 else
 
-.PHONY: all cia
+.PHONY: all cia opendsp
 all: $(OUTPUT).3dsx
+
+# OpenDSP is pinned to a reviewed commit. It replaces the dumped Nintendo DSP
+# firmware in-process; 3DSML never writes or replaces sdmc:/3ds/dspfirm.cdc.
+opendsp:
+	@if [ ! -d "$(OPENDSP_DIR)/.git" ]; then git clone https://github.com/Cellenseres/OpenDSP.git "$(OPENDSP_DIR)"; fi
+	@git -C "$(OPENDSP_DIR)" fetch --depth 1 origin "$(OPENDSP_COMMIT)"
+	@git -C "$(OPENDSP_DIR)" checkout --detach "$(OPENDSP_COMMIT)"
+	@$(MAKE) --no-print-directory -C "$(OPENDSP_DIR)/library"
 
 cia: $(OUTPUT).cia
 
@@ -116,7 +128,9 @@ $(OUTPUT).cia: $(OUTPUT).elf $(OUTPUT).smdh $(TOPDIR)/cia.rsf
 
 $(OUTPUT).3dsx: $(OUTPUT).elf
 
-$(OUTPUT).elf: $(OFILES)
+$(OFILES): opendsp
+
+$(OUTPUT).elf: $(OFILES) opendsp
 
 $(OFILES_SOURCES): $(HFILES)
 
