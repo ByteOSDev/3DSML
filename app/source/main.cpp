@@ -248,6 +248,7 @@ int main(int, char**)
         }
 
         Settings::SetActiveModule(inModule ? static_cast<u8>(selected) : 0);
+        Modules::UpdateThemeMusic(inModule, static_cast<u8>(selected));
         UI::PrepareThemeBackground();
         UI::BeginFrame();
 
