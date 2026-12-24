@@ -31,6 +31,10 @@ namespace
     bool importedTopReady = false;
     bool importedBottomReady = false;
     char loadedThemeFolder[48] = {};
+    char cachedPaletteFolder[48] = {};
+    UI::Palette cachedImportedPalette = {};
+    u8 cachedBaseTheme = 255;
+    bool cachedImportedPaletteReady = false;
 
     void ReleaseImportedTextures()
     {
@@ -253,8 +257,38 @@ namespace UI
             ImportedThemePrefs::Load();
             importedPrefsLoaded = true;
         }
-        ApplyImportedPalette(ImportedThemePrefs::ForModule(Settings::Current().activeModule));
+        const char* importedFolder =
+            ImportedThemePrefs::ForModule(Settings::Current().activeModule);
+        const u8 baseTheme = static_cast<u8>(
+            Settings::ThemeForModule(Settings::Current().activeModule));
+        if (importedFolder && *importedFolder)
+        {
+            if (!cachedImportedPaletteReady ||
+                std::strncmp(importedFolder, cachedPaletteFolder,
+                    sizeof(cachedPaletteFolder)) != 0 ||
+                cachedBaseTheme != baseTheme)
+            {
+                std::snprintf(cachedPaletteFolder, sizeof(cachedPaletteFolder),
+                    "%.47s", importedFolder);
+                cachedBaseTheme = baseTheme;
+                ApplyImportedPalette(importedFolder);
+                cachedImportedPalette = palette;
+                cachedImportedPaletteReady = true;
+            }
+            else
+                palette = cachedImportedPalette;
+        }
+        else
+        {
+            cachedPaletteFolder[0] = 0;
+            cachedImportedPaletteReady = false;
+        }
         return palette;
+    }
+
+    void PrepareThemeBackground()
+    {
+        EnsureImportedTextures();
     }
 
     void DrawThemeBackground(bool topScreen)
@@ -314,6 +348,8 @@ namespace UI
     {
         ReleaseImportedTextures();
         loadedThemeFolder[0] = 0;
+        cachedPaletteFolder[0] = 0;
+        cachedImportedPaletteReady = false;
         if (textBuffer)
         {
             C2D_TextBufDelete(textBuffer);
