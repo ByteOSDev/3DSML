@@ -15,6 +15,24 @@
 - [ ] Test OBJ face indices at integer boundaries, malformed `v/vt/vn` forms, NaN/Inf coordinates, and extreme vertex values; invalid models must fail safely.
 - [ ] Confirm automatic update checks do not run while Wi-Fi is disconnected and run after Wi-Fi becomes available.
 
+## Beta 4 theme and audio checks
+
+- [ ] Build with devkitPro and confirm the new BCSTM and PNG decoder sources compile without warnings.
+- [ ] Import a valid Anemone QR code; confirm HTTPS-only validation and a successful ZIP import.
+- [ ] Import themes containing only `body_LZ.bin`, only standalone PNGs, only BCSTM music, and mixed assets.
+- [ ] Confirm RGB/RGBA, indexed, grayscale, and grayscale-alpha 8-bit PNGs convert; malformed CRCs, interlaced images, unsupported bit depths, and oversized dimensions are rejected.
+- [ ] Confirm top and bottom backgrounds render at the expected dimensions and do not obscure interface text.
+- [ ] Confirm the theme manager uses `preview.png` when present and falls back to converted top-screen artwork.
+- [ ] Apply an imported theme globally and to each module; restart and confirm assignments persist.
+- [ ] Delete an imported theme and confirm its generated textures and all assignments are cleared.
+- [ ] Attempt invalid ZIPs with traversal paths, symlinks, duplicate assets, encrypted entries, and oversized expanded data; confirm no partial theme folder remains.
+- [ ] Test BCSTM PCM8, PCM16, and DSP ADPCM files with one and two channels.
+- [ ] Test BCSTM looping, block-aligned loop points, non-block-aligned loop starts, end-of-stream, pause/resume, stop, and switching tracks.
+- [ ] Test malformed BCSTM section references, invalid block sizes, unsupported encodings, invalid sample rates, and truncated audio data; confirm clean rejection.
+- [ ] Confirm a module's assigned theme music starts automatically, switches when the active module/theme changes, and stops when entering the Music library.
+- [ ] Test OpenDSP and personal firmware-dump audio modes independently; confirm no-sound mode stays silent.
+- [ ] Verify all new theme rendering and music paths on a physical Original 3DS, including memory use and suspend/resume.
+
 ## Beta 3 regression checks
 
 - [ ] Cycle through all eight color presets and verify readable text, selection, and status-bar contrast.
@@ -140,9 +158,11 @@ These checks become applicable as the corresponding features are implemented; th
 
 ## Theme import validation
 
+The Beta 4 feature checklist above covers current PNG conversion, theme previews, BCSTM playback, and import cleanup. This section is retained for the original QR-import workflow.
+
 - Scan an Anemone QR code with the outer camera in Settings > Themes > Imported themes.
 - Confirm non-HTTPS QR payloads are rejected.
 - Confirm a valid HTTPS theme ZIP downloads and appears in the manager.
 - Confirm malformed ZIPs, encrypted entries, symlinks, duplicate asset names, traversal paths, oversized archives, invalid PNG signatures, and invalid BCSTM signatures are rejected.
-- Confirm imported theme deletion removes only the selected theme folder's known assets.
-- Confirm imported backgrounds are not yet rendered or applied; this remains a known limitation.
+- Confirm failed imports remove their staging folder and partial files.
+- Confirm imported theme deletion removes generated RGB565 textures and clears all assignments that refer to the deleted theme.
