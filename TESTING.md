@@ -5,7 +5,8 @@
 - [ ] Cycle through all eight color presets and verify readable text, selection, and status-bar contrast.
 - [ ] Switch between Regular, List, and Grid layouts using touch and buttons; confirm the selection remains on the same app.
 - [ ] In Grid, test one, two, and three icon rows; verify paging, touch hitboxes, and D-pad navigation at the first and last apps.
-- [ ] Save settings, restart 3DSML, and confirm the selected preset/layout/row count persists.
+- [ ] Save settings, restart 3DSML, and confirm the selected preset/layout/row count/icon spacing persists.
+- [ ] Test Compact, Normal, and Wide spacing in Regular layout; confirm touch hitboxes still select the intended app.
 - [ ] Load a settings file from the previous v3 format and confirm it migrates to Regular layout with three grid rows without losing existing preferences.
 
 - [ ] Confirm YACM displays the full name, Yet Another CIA Manager, on the top screen.
