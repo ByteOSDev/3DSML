@@ -33,6 +33,7 @@ namespace UI
     void DrawStatusBar();
     void PrepareThemeBackground();
     void DrawThemeBackground(bool topScreen);
+    void DrawImportedThemePreview(const char* folder, float x, float y, float width, float height);
     void DrawLoadingScreen(const char* title, const char* message);
     void DrawTransition(u8 alpha, float width);
     void DrawButton(const char* label, float x, float y, float width, bool selected);
