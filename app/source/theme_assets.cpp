@@ -196,7 +196,11 @@ namespace ThemeAssets
         static const unsigned char signature[8] =
             {137, 80, 78, 71, 13, 10, 26, 10};
         bool valid = std::memcmp(fileData, signature, sizeof(signature)) == 0;
-        unsigned width = 0, height = 0, channels = 0;
+        unsigned width = 0, height = 0, channels = 0, colorType = 0;
+        unsigned char palette[768] = {};
+        unsigned char paletteAlpha[256];
+        std::memset(paletteAlpha, 255, sizeof(paletteAlpha));
+        unsigned paletteEntries = 0;
         unsigned char* compressed = static_cast<unsigned char*>(
             std::malloc(2 * 1024 * 1024));
         unsigned compressedSize = 0;
@@ -241,11 +245,34 @@ namespace ThemeAssets
                     (static_cast<unsigned>(data[5]) << 16) |
                     (static_cast<unsigned>(data[6]) << 8) | data[7];
                 if (!width || !height || width > 512 || height > 256 ||
-                    data[8] != 8 || (data[9] != 2 && data[9] != 6) ||
+                    data[8] != 8 || (data[9] != 0 && data[9] != 2 &&
+                        data[9] != 3 && data[9] != 4 && data[9] != 6) ||
                     data[10] != 0 || data[11] != 0 || data[12] != 0)
                     valid = false;
-                channels = data[9] == 6 ? 4 : 3;
+                colorType = data[9];
+                channels = colorType == 6 ? 4 : colorType == 4 ? 2 :
+                    colorType == 2 ? 3 : 1;
                 sawHeader = true;
+            }
+            else if (std::memcmp(type, "PLTE", 4) == 0)
+            {
+                if (!sawHeader || chunkSize == 0 || chunkSize > sizeof(palette) ||
+                    chunkSize % 3 != 0)
+                {
+                    valid = false;
+                    break;
+                }
+                std::memcpy(palette, data, chunkSize);
+                paletteEntries = chunkSize / 3;
+            }
+            else if (std::memcmp(type, "tRNS", 4) == 0 && colorType == 3)
+            {
+                if (chunkSize > sizeof(paletteAlpha))
+                {
+                    valid = false;
+                    break;
+                }
+                std::memcpy(paletteAlpha, data, chunkSize);
             }
             else if (std::memcmp(type, "IDAT", 4) == 0)
             {
@@ -270,7 +297,8 @@ namespace ThemeAssets
         const unsigned rowBytes = width * channels;
         const size_t decodedSize = static_cast<size_t>(rowBytes + 1) * height;
         unsigned char* decoded = nullptr;
-        if (valid && sawHeader && sawEnd && compressedSize && decodedSize <= 600000)
+        if (valid && sawHeader && sawEnd && compressedSize && decodedSize <= 600000 &&
+            (colorType != 3 || paletteEntries > 0))
             decoded = static_cast<unsigned char*>(std::malloc(decodedSize));
         if (!decoded) valid = false;
         if (valid)
@@ -354,10 +382,38 @@ namespace ThemeAssets
                             (static_cast<u64>(y - destY) * height) / drawHeight);
                         const unsigned char* pixel = decoded +
                             static_cast<size_t>(sy) * (rowBytes + 1) + 1 + sx * channels;
-                        red = pixel[0]; green = pixel[1]; blue = pixel[2];
-                        if (channels == 4 && pixel[3] != 255)
+                        unsigned alpha = 255;
+                        if (colorType == 0)
+                            red = green = blue = pixel[0];
+                        else if (colorType == 2)
                         {
-                            const unsigned alpha = pixel[3];
+                            red = pixel[0]; green = pixel[1]; blue = pixel[2];
+                        }
+                        else if (colorType == 3)
+                        {
+                            const unsigned index = pixel[0];
+                            if (index >= paletteEntries)
+                            {
+                                valid = false;
+                                break;
+                            }
+                            red = palette[index * 3];
+                            green = palette[index * 3 + 1];
+                            blue = palette[index * 3 + 2];
+                            alpha = paletteAlpha[index];
+                        }
+                        else if (colorType == 4)
+                        {
+                            red = green = blue = pixel[0];
+                            alpha = pixel[1];
+                        }
+                        else
+                        {
+                            red = pixel[0]; green = pixel[1]; blue = pixel[2];
+                            alpha = pixel[3];
+                        }
+                        if (alpha != 255)
+                        {
                             red = (red * alpha + 28 * (255 - alpha)) / 255;
                             green = (green * alpha + 32 * (255 - alpha)) / 255;
                             blue = (blue * alpha + 42 * (255 - alpha)) / 255;
