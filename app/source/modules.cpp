@@ -43,6 +43,7 @@ namespace
     Entry entries[MAX_ENTRIES] = {};
     int entryCount = 0;
     int selectedEntry = 0;
+    int entryScroll = 0;
     int yacmView = VIEW_BROWSER;
     bool directoryLoaded = false;
     bool ciaOnly = false;
@@ -143,6 +144,7 @@ namespace
 
     void BuildChildPath(char* output, unsigned outputSize, const char* path, const char* name);
     bool IsCia(const char* name);
+    bool DownloadStoreFile(const char* url, const char* outputPath);
 
     void CopyString(char* destination, unsigned capacity, const char* source)
     {
