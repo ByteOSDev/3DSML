@@ -13,7 +13,9 @@ namespace
     constexpr u32 SETTINGS_MAGIC = 0x334D4C53;
     constexpr u8 SETTINGS_VERSION = 5;
     constexpr const char* RELEASES_URL =
-        "https://api.github.com/repos/ByteOSDev/3DSML/releases";
+        "https://api.github.com/repos/ByteOSDev/3DSML/releases?per_page=10";
+    constexpr const char* LATEST_STABLE_URL =
+        "https://api.github.com/repos/ByteOSDev/3DSML/releases/latest";
     constexpr const char* CURRENT_VERSION = THREEDSML_VERSION;
     struct DiskState
     {
@@ -352,7 +354,7 @@ namespace Settings
         UI::EndFrame();
     }
 
-    static bool ReadReleases(char* response, unsigned capacity)
+    static bool ReadReleases(char* response, unsigned capacity, const char* url)
     {
         if (R_FAILED(httpcInit(0)))
         {
@@ -361,7 +363,7 @@ namespace Settings
         }
         httpcContext context = {};
         u32 status = 0;
-        Result result = OpenGithubRequest(&context, RELEASES_URL, &status);
+        Result result = OpenGithubRequest(&context, url, &status);
         u32 contentSize = 0;
         if (R_SUCCEEDED(result) && status == 200)
             httpcGetDownloadSizeState(&context, nullptr, &contentSize);
@@ -539,7 +541,7 @@ namespace Settings
         std::memset(response, 0, sizeof(response));
         std::memset(latestTag, 0, sizeof(latestTag));
         updateAvailable = false;
-        if (!ReadReleases(response, sizeof(response)))
+        if (!ReadReleases(response, sizeof(response), state.updatePrereleases ? RELEASES_URL : LATEST_STABLE_URL))
             return false;
         if (!FindRelease(response, latestTag, sizeof(latestTag)))
         {
