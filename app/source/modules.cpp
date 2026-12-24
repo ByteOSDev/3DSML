@@ -84,6 +84,7 @@ namespace
     SimpleEntry musicEntries[MAX_SIMPLE_ENTRIES] = {};
     int musicEntryCount = 0;
     int musicSelected = 0;
+    int musicScroll = 0;
     bool musicLoaded = false;
     char musicQueue[4][48] = {};
     int musicQueueCount = 0;
@@ -1186,6 +1187,7 @@ namespace
     {
         LoadSimpleFiles("sdmc:/music", musicEntries, &musicEntryCount, HasAudioExtension);
         musicSelected = 0;
+        musicScroll = 0;
         musicLoaded = true;
     }
 
@@ -1965,9 +1967,9 @@ namespace
         UI::DrawText("Music library", 18, 18, 0.70f, colors.ink);
         UI::DrawText("SD:/music", 18, 46, 0.42f, colors.accentDark);
         UI::DrawText("A Play   X Refresh   B Back", 16, 219, 0.36f, colors.muted);
-        for (int i = 0; i < musicEntryCount; ++i)
+        for (int i = musicScroll; i < musicEntryCount && i < musicScroll + 9; ++i)
         {
-            const float y = 75.0f + i * 11.0f;
+            const float y = 75.0f + (i - musicScroll) * 11.0f;
             if (i == musicSelected)
                 UI::DrawSelection(14, y - 2, 292, 13);
             UI::DrawText(musicEntries[i].name, 22, y, 0.42f,
@@ -2670,17 +2672,31 @@ namespace Modules
         {
             if (!musicLoaded)
                 LoadMusic();
-            if (pressed & KEY_UP && musicSelected > 0) --musicSelected;
-            if (pressed & KEY_DOWN && musicSelected + 1 < musicEntryCount) ++musicSelected;
+            if (pressed & KEY_UP && musicSelected > 0)
+            {
+                --musicSelected;
+                if (musicSelected < musicScroll)
+                    musicScroll = musicSelected;
+            }
+            if (pressed & KEY_DOWN && musicSelected + 1 < musicEntryCount)
+            {
+                ++musicSelected;
+                if (musicSelected >= musicScroll + 9)
+                    musicScroll = musicSelected - 8;
+            }
             if (pressed & KEY_X)
                 LoadMusic();
             if (pressed & KEY_A)
                 ActivateMusicSelection();
-            if (touchPressed && touch.py >= 72 && touch.py < 210)
+            if (touchPressed && touch.py >= 75 && touch.py < 174)
             {
-                musicSelected = (static_cast<int>(touch.py) - 72) / 11;
-                if (musicSelected < musicEntryCount)
+                const int row = (static_cast<int>(touch.py) - 75) / 11;
+                const int candidate = musicScroll + row;
+                if (candidate < musicEntryCount)
+                {
+                    musicSelected = candidate;
                     ActivateMusicSelection();
+                }
             }
         }
         if (app == Launcher::App::Notes)
