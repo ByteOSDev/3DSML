@@ -77,7 +77,7 @@ namespace Launcher
         const Settings::Layout layout = Settings::Current().layout;
         if (layout == Settings::Layout::Regular)
             return touch.py >= TILE_Y && touch.py <= TILE_Y + TILE_H &&
-                touch.px >= TILE_X && touch.px <= 304.0f;
+                touch.px >= TILE_X && touch.px <= TILE_X + 2.0f * TILE_W + 2.0f * TileGap();
         if (layout == Settings::Layout::List)
             return touch.py >= 66 && touch.py < 66 + APP_COUNT * 18 &&
                 touch.px >= 10 && touch.px <= 310;
