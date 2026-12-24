@@ -657,8 +657,7 @@ namespace ThemeAssets
                 FILE* music = std::fopen(destination, "rb");
                 char magic[4] = {};
                 if (!music || std::fread(magic, 1, 4, music) != 4 ||
-                    (std::memcmp(magic, "CSTM", 4) != 0 &&
-                     std::memcmp(magic, "FSTM", 4) != 0))
+                    std::memcmp(magic, "CSTM", 4) != 0)
                     success = false;
                 if (music) std::fclose(music);
             }
@@ -692,6 +691,32 @@ namespace ThemeAssets
         }
         else if (recognized == 0)
             success = false;
+
+        if (success)
+        {
+            const struct PngAsset { const char* source; const char* output;
+                unsigned width; unsigned height; bool contain; } pngAssets[] = {
+                {"background_top.png", "background_top.rgb565", 400, 240, false},
+                {"background_bottom.png", "background_bottom.rgb565", 320, 240, false},
+                {"preview.png", "preview.rgb565", 400, 240, true}
+            };
+            for (const auto& asset : pngAssets)
+            {
+                char source[256] = {}, destination[256] = {};
+                std::snprintf(source, sizeof(source), "%s/%s", outputDirectory, asset.source);
+                std::snprintf(destination, sizeof(destination), "%s/%s", outputDirectory, asset.output);
+                struct stat imageInfo = {};
+                if (stat(source, &imageInfo) == 0)
+                {
+                    if (!ConvertPngToRgb565(source, destination, asset.width,
+                        asset.height, asset.contain, error, errorSize))
+                    {
+                        success = false;
+                        break;
+                    }
+                }
+            }
+        }
 
         if (success)
         {
