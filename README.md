@@ -24,7 +24,7 @@ The current development build contains:
 - A bug-fix pass covering launcher state restoration, frame text rendering, settings-file validation, and filesystem edge cases.
 - Foundations for all five apps: Settings, YACM, Music, Notes, and Power now have distinct navigation and state instead of placeholder-only pages.
 - A major module pass: WAV playback, text editing, drawing notes, CIA installation, and a Homebrew Launcher loader handoff path.
-- OpenDSP integration for DSP audio without requiring users to dump Nintendo's DSP firmware; the pinned OpenDSP library is fetched and built automatically.
+- A boot-time audio setup screen that checks for `sdmc:/3ds/dspfirm.cdc` and lets users choose OpenDSP, an existing firmware dump, or no sound. If no dump exists, it explains how to create one with DSP1; 3DSML does not dump Nintendo firmware itself.
 - Theme-aware launcher icons, clearer spacing, and a regenerated SMDH Home Menu banner/icon.
 - Note and CIA action menus with open/edit/delete/rename and install/queue/delete workflows.
 - Interpolated drawing strokes with stroke separators instead of isolated touch dots.
@@ -43,7 +43,7 @@ The current development build contains:
 
 QR codes and links for current and previous builds are indexed in [the archive](docs/qr/downloads.md).
 
-**Important:** This is a hardware-unvalidated development release. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays bounded 16-bit PCM WAV files and has optional streaming Ogg Vorbis/MP3 backends when their matching devkitPro ports are installed. OpenDSP supplies the DSP firmware implementation for audio; it does not require a Nintendo DSP firmware dump. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
+**Important:** This is a hardware-unvalidated development release. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays bounded 16-bit PCM WAV files and has optional streaming Ogg Vorbis/MP3 backends when their matching devkitPro ports are installed. At startup, users choose OpenDSP, a local DSP firmware dump, or no audio. The dump option uses `sdmc:/3ds/dspfirm.cdc`; if missing, 3DSML explains how to create a personal dump with DSP1. 3DSML does not copy or generate Nintendo firmware. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
 
 ## Project goals
 
