@@ -1232,8 +1232,8 @@ namespace
             return;
         }
 
-        const char* folder = inModule ?
-            ImportedThemePrefs::ForModule(activeModule) : ImportedThemePrefs::Global();
+        const char* folder = ImportedThemePrefs::ForModule(
+            inModule ? activeModule : 0);
         char requestedPath[224] = {};
         if (folder && *folder)
             std::snprintf(requestedPath, sizeof(requestedPath),
