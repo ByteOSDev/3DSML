@@ -1,6 +1,6 @@
 # 3DSML Theme Format
 
-Status: partially implemented. QR capture, HTTPS ZIP download, bounded allowlisted extraction, LZ11 decoding, static background extraction, and a basic imported-theme manager exist. Imported-theme activation/rendering and BCSTM playback remain outstanding.
+Status: partially implemented. QR capture, HTTPS ZIP download, bounded allowlisted extraction, LZ11 decoding, static background extraction, imported-theme activation, per-module assignment, RGB565 background rendering, and manifest palette overrides exist. Preview display and BCSTM playback remain outstanding and all rendering requires O3DS validation.
 
 ## Goals
 
@@ -70,7 +70,7 @@ The current YACM conversion action accepts a standalone `body_LZ.bin`, validates
 - Delete imported themes only after confirmation; built-in themes cannot be deleted.
 - Restore the built-in default if the active imported theme is removed.
 - Expose music enable, mute, volume, and loop settings only after the BCSTM backend is validated on O3DS.
-\n## Current conversion output\n\n`ThemeAssets::ConvertBodyLZ` accepts LZ11-compressed HOME Menu `body_LZ.bin` data and exports only the supported static top/bottom RGB565 texture frames. Output is row-major RGB565, 240 rows high; top output is 412 or 1008 pixels wide and bottom output is 320 or 1008 pixels wide. Animated bottom flipbook backgrounds currently export only their first frame. The conversion does not modify HOME Menu extdata.\n\n## Import manager status\n\nThe Settings theme manager currently lists imported folders, shows the first line of the manifest as basic details, starts QR imports, and deletes known theme assets after confirmation. It does not yet preview artwork, activate imported palettes/backgrounds, assign imported themes per module, or play BCSTM.\n
+\n## Current conversion output\n\n`ThemeAssets::ConvertBodyLZ` accepts LZ11-compressed HOME Menu `body_LZ.bin` data and exports only the supported static top/bottom RGB565 texture frames. Output is row-major RGB565, 240 rows high; top output is 412 or 1008 pixels wide and bottom output is 320 or 1008 pixels wide. Animated bottom flipbook backgrounds currently export only their first frame. The conversion does not modify HOME Menu extdata.\n\n## Import manager status\n\nThe Settings theme manager lists imported folders, supports QR imports and confirmed deletion, and lets the user apply an imported theme globally or to a selected module using L/R to choose the target. Converted RGB565 backgrounds are loaded as Citro3D textures and drawn behind the interface. Palette values are read from supported `color_*` manifest keys; when absent, a palette is derived from the converted top background. PNG preview display and BCSTM playback remain unimplemented.\n
 
 ## Audio backend selection
 
