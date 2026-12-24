@@ -14,6 +14,7 @@
 - Skipped directories and non-regular files when scanning Music and Notes libraries.
 - Hardened OBJ face-index parsing against integer overflow, malformed index syntax, and invalid floating-point geometry.
 - Added scrolling to the Notes list so entries beyond the first screen remain visible and touch-selectable.
+- Added scrolling to the Music library and YACM file browser, with touch rows aligned to the visible entries.
 - Validated drawing-note file length/count before loading points, and required note renames to preserve their extension.
 - Corrected Music and Notes helper text to match the actual controls and supported formats.
 - Deferred automatic update checks until Wi-Fi is connected.
