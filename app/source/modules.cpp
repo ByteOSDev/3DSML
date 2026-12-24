@@ -123,6 +123,7 @@ namespace
     char themeMusicPath[224] = {};
     bool themeMusicActive = false;
     bool themePrefsLoadedForAudio = false;
+    bool wasMusicModule = false;
     bool musicPaused = false;
     constexpr const char* DEFAULT_UNISTORE_URL =
         "https://db.universal-team.net/unistore/universal-db.unistore";
@@ -1223,13 +1224,22 @@ namespace
             ImportedThemePrefs::Load();
             themePrefsLoadedForAudio = true;
         }
-        if (inModule && activeModule == static_cast<u8>(Launcher::App::Music))
+        const bool isMusicModule = inModule &&
+            activeModule == static_cast<u8>(Launcher::App::Music);
+        if (isMusicModule)
         {
             if (themeMusicActive)
                 AudioDecoder::Stop();
             themeMusicActive = false;
             themeMusicPath[0] = 0;
+            wasMusicModule = true;
             return;
+        }
+        if (wasMusicModule)
+        {
+            AudioDecoder::Stop();
+            musicPaused = false;
+            wasMusicModule = false;
         }
 
         const char* folder = ImportedThemePrefs::ForModule(
