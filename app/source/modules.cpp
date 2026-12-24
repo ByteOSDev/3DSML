@@ -1041,6 +1041,7 @@ namespace
 
         u16 channels = 0;
         u16 bits = 0;
+        u16 blockAlign = 0;
         u16 format = 0;
         u32 sampleRate = 0;
         u32 dataOffset = 0;
@@ -1059,6 +1060,7 @@ namespace
                 format = ReadU16(chunk + 8);
                 channels = ReadU16(chunk + 10);
                 sampleRate = ReadU32(chunk + 12);
+                blockAlign = ReadU16(chunk + 20);
                 bits = ReadU16(chunk + 22);
             }
             else if (std::memcmp(chunk, "data", 4) == 0)
@@ -1069,8 +1071,9 @@ namespace
             offset = next;
         }
         if (format != 1 || bits != 16 || (channels != 1 && channels != 2) ||
-            sampleRate == 0 || dataOffset == 0 || dataSize == 0 ||
-            dataSize > fileSize - dataOffset)
+            blockAlign != channels * 2 || sampleRate < 8000 || sampleRate > 48000 ||
+            dataOffset == 0 || dataSize == 0 || dataSize > fileSize - dataOffset ||
+            dataSize % blockAlign != 0)
         {
             StopWav();
             std::snprintf(musicMessage, sizeof(musicMessage),
@@ -1160,6 +1163,8 @@ namespace
             BuildChildPath(child, sizeof(child), path, item->d_name);
             struct stat info = {};
             const bool statSucceeded = stat(child, &info) == 0;
+            if (!statSucceeded || !S_ISREG(info.st_mode))
+                continue;
             std::snprintf(output[*count].name, sizeof(output[*count].name), "%.*s",
                 static_cast<int>(sizeof(output[*count].name) - 1), item->d_name);
             output[*count].size = statSucceeded ? static_cast<u64>(info.st_size) : 0;
