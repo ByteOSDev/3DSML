@@ -45,13 +45,14 @@ The package/manifest specification is in [THEME_FORMAT.md](THEME_FORMAT.md). The
 - [x] Persistent settings with migration from settings-file versions 3 and 4.
 - [x] Compact, Normal, and Wide Regular-layout icon spacing.
 - [x] Theme package format and validation requirements documented.
-- [ ] Theme manager UI and imported-theme storage.
+- [ ] Imported-theme manager UI and imported-theme storage.
 - [ ] PNG decoding and background rendering.
 - [ ] CAMU camera capture and QR decoding.
 - [ ] HTTPS ZIP download and safe extraction.
 - [ ] `body_LZ.bin` parsing and background conversion.
 - [ ] Theme-specific color extraction/mapping.
 - [ ] BCSTM parsing/playback and theme music controls.
-- [ ] Global/per-module assignment and preview.
+- [x] Per-module palette assignment storage and rendering selection (module assignment controls still need UI).
+- [ ] Imported-theme manager UI and preview.
 
-The current code does not yet implement Anemone QR import, imported backgrounds, or BCSTM music. These documents define the implementation contract; they are not feature-completion claims.
+The current code now persists a palette assignment for each of the nine modules and resolves the active module palette at render time. It does not yet implement the theme-assignment controls, imported-theme manager, Anemone QR import, imported backgrounds, or BCSTM music. These documents define the implementation contract; they are not feature-completion claims.
