@@ -373,6 +373,9 @@ namespace ThemeAssets
                     asset = i;
             if (asset < 0)
                 continue;
+            // Case variants share the same canonical output filename.
+            if (asset == 1) asset = 0;
+            if (asset == 3) asset = 2;
 
             const unsigned bit = 1u << asset;
             if (seen & bit)
