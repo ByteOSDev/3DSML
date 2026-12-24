@@ -2,6 +2,19 @@
 
 ## Unreleased — 0.4.0 Beta 4
 
+### Added
+- Integrated the open-source OpenDSP library for audio initialization, removing 3DSML's dependency on a user-dumped `dspfirm.cdc` file.
+- Pin the OpenDSP source revision used by local and CI builds and retain its BSD-2-Clause license notice.
+
+### Changed
+- The WAV and compressed-audio backends now initialize and shut down audio through OpenDSP while retaining the existing NDSP channel and buffer APIs.
+
+### Notes
+- The Windows 11 Anemone theme ZIP was inspected. It includes `body_LZ.bin`, `preview.png`, `icon.png`, `info.smdh`, `name.txt`, and extended previews. The current importer recognizes the body and preview assets; it does not yet render or activate imported backgrounds, and this archive does not contain a BCSTM music file.
+- OpenDSP's upstream README reports testing on New Nintendo 3DS with Luma3DS. Original 3DS hardware compatibility still needs physical testing.
+- The OpenDSP integration has not yet passed the current CI build or physical-console audio testing.
+
+
 ### Fixed
 - Fixed the Regular launcher touch boundary for Wide icon spacing so the final visible tile remains selectable.
 - Moved Regular-layout spacing controls into the available screen area and hid them for List/Grid layouts, preventing overlap with Grid row controls.
