@@ -1,0 +1,17 @@
+#pragma once
+
+namespace ThemeAssets
+{
+    struct ConvertedInfo
+    {
+        bool hasTop;
+        bool hasBottom;
+        unsigned topWidth;
+        unsigned bottomWidth;
+    };
+
+    // Decode a Nintendo LZ11 body_LZ.bin and export supported static
+    // backgrounds as row-major RGB565 files in outputDirectory.
+    bool ConvertBodyLZ(const char* bodyPath, const char* outputDirectory,
+        ConvertedInfo* info, char* error, unsigned errorSize);
+}
