@@ -488,3 +488,4 @@ First development beta milestone. This is a launcher and rendering foundation, n
 - Confirmed the project’s O3DS compatibility requirement and documented the intended module scope.
 
 This section records the initial development history; it is not a list of separate downloadable releases.
+\n## Theme-system work in progress\n\n- Added per-module built-in palette assignment controls in Settings.\n- Added bounded LZ11 decoding and static RGB565 background extraction for standalone `body_LZ.bin` files from YACM.\n- Converted background assets are saved under `sdmc:/3ds/3DSML/themes/`; renderer integration, theme management, QR/ZIP import, and BCSTM playback remain pending.\n
