@@ -90,6 +90,7 @@ namespace
     SimpleEntry noteEntries[MAX_SIMPLE_ENTRIES] = {};
     int noteEntryCount = 0;
     int noteSelected = 0;
+    int noteScroll = 0;
     bool notesLoaded = false;
     bool noteOpen = false;
     bool noteDrawing = false;
@@ -1200,6 +1201,15 @@ namespace
         EnsureNotesDirectory();
         LoadSimpleFiles("sdmc:/3ds/3DSML/notes", noteEntries, &noteEntryCount, IsNoteFile);
         noteSelected = noteEntryCount > 0 ? noteSelected < noteEntryCount ? noteSelected : noteEntryCount - 1 : 0;
+        if (noteSelected < noteScroll)
+            noteScroll = noteSelected;
+        if (noteSelected >= noteScroll + 8)
+            noteScroll = noteSelected - 7;
+        if (noteScroll < 0)
+            noteScroll = 0;
+        const int maxScroll = noteEntryCount > 8 ? noteEntryCount - 8 : 0;
+        if (noteScroll > maxScroll)
+            noteScroll = maxScroll;
         notesLoaded = true;
     }
 
@@ -1937,7 +1947,7 @@ namespace
     {
         UI::DrawText("Music library", 18, 18, 0.70f, colors.ink);
         UI::DrawText("SD:/music", 18, 46, 0.42f, colors.accentDark);
-        UI::DrawText("A Queue   X Refresh   B Back", 16, 219, 0.36f, colors.muted);
+        UI::DrawText("A Play   X Refresh   B Back", 16, 219, 0.36f, colors.muted);
         for (int i = 0; i < musicEntryCount; ++i)
         {
             const float y = 75.0f + i * 11.0f;
@@ -1949,7 +1959,7 @@ namespace
         if (musicEntryCount == 0)
         {
             UI::DrawText("No supported audio files found.", 20, 92, 0.46f, colors.muted);
-            UI::DrawText("Create SD:/music and add MP3/WAV/OGG/M4A files.", 20, 116,
+            UI::DrawText("Add supported WAV files; OGG/MP3 need optional decoder ports.", 20, 116,
                 0.36f, colors.muted);
         }
         UI::DrawText(musicMessage, 20, 174, 0.38f, colors.muted);
@@ -2010,9 +2020,9 @@ namespace
         // separate underline or bottom rule is drawn.
         constexpr float noteListTop = 76.0f;
         constexpr float noteRowHeight = 16.0f;
-        for (int i = 0; i < noteEntryCount; ++i)
+        for (int i = noteScroll; i < noteEntryCount && i < noteScroll + 8; ++i)
         {
-            const float rowTop = noteListTop + i * noteRowHeight;
+            const float rowTop = noteListTop + (i - noteScroll) * noteRowHeight;
             if (i == noteSelected)
                 UI::DrawSelection(14, rowTop, 292, noteRowHeight);
             UI::DrawText(noteEntries[i].name, 22, rowTop + 3.0f, 0.44f,
@@ -2701,8 +2711,18 @@ namespace Modules
             }
             else
             {
-                if (pressed & KEY_UP && noteSelected > 0) --noteSelected;
-                if (pressed & KEY_DOWN && noteSelected + 1 < noteEntryCount) ++noteSelected;
+                if (pressed & KEY_UP && noteSelected > 0)
+                {
+                    --noteSelected;
+                    if (noteSelected < noteScroll)
+                        noteScroll = noteSelected;
+                }
+                if (pressed & KEY_DOWN && noteSelected + 1 < noteEntryCount)
+                {
+                    ++noteSelected;
+                    if (noteSelected >= noteScroll + 8)
+                        noteScroll = noteSelected - 7;
+                }
                 if (pressed & KEY_X)
                     CreateNote();
                 if (pressed & KEY_Y)
@@ -2715,7 +2735,7 @@ namespace Modules
                 }
                 if (touchPressed && touch.py >= 76 && touch.py < 204)
                 {
-                    noteSelected = (static_cast<int>(touch.py) - 76) / 16;
+                    noteSelected = noteScroll + (static_cast<int>(touch.py) - 76) / 16;
                     if (noteSelected < noteEntryCount)
                     {
                         actionMenu = ActionMenu::Note;
