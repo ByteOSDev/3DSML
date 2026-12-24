@@ -122,6 +122,7 @@ namespace
     char musicMessage[64] = "Select WAV, OGG, MP3, or BCSTM audio";
     char themeMusicPath[224] = {};
     bool themeMusicActive = false;
+    bool musicPaused = false;
     constexpr const char* DEFAULT_UNISTORE_URL =
         "https://db.universal-team.net/unistore/universal-db.unistore";
     char storeMessage[96] = "Universal-DB ready";
@@ -1110,6 +1111,7 @@ namespace
             AudioBackend::Shutdown();
             ndspReady = false;
         }
+        musicPaused = false;
     }
 
     bool PlayWav(const char* path)
@@ -2207,7 +2209,7 @@ namespace
     {
         UI::DrawText("Music library", 18, 18, 0.70f, colors.ink);
         UI::DrawText("SD:/music", 18, 46, 0.42f, colors.accentDark);
-        UI::DrawText("A Play   X Refresh   B Back", 16, 219, 0.36f, colors.muted);
+        UI::DrawText("A Play   L Pause   Y Stop   X Refresh   B Back", 10, 219, 0.31f, colors.muted);
         for (int i = musicScroll; i < musicEntryCount && i < musicScroll + 9; ++i)
         {
             const float y = 75.0f + (i - musicScroll) * 11.0f;
@@ -2219,12 +2221,12 @@ namespace
         if (musicEntryCount == 0)
         {
             UI::DrawText("No supported audio files found.", 20, 92, 0.46f, colors.muted);
-            UI::DrawText("Add supported WAV files; OGG/MP3 need optional decoder ports.", 20, 116,
+            UI::DrawText("WAV, BCSTM, and optional OGG/MP3 are supported.", 20, 116,
                 0.36f, colors.muted);
         }
         UI::DrawText(musicMessage, 20, 174, 0.38f, colors.muted);
-        UI::DrawText("WAV built in; OGG/MP3 need optional decoder ports.",
-            20, 187, 0.34f, colors.accentDark);
+        UI::DrawText("WAV + BCSTM built in; OGG/MP3 need optional decoder ports.",
+            20, 187, 0.31f, colors.accentDark);
     }
 
     void DrawNotes(const UI::Palette& colors)
@@ -3103,7 +3105,27 @@ namespace Modules
             if (pressed & KEY_X)
                 LoadMusic();
             if (pressed & KEY_A)
+            {
                 ActivateMusicSelection();
+                musicPaused = false;
+            }
+            if (pressed & KEY_L)
+            {
+                musicPaused = !musicPaused;
+                if (ndspReady)
+                    ndspChnSetPaused(0, musicPaused);
+                else
+                    AudioDecoder::SetPaused(musicPaused);
+                std::snprintf(musicMessage, sizeof(musicMessage),
+                    "%s", musicPaused ? "Playback paused" : "Playback resumed");
+            }
+            if (pressed & KEY_Y)
+            {
+                StopWav();
+                AudioDecoder::Stop();
+                musicPaused = false;
+                std::snprintf(musicMessage, sizeof(musicMessage), "Playback stopped");
+            }
             if (touchPressed && touch.py >= 75 && touch.py < 174)
             {
                 const int row = (static_cast<int>(touch.py) - 75) / 11;
@@ -3332,6 +3354,7 @@ namespace Modules
             {
                 StopWav();
                 AudioDecoder::Stop();
+                musicPaused = false;
             }
             return Launcher::App::Count;
         }
