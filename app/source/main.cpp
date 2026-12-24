@@ -268,6 +268,7 @@ int main(int, char**)
 
         C3D_DepthTest(false,GPU_ALWAYS,GPU_WRITE_COLOR);
         C2D_SceneBegin(UI::TopTarget());
+        if (!viewing3D) UI::DrawThemeBackground(true);
         UI::DrawStatusBar();
         if (inModule)
             Modules::DrawTop(selected, yacmPath);
@@ -284,7 +285,7 @@ int main(int, char**)
 
         C3D_DepthTest(false,GPU_ALWAYS,GPU_WRITE_COLOR);
         C2D_SceneBegin(UI::TopRightTarget());
-        UI::DrawThemeBackground(true);
+        if (!viewing3D) UI::DrawThemeBackground(true);
         UI::DrawStatusBar();
         if (inModule)
             Modules::DrawTop(selected, yacmPath);
