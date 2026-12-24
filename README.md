@@ -1,7 +1,7 @@
 # 3DS Multipurpose Loader (3DSML)
 
 **Current version:** `0.4.0-beta.4`
-**Status:** Beta 4 development build / compile and hardware validation pending
+**Status:** Beta 4 development build / final build and hardware validation pending
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
 3DS Multipurpose Loader is a planned collection of utilities for Nintendo 3DS. It is designed around a two-screen interface inspired by the Nintendo 3DS and DSi menus. It is not intended to replace the system HOME Menu.
@@ -24,7 +24,7 @@ The current development build contains:
 - A bug-fix pass covering launcher state restoration, frame text rendering, settings-file validation, and filesystem edge cases.
 - Foundations for all five apps: Settings, YACM, Music, Notes, and Power now have distinct navigation and state instead of placeholder-only pages.
 - A major module pass: WAV playback, text editing, drawing notes, CIA installation, and a Homebrew Launcher loader handoff path.
-- A boot-time audio setup screen that checks for `sdmc:/3ds/dspfirm.cdc` and lets users choose OpenDSP, an existing firmware dump, or no sound. If no dump exists, it explains how to create one with DSP1; 3DSML does not dump Nintendo firmware itself.
+- A boot-time audio setup screen with OpenDSP, personal DSP firmware dump, and no-sound options. If the firmware dump is missing, it explains how to create one through Luma3DS Rosalina; 3DSML does not dump Nintendo firmware itself.
 - Theme-aware launcher icons, clearer spacing, and a regenerated SMDH Home Menu banner/icon.
 - Note and CIA action menus with open/edit/delete/rename and install/queue/delete workflows.
 - Interpolated drawing strokes with stroke separators instead of isolated touch dots.
@@ -43,7 +43,7 @@ The current development build contains:
 
 QR codes and links for current and previous builds are indexed in [the archive](docs/qr/downloads.md).
 
-**Important:** This is a hardware-unvalidated development release. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays bounded 16-bit PCM WAV files and has optional streaming Ogg Vorbis/MP3 backends when their matching devkitPro ports are installed. At startup, users choose OpenDSP, a local DSP firmware dump, or no audio. The dump option uses `sdmc:/3ds/dspfirm.cdc`; if missing, 3DSML explains how to create a personal dump with DSP1. 3DSML does not copy or generate Nintendo firmware. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
+**Important:** This is a hardware-unvalidated development release. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays 16-bit PCM WAV and streamed BCSTM files; Ogg Vorbis/MP3 playback is optional when the matching devkitPro ports are installed. Imported Anemone theme music starts automatically for the active assigned theme. At startup, users choose OpenDSP, a personal DSP firmware dump, or no audio. The dump option uses `sdmc:/3ds/dspfirm.cdc`; if missing, 3DSML explains how to create a personal dump through Luma3DS Rosalina. 3DSML does not copy or generate Nintendo firmware. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
 
 ## Project goals
 
@@ -116,7 +116,7 @@ The CIA uses a development/homebrew packaging configuration and a fixed project 
 
 ## Themes and launcher customization
 
-The current build includes eight built-in color presets and three launcher layouts. Anemone QR importing, bounded ZIP validation, static `body_LZ.bin` conversion, imported-theme activation, per-module imported-theme assignment, RGB565 background rendering, and palette derivation are implemented. PNG preview display and BCSTM theme music remain pending. Imported backgrounds and palettes still require physical-console validation. Their package format, security requirements, and implementation checklist are documented in [docs/THEME_FORMAT.md](docs/THEME_FORMAT.md), [docs/ANEMONE_THEME_INTEGRATION.md](docs/ANEMONE_THEME_INTEGRATION.md), and [docs/LAUNCHER_ROADMAP.md](docs/LAUNCHER_ROADMAP.md). Imported themes are intended to remain inside 3DSML's own SD-card directory; the importer will not modify HOME Menu theme extdata.
+The current build includes eight built-in color presets and three launcher layouts. Anemone QR importing, bounded ZIP validation, static `body_LZ.bin` conversion, standalone PNG decoding, imported-theme previews, global/per-module assignment, RGB565 background rendering, palette derivation, and BCSTM theme music are implemented. Physical Original 3DS validation remains pending. Their package format, security requirements, and implementation checklist are documented in [docs/THEME_FORMAT.md](docs/THEME_FORMAT.md), [docs/ANEMONE_THEME_INTEGRATION.md](docs/ANEMONE_THEME_INTEGRATION.md), and [docs/LAUNCHER_ROADMAP.md](docs/LAUNCHER_ROADMAP.md). Imported themes are intended to remain inside 3DSML's own SD-card directory; the importer will not modify HOME Menu theme extdata.
 
 ## 3D Model Viewer
 
