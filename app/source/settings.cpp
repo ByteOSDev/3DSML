@@ -11,11 +11,24 @@ namespace
 {
     constexpr const char* SETTINGS_PATH = "sdmc:/3ds/3DSML/settings.cfg";
     constexpr u32 SETTINGS_MAGIC = 0x334D4C53;
-    constexpr u8 SETTINGS_VERSION = 4;
+    constexpr u8 SETTINGS_VERSION = 5;
     constexpr const char* RELEASES_URL =
         "https://api.github.com/repos/ByteOSDev/3DSML/releases";
     constexpr const char* CURRENT_VERSION = THREEDSML_VERSION;
     struct DiskState
+    {
+        u32 magic;
+        u8 version;
+        u8 theme;
+        u8 animations;
+        u8 lastApp;
+        u8 updatePrereleases;
+        u8 autoCheckUpdates;
+        u8 layout;
+        u8 gridRows;
+        u8 iconSpacing;
+    };
+    struct LegacyDiskStateV4
     {
         u32 magic;
         u8 version;
@@ -54,7 +67,7 @@ namespace
         u8 animations;
         u8 lastApp;
     };
-    Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, true, 0, false, true };
+    Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, 12, true, 0, false, true };
     char updateMessage[96] = "Not checked";
     char latestTag[32] = {};
     bool updateAvailable = false;
@@ -65,7 +78,7 @@ namespace Settings
 {
     void Load()
     {
-        state = { Theme::Warm, Layout::Regular, 3, true, 0, false, true };
+        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true };
         FILE* file = std::fopen(SETTINGS_PATH, "rb");
         if (!file)
             return;
@@ -87,10 +100,28 @@ namespace Settings
             if (disk.layout < static_cast<unsigned char>(Layout::Count))
                 state.layout = static_cast<Layout>(disk.layout);
             state.gridRows = disk.gridRows >= 1 && disk.gridRows <= 3 ? disk.gridRows : 3;
+            state.iconSpacing = disk.iconSpacing == 8 || disk.iconSpacing == 16 ? disk.iconSpacing : 12;
         }
         else
         {
             std::rewind(file);
+            LegacyDiskStateV4 legacyV4 = {};
+            if (fileSize == static_cast<long>(sizeof(legacyV4)) &&
+                std::fread(&legacyV4, sizeof(legacyV4), 1, file) == 1 &&
+                legacyV4.magic == SETTINGS_MAGIC && legacyV4.version == 4)
+            {
+                if (legacyV4.theme < static_cast<unsigned char>(Theme::Count))
+                    state.theme = static_cast<Theme>(legacyV4.theme);
+                state.animations = legacyV4.animations != 0;
+                state.lastApp = legacyV4.lastApp < 9 ? legacyV4.lastApp : 0;
+                state.updatePrereleases = legacyV4.updatePrereleases != 0;
+                state.autoCheckUpdates = legacyV4.autoCheckUpdates != 0;
+                if (legacyV4.layout < static_cast<unsigned char>(Layout::Count))
+                    state.layout = static_cast<Layout>(legacyV4.layout);
+                state.gridRows = legacyV4.gridRows >= 1 && legacyV4.gridRows <= 3 ? legacyV4.gridRows : 3;
+            }
+            else
+                std::rewind(file);
             LegacyDiskStateV3 legacyV3 = {};
             if (fileSize == static_cast<long>(sizeof(legacyV3)) &&
                 std::fread(&legacyV3, sizeof(legacyV3), 1, file) == 1 &&
@@ -163,7 +194,8 @@ namespace Settings
             static_cast<unsigned char>(state.updatePrereleases ? 1 : 0),
             static_cast<unsigned char>(state.autoCheckUpdates ? 1 : 0),
             static_cast<unsigned char>(state.layout),
-            state.gridRows
+            state.gridRows,
+            state.iconSpacing
         };
         if (std::fwrite(&disk, sizeof(disk), 1, file) != 1)
         {
@@ -233,6 +265,11 @@ namespace Settings
         state.gridRows = rows < 1 ? 1 : rows > 3 ? 3 : rows;
     }
 
+    void SetIconSpacing(u8 spacing)
+    {
+        state.iconSpacing = spacing <= 8 ? 8 : spacing >= 16 ? 16 : 12;
+    }
+
     void SetAnimations(bool enabled)
     {
         state.animations = enabled;
@@ -245,7 +282,7 @@ namespace Settings
 
     void Reset()
     {
-        state = { Theme::Warm, Layout::Regular, 3, true, 0, false, true };
+        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true };
         Save();
     }
 
