@@ -1,5 +1,17 @@
 # 3DSML testing status
 
+## Beta 4 regression checks
+
+- [ ] Build cleanly with the current devkitPro toolchain; review all warnings.
+- [ ] In Regular layout with Wide spacing, touch-select the full last visible tile, including its right edge.
+- [ ] Confirm spacing controls fit entirely on the bottom screen and do not overlap Grid row controls.
+- [ ] Confirm D-pad focus follows touch-selected theme/layout/row/spacing controls.
+- [ ] Confirm Music top-screen status reports the selected track/playback result accurately.
+- [ ] Confirm Notes top-screen status no longer describes implemented editing/drawing as future work.
+- [ ] Confirm M4A files are not listed as playable tracks.
+- [ ] Test Ogg/MP3 files with supported and unsupported sample rates/channel counts; malformed metadata must fail cleanly without large allocation.
+- [ ] Confirm automatic update checks do not run while Wi-Fi is disconnected and run after Wi-Fi becomes available.
+
 ## Beta 3 regression checks
 
 - [ ] Cycle through all eight color presets and verify readable text, selection, and status-bar contrast.
