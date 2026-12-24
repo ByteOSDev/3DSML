@@ -86,7 +86,7 @@ namespace Settings
 {
     void Load()
     {
-        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, {0,0,0,0,0,0,0,0,0}, 0 };
+        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, {255,255,255,255,255,255,255,255,255}, 0 };
         FILE* file = std::fopen(SETTINGS_PATH, "rb");
         if (!file)
             return;
@@ -304,10 +304,25 @@ namespace Settings
     void SetActiveModule(u8 module) { state.activeModule = module < 9 ? module : 0; }
     Theme ThemeForModule(u8 module) { return module < 9 && state.moduleThemes[module] != 255 ? static_cast<Theme>(state.moduleThemes[module]) : state.theme; }
     void SetModuleTheme(u8 module, Theme theme) { if (module < 9 && static_cast<u8>(theme) < static_cast<u8>(Theme::Count)) { state.moduleThemes[module] = static_cast<u8>(theme); Save(); } }
+    void ClearModuleTheme(u8 module) { if (module < 9) { state.moduleThemes[module] = 255; Save(); } }
+    const char* ThemeLabel(Theme theme)
+    {
+        switch (theme)
+        {
+            case Theme::Midnight: return "Midnight";
+            case Theme::Mint: return "Mint";
+            case Theme::Ocean: return "Ocean";
+            case Theme::Sunset: return "Sunset";
+            case Theme::Mono: return "Monochrome";
+            case Theme::Lavender: return "Lavender";
+            case Theme::Forest: return "Forest";
+            default: return "Warm";
+        }
+    }
 
     void Reset()
     {
-        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, {0,0,0,0,0,0,0,0,0}, 0 };
+        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, {255,255,255,255,255,255,255,255,255}, 0 };
         Save();
     }
 
