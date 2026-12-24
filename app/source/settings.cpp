@@ -594,8 +594,14 @@ namespace Settings
         char url[192] = {};
         char path[192] = {};
         char temporaryPath[208] = {};
+        char assetVersion[32] = {};
+        std::snprintf(assetVersion, sizeof(assetVersion), "%s", latestTag);
+        for (char* cursor = assetVersion; *cursor; ++cursor)
+            if (*cursor == '_')
+                *cursor = '-';
         std::snprintf(url, sizeof(url),
-            "https://github.com/ByteOSDev/3DSML/releases/download/%s/3DSML.cia", latestTag);
+            "https://github.com/ByteOSDev/3DSML/releases/download/%s/3DSML_%s.cia",
+            latestTag, assetVersion);
         std::snprintf(path, sizeof(path), "sdmc:/3ds/3DSML/updates/3DSML-%s.cia", latestTag);
         std::snprintf(temporaryPath, sizeof(temporaryPath), "%s.part", path);
 
