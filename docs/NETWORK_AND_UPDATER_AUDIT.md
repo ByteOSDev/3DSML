@@ -75,3 +75,18 @@
 - Universal-Updater releases document Wi-Fi readiness, CA bundle handling, certificate verification, progress indicators, and network-related fixes.
 - Luma3DS installation and upgrade notes describe updating from its release archive and replacing boot.firm.
 - The Universal-Updater guide describes the distinction between CIA installation and 3DSX placement, plus catalog-driven downloads.
+
+
+## Beta 4 source-review findings
+
+The following issues were found and corrected in the Beta 4 source pass:
+
+- Regular launcher touch hit-testing used a fixed right edge that cut off part of the final visible tile when Wide spacing was selected. The hitbox now derives from tile width and configured spacing.
+- Settings drew spacing buttons below the usable bottom-screen area and drew them over the Grid row controls. The controls now appear only in Regular layout and fit within the screen.
+- Settings touch selection did not consistently update D-pad focus. Touching theme/layout/grid-row/spacing controls now updates the selected settings item.
+- Music and Notes top-screen helper text had become stale as their functions were implemented. The display now reports current Music status and Notes state.
+- M4A files were listed despite there being no M4A decoder. They are no longer presented as playable library entries.
+- Compressed audio metadata was not bounded before buffer allocation. The decoder now accepts only 8–48 kHz mono/stereo streams and rejects null/empty paths.
+- Automatic updater checks could run at startup while Wi-Fi was disconnected. They now wait for a nonzero Wi-Fi signal before attempting the request.
+
+These are source-level corrections only. They still require compilation and physical-console validation. The review did not establish that all network, file-format, or hardware paths are bug-free.
