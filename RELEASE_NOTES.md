@@ -21,6 +21,8 @@ Beta 4 is a focused stability and usability pass over the Beta 3 launcher, Setti
 - Hardened OBJ face-index parsing against integer overflow and malformed indices; rejected non-finite or extreme vertex/normal values.
 - Deferred automatic update checks until Wi-Fi is connected.
 - Increased the bounded GitHub release-list response capacity and reject truncated/oversized responses.
+- Stable-only checks now use GitHub's latest-stable endpoint; all-build checks inspect the newest ten releases.
+- Fixed the updater CIA URL to use the versioned asset filename used by published releases.
 
 ## Existing functionality retained
 
