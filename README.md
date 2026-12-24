@@ -116,7 +116,7 @@ The CIA uses a development/homebrew packaging configuration and a fixed project 
 
 ## Themes and launcher customization
 
-The current build includes eight built-in color presets and three launcher layouts. Anemone QR importing and imported-theme management are implemented. The Windows 11 theme ZIP format is recognized (body_LZ.bin and preview.png); full background rendering, activation, per-module assignment, previews in the manager, and BCSTM theme music are still pending. Their package format, security requirements, and implementation checklist are documented in [docs/THEME_FORMAT.md](docs/THEME_FORMAT.md), [docs/ANEMONE_THEME_INTEGRATION.md](docs/ANEMONE_THEME_INTEGRATION.md), and [docs/LAUNCHER_ROADMAP.md](docs/LAUNCHER_ROADMAP.md). Imported themes are intended to remain inside 3DSML's own SD-card directory; the importer will not modify HOME Menu theme extdata.
+The current build includes eight built-in color presets and three launcher layouts. Anemone QR importing, bounded ZIP validation, static `body_LZ.bin` conversion, imported-theme activation, per-module imported-theme assignment, RGB565 background rendering, and palette derivation are implemented. PNG preview display and BCSTM theme music remain pending. Imported backgrounds and palettes still require physical-console validation. Their package format, security requirements, and implementation checklist are documented in [docs/THEME_FORMAT.md](docs/THEME_FORMAT.md), [docs/ANEMONE_THEME_INTEGRATION.md](docs/ANEMONE_THEME_INTEGRATION.md), and [docs/LAUNCHER_ROADMAP.md](docs/LAUNCHER_ROADMAP.md). Imported themes are intended to remain inside 3DSML's own SD-card directory; the importer will not modify HOME Menu theme extdata.
 
 ## 3D Model Viewer
 
