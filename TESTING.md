@@ -103,3 +103,20 @@ The checks below describe the earlier 0.3.x code. They do not verify the new Cit
 - Top status bar clock, Wi-Fi, and battery percentage on an Original 3DS.
 
 New Nintendo 3DS behavior has not been separately tested either. No hardware compatibility claim is made until these checks are recorded with console model, build format, and result.
+
+
+## Planned theme-system and launcher validation
+
+These checks become applicable as the corresponding features are implemented; they are not claims that the features are available in Beta 3.
+
+- [ ] Import an Anemone QR code using the 3DS camera; reject malformed payloads and non-HTTP(S) URLs.
+- [ ] Verify HTTPS certificate validation and redirect/response-size limits during theme downloads.
+- [ ] Test ZIP traversal names, duplicate entries, symlinks, encrypted entries, oversized archives, and decompression limits.
+- [ ] Confirm an invalid or unsupported theme never replaces the currently active theme.
+- [ ] Import a supported theme package and verify author/source metadata and preview.
+- [ ] Render separate top/bottom backgrounds within O3DS texture and memory limits.
+- [ ] Test BCSTM metadata validation, looping, mute/volume, stop behavior, and memory use on O3DS.
+- [ ] Apply a theme globally and per module; restart and verify assignments persist.
+- [ ] Preview, rename, delete, and restore imported themes; built-in themes must not be deletable.
+- [ ] Verify deleting the active imported theme returns to a built-in fallback.
+- [ ] Test adjustable launcher icon spacing, selection restoration, and page indicators in Regular/List/Grid modes.
