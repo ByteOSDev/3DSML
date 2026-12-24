@@ -5,6 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: 3dsml-beta4-build
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build 3DSX and optional CIA
