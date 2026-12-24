@@ -46,3 +46,22 @@ attribution. 3DSML does not copy FBI/NSA assets by default.
 - Do not import NSA's fonts, banners, sounds, themes, or icons without checking
   their individual licenses and adding their notices here.
 - Record substantial ports in `CHANGELOG.md` and release notes.
+
+
+## quirc
+
+Source: https://github.com/dlbeer/quirc
+
+Copyright (C) 2010-2012 Daniel Beer. The QR recognition and decoding
+implementation is distributed under the ISC license. The complete license
+text is retained in `app/source/quirc/LICENSE`, and source files retain their
+copyright headers.
+
+## miniz
+
+Source: https://github.com/richgel999/miniz
+
+Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC; additional
+copyright holders are identified in the vendored source headers. miniz is
+distributed under the MIT license. The complete license text is retained in
+`app/source/miniz/LICENSE`, and source files retain their copyright headers.
