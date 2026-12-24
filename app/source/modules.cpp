@@ -2532,11 +2532,11 @@ namespace Modules
             else if (settingsSection == 1)
             {
                 if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
-                if (pressed & KEY_DOWN && settingsItem < (Settings::Current().layout == Settings::Layout::Regular ? 3 : Settings::Current().layout == Settings::Layout::Grid ? 2 : 1)) ++settingsItem;
+                if (pressed & KEY_DOWN && settingsItem < (Settings::Current().layout == Settings::Layout::List ? 1 : 2)) ++settingsItem;
                 if ((pressed & KEY_A) && settingsItem == 0) { Settings::NextTheme(); Settings::Save(); }
                 else if ((pressed & KEY_A) && settingsItem == 1) { Settings::NextLayout(); Settings::Save(); }
                 else if ((pressed & KEY_A) && settingsItem == 2 && Settings::Current().layout == Settings::Layout::Grid) { Settings::SetGridRows(Settings::Current().gridRows % 3 + 1); Settings::Save(); }
-                else if ((pressed & KEY_A) && settingsItem == 3) { const u8 spacing = Settings::Current().iconSpacing == 8 ? 12 : Settings::Current().iconSpacing == 12 ? 16 : 8; Settings::SetIconSpacing(spacing); Settings::Save(); }
+                else if ((pressed & KEY_A) && settingsItem == 2 && Settings::Current().layout == Settings::Layout::Regular) { const u8 spacing = Settings::Current().iconSpacing == 8 ? 12 : Settings::Current().iconSpacing == 12 ? 16 : 8; Settings::SetIconSpacing(spacing); Settings::Save(); }
                 if (touchPressed)
                 {
                     if (touch.py >= 57 && touch.py < 112) { settingsItem = 0; Settings::NextTheme(); Settings::Save(); }
@@ -2555,7 +2555,7 @@ namespace Modules
                     }
                     else if (Settings::Current().layout == Settings::Layout::Regular && touch.py >= 209 && touch.py < 234)
                     {
-                        settingsItem = 3;
+                        settingsItem = 2;
                         Settings::SetIconSpacing(touch.px < 108 ? 8 : touch.px < 202 ? 12 : 16); Settings::Save();
                     }
                 }
