@@ -162,7 +162,7 @@ namespace
 
     void SetStatus(const char* value)
     {
-        std::snprintf(statusMessage, sizeof(statusMessage), "%s", value);
+        std::snprintf(statusMessage, sizeof(statusMessage), "%.63s", value);
     }
     void LoadImportedThemes()
     {
@@ -1823,7 +1823,7 @@ namespace
         if (!ThemeAssets::ConvertBodyLZ(sourcePath, outputDirectory,
             &converted, error, sizeof(error)))
         {
-            std::snprintf(statusMessage, sizeof(statusMessage), "Theme conversion: %.48s", error);
+            std::snprintf(statusMessage, sizeof(statusMessage), "Theme conversion: %.44s", error);
             return;
         }
         std::snprintf(statusMessage, sizeof(statusMessage),
