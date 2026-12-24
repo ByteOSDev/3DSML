@@ -1,0 +1,42 @@
+name: Build 3DSML
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build 3DSX and CIA
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm:20260610
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Clean build
+        run: make -C app clean
+
+      - name: Build Homebrew Launcher executable
+        run: make -C app
+
+      - name: Build installable CIA
+        run: make -C app cia
+
+      - name: Verify build outputs
+        run: |
+          test -s app/3DSML.3dsx
+          test -s app/3DSML.elf
+          test -s app/3DSML.cia
+          file app/3DSML.3dsx app/3DSML.elf app/3DSML.cia
+
+      - name: Upload development artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3DSML-beta4-build
+          path: |
+            app/3DSML.3dsx
+            app/3DSML.elf
+            app/3DSML.cia
+          if-no-files-found: error
+          retention-days: 7
