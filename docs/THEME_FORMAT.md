@@ -66,7 +66,7 @@ The first supported import milestone may import a ZIP only when it contains asse
 
 - List built-in and imported themes with name, author, and preview when available.
 - Preview without applying.
-- Apply to all screens/modules or choose a per-module assignment.
+- Apply to all screens/modules or choose a per-module assignment. Per-module palette assignment storage is implemented; the UI and imported-theme assignment path remain pending.
 - Delete imported themes only after confirmation; built-in themes cannot be deleted.
 - Restore the built-in default if the active imported theme is removed.
 - Expose music enable, mute, volume, and loop settings only after the BCSTM backend is validated on O3DS.
