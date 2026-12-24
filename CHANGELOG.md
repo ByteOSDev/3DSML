@@ -23,7 +23,8 @@
 - Reset theme-music tracking when entering the Music module so playback can be resumed correctly on exit.
 
 ### Validation status
-- Final GitHub Actions build verification is pending.
+- GitHub Actions clean devkitARM build passed on commit `196cae0`; `.3dsx` and ELF outputs were verified.
+- CIA packaging was skipped because `makerom` is unavailable in the CI container. Physical Original 3DS testing remains outstanding.
 - Physical Original 3DS testing remains outstanding. See `TESTING.md`.
 
 ## 0.4.0 Beta 3
