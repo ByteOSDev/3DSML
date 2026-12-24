@@ -1,6 +1,7 @@
 #include "audio_decoder.hpp"
 
 #include <3ds.h>
+#include <opendsp.h>
 #include <cstdio>
 #include <cstring>
 
@@ -70,7 +71,7 @@ namespace
         std::memset(waveBuffers, 0, sizeof(waveBuffers));
         if (ndspReady)
         {
-            ndspExit();
+            opendspExit();
             ndspReady = false;
         }
     }
@@ -93,7 +94,7 @@ namespace
             std::snprintf(message, sizeof(message), "Not enough decoder memory");
             return false;
         }
-        if (R_FAILED(ndspInit()))
+        if (R_FAILED(opendspInit()))
         {
             ReleaseAudio();
             std::snprintf(message, sizeof(message), "Audio service unavailable");
