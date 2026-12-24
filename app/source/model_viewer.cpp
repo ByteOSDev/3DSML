@@ -158,7 +158,7 @@ namespace
                 }
             }
         }
-        return *cursor == '\\0';
+        return *cursor == '\0';
     }
 
     void LoadMaterial(const char* objPath, const char* materialFile)
