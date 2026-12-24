@@ -1139,8 +1139,7 @@ namespace
             return false;
         return std::strcmp(dot, ".mp3") == 0 || std::strcmp(dot, ".MP3") == 0 ||
             std::strcmp(dot, ".wav") == 0 || std::strcmp(dot, ".WAV") == 0 ||
-            std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0 ||
-            false;
+            std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0;
     }
 
     void LoadSimpleFiles(const char* path, SimpleEntry* output, int* count,
