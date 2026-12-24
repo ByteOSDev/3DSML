@@ -6,6 +6,139 @@
 #include "launcher.hpp"
 #include "modules.hpp"
 #include "model_viewer.hpp"
+#include "audio_backend.hpp"
+
+#include <sys/stat.h>
+
+namespace
+{
+    bool SelectAudioBackend()
+    {
+        int selection = 0;
+        bool showDumpHelp = false;
+        bool complete = false;
+        AudioBackend::Mode chosen = AudioBackend::Mode::Disabled;
+
+        while (aptMainLoop() && !complete)
+        {
+            const bool dumpExists = AudioBackend::FirmwareDumpExists();
+            hidScanInput();
+            const u32 pressed = hidKeysDown();
+
+            if (showDumpHelp)
+            {
+                if (pressed & KEY_B)
+                    showDumpHelp = false;
+                else if (pressed & KEY_A)
+                {
+                    if (AudioBackend::FirmwareDumpExists())
+                    {
+                        chosen = AudioBackend::Mode::FirmwareDump;
+                        complete = true;
+                    }
+                    else
+                        showDumpHelp = false;
+                }
+            }
+            else
+            {
+                const int optionCount = 3;
+                if (pressed & KEY_UP)
+                    selection = (selection + optionCount - 1) % optionCount;
+                if (pressed & KEY_DOWN)
+                    selection = (selection + 1) % optionCount;
+                if (pressed & KEY_B)
+                {
+                    chosen = AudioBackend::Mode::Disabled;
+                    complete = true;
+                }
+                if (pressed & KEY_A)
+                {
+                    if (selection == 0)
+                    {
+                        chosen = AudioBackend::Mode::OpenDSP;
+                        complete = true;
+                    }
+                    else if (selection == 1)
+                    {
+                        if (dumpExists)
+                        {
+                            chosen = AudioBackend::Mode::FirmwareDump;
+                            complete = true;
+                        }
+                        else
+                            showDumpHelp = true;
+                    }
+                    else
+                    {
+                        chosen = AudioBackend::Mode::Disabled;
+                        complete = true;
+                    }
+                }
+            }
+
+            const UI::Palette& colors = UI::Colors();
+            UI::BeginFrame();
+            C2D_TargetClear(UI::TopTarget(), colors.background);
+            C2D_SceneBegin(UI::TopTarget());
+            UI::DrawStatusBar();
+            UI::DrawCenteredText("3DSML audio setup", 200, 72, 0.82f, colors.ink);
+            UI::DrawCenteredText("Choose how 3DSML should provide audio", 200, 116,
+                0.42f, colors.muted);
+
+            C2D_TargetClear(UI::BottomTarget(), colors.background);
+            C2D_SceneBegin(UI::BottomTarget());
+            if (showDumpHelp)
+            {
+                UI::DrawText("Dump DSP firmware", 16, 16, 0.62f, colors.ink);
+                UI::DrawText("3DSML cannot create Nintendo's firmware dump itself.", 16, 49,
+                    0.34f, colors.ink);
+                UI::DrawText("1. Exit and launch DSP1 from Homebrew Launcher.", 16, 76,
+                    0.34f, colors.ink);
+                UI::DrawText("2. Choose its firmware dump option.", 16, 99,
+                    0.34f, colors.ink);
+                UI::DrawText("3. Return here; the file is checked again.", 16, 122,
+                    0.34f, colors.ink);
+                UI::DrawText("Expected file: sdmc:/3ds/dspfirm.cdc", 16, 151,
+                    0.32f, colors.accentDark);
+                UI::DrawText("A  Check again     B  Back", 16, 215, 0.36f, colors.muted);
+            }
+            else
+            {
+                const char* dumpLabel = dumpExists ?
+                    "Use existing DSP firmware dump" : "Dump DSP firmware (manual)";
+                const char* dumpInfo = dumpExists ?
+                    "Uses sdmc:/3ds/dspfirm.cdc with libctru." :
+                    "Explains how to create a dump with DSP1.";
+                const char* labels[3] = { "Use OpenDSP", dumpLabel, "No sound" };
+                const char* descriptions[3] = {
+                    "Open-source DSP replacement; no dump required.",
+                    dumpInfo,
+                    "Disables all 3DSML audio playback for this session."
+                };
+                for (int i = 0; i < 3; ++i)
+                {
+                    const float y = 12.0f + i * 62.0f;
+                    if (selection == i)
+                        UI::DrawSelection(10, y, 300, 54);
+                    const u32 ink = selection == i ? colors.panel : colors.ink;
+                    const u32 muted = selection == i ? colors.panel : colors.muted;
+                    UI::DrawText(labels[i], 20, y + 5, 0.43f, ink);
+                    UI::DrawText(descriptions[i], 20, y + 27, 0.31f, muted);
+                }
+                UI::DrawText(dumpExists ? "DSP firmware dump found." :
+                    "No DSP firmware dump found.", 14, 202, 0.34f, colors.accentDark);
+                UI::DrawText("UP/DOWN Select   A Confirm   B No sound", 14, 220,
+                    0.30f, colors.muted);
+            }
+            UI::EndFrame();
+            gspWaitForVBlank();
+        }
+
+        AudioBackend::SetMode(chosen);
+        return complete;
+    }
+}
 
 int main(int, char**)
 {
@@ -16,6 +149,13 @@ int main(int, char**)
     {
         gfxExit();
         return 1;
+    }
+
+    if (!SelectAudioBackend())
+    {
+        UI::Shutdown();
+        gfxExit();
+        return 0;
     }
 
     Launcher::App selected = static_cast<Launcher::App>(Settings::Current().lastApp);
