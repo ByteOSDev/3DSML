@@ -11,7 +11,7 @@ namespace
 {
     constexpr const char* SETTINGS_PATH = "sdmc:/3ds/3DSML/settings.cfg";
     constexpr u32 SETTINGS_MAGIC = 0x334D4C53;
-    constexpr u8 SETTINGS_VERSION = 5;
+    constexpr u8 SETTINGS_VERSION = 6;
     constexpr const char* RELEASES_URL =
         "https://api.github.com/repos/ByteOSDev/3DSML/releases?per_page=10";
     constexpr const char* LATEST_STABLE_URL =
@@ -29,6 +29,12 @@ namespace
         u8 layout;
         u8 gridRows;
         u8 iconSpacing;
+        u8 moduleThemes[9];
+    };
+    struct LegacyDiskStateV5
+    {
+        u32 magic; u8 version; u8 theme; u8 animations; u8 lastApp;
+        u8 updatePrereleases; u8 autoCheckUpdates; u8 layout; u8 gridRows; u8 iconSpacing;
     };
     struct LegacyDiskStateV4
     {
@@ -69,7 +75,7 @@ namespace
         u8 animations;
         u8 lastApp;
     };
-    Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, 12, true, 0, false, true };
+    Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, 12, true, 0, false, true, {0,0,0,0,0,0,0,0,0}, 0 };
     char updateMessage[96] = "Not checked";
     char latestTag[32] = {};
     bool updateAvailable = false;
@@ -80,7 +86,7 @@ namespace Settings
 {
     void Load()
     {
-        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true };
+        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, {0,0,0,0,0,0,0,0,0}, 0 };
         FILE* file = std::fopen(SETTINGS_PATH, "rb");
         if (!file)
             return;
@@ -103,10 +109,22 @@ namespace Settings
                 state.layout = static_cast<Layout>(disk.layout);
             state.gridRows = disk.gridRows >= 1 && disk.gridRows <= 3 ? disk.gridRows : 3;
             state.iconSpacing = disk.iconSpacing == 8 || disk.iconSpacing == 16 ? disk.iconSpacing : 12;
+            for (unsigned i = 0; i < 9; ++i) state.moduleThemes[i] = disk.moduleThemes[i] < static_cast<u8>(Theme::Count) ? disk.moduleThemes[i] : 0;
         }
         else
         {
             std::rewind(file);
+            LegacyDiskStateV5 legacyV5 = {};
+            if (fileSize == static_cast<long>(sizeof(legacyV5)) && std::fread(&legacyV5, sizeof(legacyV5), 1, file) == 1 && legacyV5.magic == SETTINGS_MAGIC && legacyV5.version == 5)
+            {
+                if (legacyV5.theme < static_cast<u8>(Theme::Count)) state.theme = static_cast<Theme>(legacyV5.theme);
+                state.animations = legacyV5.animations != 0; state.lastApp = legacyV5.lastApp < 9 ? legacyV5.lastApp : 0;
+                state.updatePrereleases = legacyV5.updatePrereleases != 0; state.autoCheckUpdates = legacyV5.autoCheckUpdates != 0;
+                if (legacyV5.layout < static_cast<u8>(Layout::Count)) state.layout = static_cast<Layout>(legacyV5.layout);
+                state.gridRows = legacyV5.gridRows >= 1 && legacyV5.gridRows <= 3 ? legacyV5.gridRows : 3;
+                state.iconSpacing = legacyV5.iconSpacing == 8 || legacyV5.iconSpacing == 16 ? legacyV5.iconSpacing : 12;
+            }
+            else std::rewind(file);
             LegacyDiskStateV4 legacyV4 = {};
             if (fileSize == static_cast<long>(sizeof(legacyV4)) &&
                 std::fread(&legacyV4, sizeof(legacyV4), 1, file) == 1 &&
@@ -197,7 +215,8 @@ namespace Settings
             static_cast<unsigned char>(state.autoCheckUpdates ? 1 : 0),
             static_cast<unsigned char>(state.layout),
             state.gridRows,
-            state.iconSpacing
+            state.iconSpacing,
+            { state.moduleThemes[0], state.moduleThemes[1], state.moduleThemes[2], state.moduleThemes[3], state.moduleThemes[4], state.moduleThemes[5], state.moduleThemes[6], state.moduleThemes[7], state.moduleThemes[8] }
         };
         if (std::fwrite(&disk, sizeof(disk), 1, file) != 1)
         {
@@ -282,9 +301,13 @@ namespace Settings
         state.lastApp = app < 9 ? app : 0;
     }
 
+    void SetActiveModule(u8 module) { state.activeModule = module < 9 ? module : 0; }
+    Theme ThemeForModule(u8 module) { return module < 9 ? static_cast<Theme>(state.moduleThemes[module]) : state.theme; }
+    void SetModuleTheme(u8 module, Theme theme) { if (module < 9 && static_cast<u8>(theme) < static_cast<u8>(Theme::Count)) { state.moduleThemes[module] = static_cast<u8>(theme); Save(); } }
+
     void Reset()
     {
-        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true };
+        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, {0,0,0,0,0,0,0,0,0}, 0 };
         Save();
     }
 
