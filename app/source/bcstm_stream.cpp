@@ -227,12 +227,14 @@ namespace
             U32(dataHeader + 4) < 0x20 ||
             U32(dataHeader + 4) > dataSectionSize)
             return false;
+        const u32 dataBlockSize = U32(dataHeader + 4);
         dataOffset = dataBlockOffset + 0x20;
         const u64 dataBytes = static_cast<u64>(streamInfo.blockCount - 1) *
             streamInfo.blockSize * streamInfo.channels +
             static_cast<u64>(streamInfo.lastBlockPaddedSize) * streamInfo.channels;
         if (dataOffset > declaredSize || dataBytes > declaredSize - dataOffset ||
-            dataSectionSize < 0x20 || dataBytes > dataSectionSize - 0x20)
+            dataSectionSize < 0x20 || dataBytes > dataSectionSize - 0x20 ||
+            dataBlockSize < 0x20 || dataBytes > dataBlockSize - 0x20)
             return false;
 
         const u64 totalSamples = static_cast<u64>(streamInfo.blockCount - 1) *
