@@ -10,6 +10,9 @@
 - [ ] Confirm Notes top-screen status no longer describes implemented editing/drawing as future work.
 - [ ] Confirm M4A files are not listed as playable tracks.
 - [ ] Test Ogg/MP3 files with supported and unsupported sample rates/channel counts; malformed metadata must fail cleanly without large allocation.
+- [ ] Test WAV files with out-of-range sample rates, invalid block alignment, and partial sample frames; playback must reject them.
+- [ ] Confirm directories named with audio/note extensions are not shown as library files.
+- [ ] Test OBJ face indices at integer boundaries, malformed `v/vt/vn` forms, NaN/Inf coordinates, and extreme vertex values; invalid models must fail safely.
 - [ ] Confirm automatic update checks do not run while Wi-Fi is disconnected and run after Wi-Fi becomes available.
 
 ## Beta 3 regression checks
