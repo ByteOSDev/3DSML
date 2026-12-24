@@ -1,6 +1,9 @@
 #include "ui.hpp"
 #include "settings.hpp"
+#include "imported_theme_prefs.hpp"
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <ctime>
 
 namespace
@@ -20,6 +23,47 @@ namespace
         C2D_Color32(120, 101, 201, 255), C2D_Color32(89, 71, 167, 255),
         C2D_Color32(226, 222, 214, 255)
     };
+    bool importedPrefsLoaded = false;
+
+    bool ParseHexColor(const char* value, u32* color)
+    {
+        if (!value || !color || value[0] != '#' || std::strlen(value) != 7)
+            return false;
+        char* end = nullptr;
+        const unsigned long rgb = std::strtoul(value + 1, &end, 16);
+        if (!end || *end || rgb > 0xFFFFFF)
+            return false;
+        *color = C2D_Color32((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255);
+        return true;
+    }
+
+    void ApplyImportedPalette(const char* folder)
+    {
+        if (!folder || !*folder) return;
+        char path[224] = {};
+        std::snprintf(path, sizeof(path), "sdmc:/3ds/3DSML/themes/%.47s/theme.ini", folder);
+        FILE* file = std::fopen(path, "rb");
+        if (!file) return;
+        char line[192] = {};
+        while (std::fgets(line, sizeof(line), file))
+        {
+            char* equals = std::strchr(line, '=');
+            if (!equals) continue;
+            *equals++ = 0;
+            char* end = std::strpbrk(equals, "\r\n");
+            if (end) *end = 0;
+            u32 value = 0;
+            if (!ParseHexColor(equals, &value)) continue;
+            if (std::strcmp(line, "color_background") == 0) palette.background = value;
+            else if (std::strcmp(line, "color_panel") == 0) palette.panel = value;
+            else if (std::strcmp(line, "color_text") == 0) palette.ink = value;
+            else if (std::strcmp(line, "color_muted") == 0) palette.muted = value;
+            else if (std::strcmp(line, "color_accent") == 0) palette.accent = value;
+            else if (std::strcmp(line, "color_accent_dark") == 0) palette.accentDark = value;
+            else if (std::strcmp(line, "color_line") == 0) palette.line = value;
+        }
+        std::fclose(file);
+    }
 }
 
 namespace UI
@@ -59,6 +103,12 @@ namespace UI
                     C2D_Color32(226, 222, 214, 255) };
                 break;
         }
+        if (!importedPrefsLoaded)
+        {
+            ImportedThemePrefs::Load();
+            importedPrefsLoaded = true;
+        }
+        ApplyImportedPalette(ImportedThemePrefs::ForModule(Settings::Current().activeModule));
         return palette;
     }
 
