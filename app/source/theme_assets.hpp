@@ -14,6 +14,9 @@ namespace ThemeAssets
     // backgrounds as row-major RGB565 files in outputDirectory.
     bool ConvertBodyLZ(const char* bodyPath, const char* outputDirectory,
         ConvertedInfo* info, char* error, unsigned errorSize);
+    bool ConvertPngToRgb565(const char* pngPath, const char* outputPath,
+        unsigned targetWidth, unsigned targetHeight, bool contain,
+        char* error, unsigned errorSize);
     bool ImportAnemoneZip(const char* zipPath, const char* outputDirectory,
         const char* themeName, const char* sourceUrl, char* error, unsigned errorSize);
 }
