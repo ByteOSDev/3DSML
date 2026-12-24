@@ -1140,7 +1140,7 @@ namespace
         return std::strcmp(dot, ".mp3") == 0 || std::strcmp(dot, ".MP3") == 0 ||
             std::strcmp(dot, ".wav") == 0 || std::strcmp(dot, ".WAV") == 0 ||
             std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0 ||
-            std::strcmp(dot, ".m4a") == 0 || std::strcmp(dot, ".M4A") == 0;
+            false;
     }
 
     void LoadSimpleFiles(const char* path, SimpleEntry* output, int* count,
@@ -2117,10 +2117,15 @@ namespace
                 }
             }
             else UI::DrawText("Grid row count: 1 / 2 / 3", 18, 184, 0.36f, colors.muted);
-            UI::DrawText("Regular layout icon spacing", 18, 210, 0.34f, colors.muted);
-            UI::DrawButton("COMPACT", 18, 218, 88, Settings::Current().iconSpacing == 8);
-            UI::DrawButton("NORMAL", 112, 218, 88, Settings::Current().iconSpacing == 12);
-            UI::DrawButton("WIDE", 206, 218, 88, Settings::Current().iconSpacing == 16);
+            if (Settings::Current().layout == Settings::Layout::Regular)
+            {
+                UI::DrawText("Regular icon spacing", 18, 198, 0.34f, colors.muted);
+                UI::DrawButton("COMPACT", 18, 209, 88, Settings::Current().iconSpacing == 8);
+                UI::DrawButton("NORMAL", 112, 209, 88, Settings::Current().iconSpacing == 12);
+                UI::DrawButton("WIDE", 206, 209, 88, Settings::Current().iconSpacing == 16);
+            }
+            else
+                UI::DrawText("Icon spacing applies to Regular layout.", 18, 218, 0.32f, colors.muted);
         }
         else if (settingsSection == 2)
         {
@@ -2155,8 +2160,7 @@ namespace Modules
             UI::DrawText("Library and playback foundation", 18, 82, 0.48f, colors.muted);
             UI::DrawText(musicLoaded ? "Library scanned" : "Library ready to scan", 18, 116,
                 0.45f, colors.accentDark);
-            UI::DrawText("Playback is gated until codec benchmarks", 18, 150,
-                0.40f, colors.muted);
+            UI::DrawText(musicMessage, 18, 150, 0.40f, colors.muted);
             UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
             return;
         }
@@ -2166,7 +2170,7 @@ namespace Modules
             UI::DrawText("Text-note storage and preview foundation", 18, 82, 0.45f, colors.muted);
             UI::DrawText(notesLoaded ? "Notes folder scanned" : "Notes folder ready", 18, 116,
                 0.45f, colors.accentDark);
-            UI::DrawText("Editing and drawing canvas are next", 18, 150,
+            UI::DrawText(noteOpen ? "Editing note" : "A open  X new note  Y drawing", 18, 150,
                 0.40f, colors.muted);
             UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
             return;
@@ -2524,7 +2528,7 @@ namespace Modules
             else if (settingsSection == 1)
             {
                 if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
-                if (pressed & KEY_DOWN && settingsItem < 3) ++settingsItem;
+                if (pressed & KEY_DOWN && settingsItem < (Settings::Current().layout == Settings::Layout::Regular ? 3 : Settings::Current().layout == Settings::Layout::Grid ? 2 : 1)) ++settingsItem;
                 if ((pressed & KEY_A) && settingsItem == 0) { Settings::NextTheme(); Settings::Save(); }
                 else if ((pressed & KEY_A) && settingsItem == 1) { Settings::NextLayout(); Settings::Save(); }
                 else if ((pressed & KEY_A) && settingsItem == 2 && Settings::Current().layout == Settings::Layout::Grid) { Settings::SetGridRows(Settings::Current().gridRows % 3 + 1); Settings::Save(); }
@@ -2543,7 +2547,7 @@ namespace Modules
                     {
                         Settings::SetGridRows(static_cast<u8>((touch.px - 18) / 94 + 1)); Settings::Save();
                     }
-                    else if (touch.py >= 218 && touch.py < 240)
+                    else if (Settings::Current().layout == Settings::Layout::Regular && touch.py >= 209 && touch.py < 234)
                     {
                         Settings::SetIconSpacing(touch.px < 108 ? 8 : touch.px < 202 ? 12 : 16); Settings::Save();
                     }
