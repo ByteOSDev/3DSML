@@ -95,6 +95,7 @@ int main(int, char**)
                 break;
         }
 
+        Settings::SetActiveModule(inModule ? static_cast<u8>(selected) : 0);
         UI::BeginFrame();
 
         const UI::Palette& colors = UI::Colors();
