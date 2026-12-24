@@ -2667,7 +2667,6 @@ namespace Modules
     Launcher::App Update(Launcher::App app, u32 pressed, bool touchPressed,
         bool touchDown, const touchPosition& touch, char* path, unsigned pathSize)
     {
-        AudioDecoder::Update();
         if ((pressed & KEY_START) && !installActive)
             return Launcher::App::Count;
         if (app == Launcher::App::ModelViewer)
@@ -3369,6 +3368,11 @@ namespace Modules
     void UpdateThemeMusic(bool inModule, u8 activeModule)
     {
         SyncImportedThemeMusic(inModule, activeModule);
+    }
+
+    void UpdateAudio()
+    {
+        AudioDecoder::Update();
     }
 
     void Shutdown()
