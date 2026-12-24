@@ -38,9 +38,9 @@ jobs:
         run: |
           test -s app/3DSML.3dsx
           test -s app/3DSML.elf
-          file app/3DSML.3dsx app/3DSML.elf
+          echo "3DSX and ELF outputs exist and are non-empty."
           if test -s app/3DSML.cia; then
-            file app/3DSML.cia
+            echo "CIA output exists and is non-empty."
           fi
 
       - name: Upload development artifacts
