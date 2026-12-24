@@ -5,6 +5,8 @@
 #include <cstring>
 #include <cmath>
 #include <algorithm>
+#include <cerrno>
+#include <climits>
 #include <dirent.h>
 #include <sys/stat.h>
 
@@ -42,6 +44,7 @@ namespace
 
     float Clamp(float value)
     {
+        if (!std::isfinite(value)) return 0.0f;
         return value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value);
     }
 
@@ -64,8 +67,10 @@ namespace
 
     int ResolveIndex(int index, unsigned count)
     {
-        if (index > 0) return index <= static_cast<int>(count) ? index - 1 : -1;
-        if (index < 0) return -index <= static_cast<int>(count) ? static_cast<int>(count) + index : -1;
+        const long value = index;
+        if (value > 0) return value <= static_cast<long>(count) ? static_cast<int>(value - 1) : -1;
+        if (value < 0) return -value <= static_cast<long>(count) ?
+            static_cast<int>(static_cast<long>(count) + value) : -1;
         return -1;
     }
 
@@ -112,23 +117,48 @@ namespace
     bool ParseFaceIndex(const char* token, int& position, int& texcoord, int& normal)
     {
         position = texcoord = normal = 0;
-        char* end = nullptr;
-        position = static_cast<int>(std::strtol(token, &end, 10));
-        if (end == token) return false;
-        if (*end == '/')
+        if (!token || !*token)
+            return false;
+
+        const char* cursor = token;
+        const auto parseIndex = [](const char*& value, int& output, bool required) -> bool
         {
-            ++end;
-            if (*end != '/')
+            if (!*value || *value == '/')
+                return !required;
+            errno = 0;
+            char* end = nullptr;
+            const long parsed = std::strtol(value, &end, 10);
+            if (end == value || errno == ERANGE || parsed < INT_MIN || parsed > INT_MAX)
+                return false;
+            output = static_cast<int>(parsed);
+            value = end;
+            return output != 0;
+        };
+
+        if (!parseIndex(cursor, position, true))
+            return false;
+        if (*cursor == '/')
+        {
+            ++cursor;
+            if (*cursor == '/')
             {
-                texcoord = static_cast<int>(std::strtol(end, &end, 10));
+                ++cursor;
+                if (!parseIndex(cursor, normal, true))
+                    return false;
             }
-            if (*end == '/')
+            else
             {
-                ++end;
-                normal = static_cast<int>(std::strtol(end, &end, 10));
+                if (!parseIndex(cursor, texcoord, true))
+                    return false;
+                if (*cursor == '/')
+                {
+                    ++cursor;
+                    if (!parseIndex(cursor, normal, true))
+                        return false;
+                }
             }
         }
-        return position != 0;
+        return *cursor == '\\0';
     }
 
     void LoadMaterial(const char* objPath, const char* materialFile)
@@ -176,21 +206,25 @@ namespace
             {
                 if (positionCount >= MAX_SOURCE) continue;
                 Vec3 p={};
-                if (std::sscanf(line+2,"%f %f %f",&p.x,&p.y,&p.z)==3)
+                if (std::sscanf(line+2,"%f %f %f",&p.x,&p.y,&p.z)==3 &&
+                    std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z) &&
+                    std::fabs(p.x) <= 1000000.0f && std::fabs(p.y) <= 1000000.0f &&
+                    std::fabs(p.z) <= 1000000.0f)
                     positions[positionCount++]=p;
             }
             else if (line[0]=='v' && line[1]=='n')
             {
                 if (normalCount >= MAX_SOURCE) continue;
                 Vec3 n={};
-                if (std::sscanf(line+3,"%f %f %f",&n.x,&n.y,&n.z)==3)
+                if (std::sscanf(line+3,"%f %f %f",&n.x,&n.y,&n.z)==3 &&
+                    std::isfinite(n.x) && std::isfinite(n.y) && std::isfinite(n.z))
                     normals[normalCount++]=n;
             }
             else if (line[0]=='v' && line[1]=='t')
             {
                 if (texcoordCount >= MAX_SOURCE) continue;
                 float u=0.0f,v=0.0f;
-                if (std::sscanf(line+3,"%f %f",&u,&v)==2)
+                if (std::sscanf(line+3,"%f %f",&u,&v)==2 && std::isfinite(u) && std::isfinite(v))
                 {
                     texcoords[texcoordCount][0]=u;
                     texcoords[texcoordCount][1]=v;
