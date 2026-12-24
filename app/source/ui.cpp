@@ -37,9 +37,46 @@ namespace
         return true;
     }
 
+    void ApplyDerivedPalette(const char* folder)
+    {
+        char path[224] = {};
+        std::snprintf(path, sizeof(path),
+            "sdmc:/3ds/3DSML/themes/%.47s/background_top.rgb565", folder);
+        FILE* file = std::fopen(path, "rb");
+        if (!file) return;
+        unsigned long red = 0, green = 0, blue = 0, count = 0;
+        for (unsigned i = 0; i < 2048; ++i)
+        {
+            u16 pixel = 0;
+            if (std::fread(&pixel, sizeof(pixel), 1, file) != 1) break;
+            red += (pixel >> 11) & 31;
+            green += (pixel >> 5) & 63;
+            blue += pixel & 31;
+            ++count;
+        }
+        std::fclose(file);
+        if (!count) return;
+        const unsigned r = static_cast<unsigned>((red * 255) / (count * 31));
+        const unsigned g = static_cast<unsigned>((green * 255) / (count * 63));
+        const unsigned b = static_cast<unsigned>((blue * 255) / (count * 31));
+        const unsigned luminance = (r * 299 + g * 587 + b * 114) / 1000;
+        const bool dark = luminance < 128;
+        const unsigned bgR = dark ? (r * 3 + 18) / 4 : (r * 3 + 255) / 4;
+        const unsigned bgG = dark ? (g * 3 + 22) / 4 : (g * 3 + 255) / 4;
+        const unsigned bgB = dark ? (b * 3 + 32) / 4 : (b * 3 + 255) / 4;
+        palette.background = C2D_Color32(bgR, bgG, bgB, 255);
+        palette.panel = dark ? C2D_Color32(35, 40, 52, 255) : C2D_Color32(255, 255, 255, 255);
+        palette.ink = dark ? C2D_Color32(244, 246, 250, 255) : C2D_Color32(35, 39, 47, 255);
+        palette.muted = dark ? C2D_Color32(170, 180, 196, 255) : C2D_Color32(108, 116, 128, 255);
+        palette.accent = C2D_Color32(r, g, b, 255);
+        palette.accentDark = C2D_Color32(r / 2, g / 2, b / 2, 255);
+        palette.line = dark ? C2D_Color32(72, 80, 96, 255) : C2D_Color32(210, 214, 220, 255);
+    }
+
     void ApplyImportedPalette(const char* folder)
     {
         if (!folder || !*folder) return;
+        ApplyDerivedPalette(folder);
         char path[224] = {};
         std::snprintf(path, sizeof(path), "sdmc:/3ds/3DSML/themes/%.47s/theme.ini", folder);
         FILE* file = std::fopen(path, "rb");
