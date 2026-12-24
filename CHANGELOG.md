@@ -1,49 +1,34 @@
 # Version history
 
-## Unreleased — 0.4.0 Beta 4
+## 0.4.0 Beta 4 — v0.4.0-beta.4
 
 ### Added
-- Integrated the open-source OpenDSP library for audio initialization, removing 3DSML's dependency on a user-dumped `dspfirm.cdc` file.
-- Pin the OpenDSP source revision used by local and CI builds and retain its BSD-2-Clause license notice.
+- Completed Anemone QR import with HTTPS-only URL validation, bounded ZIP extraction, archive safety checks, and failed-import cleanup.
+- Added static `body_LZ.bin` background conversion, standalone PNG decoding, RGB565 background rendering, and imported-theme previews.
+- Added persistent global and per-module imported-theme assignments, palette overrides, and deletion cleanup.
+- Added BCSTM CSTM streaming playback for PCM8, PCM16, and DSP ADPCM, including looping, pause/resume, and stop.
+- Added automatic playback of an active imported theme's `music.bcstm`.
+- Added BCSTM to the Music library and added pause/stop controls.
+- Added OpenDSP as an audio backend option alongside a personal DSP firmware dump and no-sound mode.
 
 ### Changed
-- The WAV and compressed-audio backends now initialize and shut down audio through OpenDSP while retaining the existing NDSP channel and buffer APIs.
-
-### Notes
-- The Windows 11 Anemone theme ZIP was inspected. It includes `body_LZ.bin`, `preview.png`, `icon.png`, `info.smdh`, `name.txt`, and extended previews. The current importer recognizes the body and preview assets; it does not yet render or activate imported backgrounds, and this archive does not contain a BCSTM music file.
-- OpenDSP's upstream README reports testing on New Nintendo 3DS with Luma3DS. Original 3DS hardware compatibility still needs physical testing.
-- The OpenDSP integration has not yet passed the current CI build or physical-console audio testing.
-
+- Updated Anemone theme documentation and theme-format compatibility notes.
+- Updated Music format guidance and controls to reflect WAV, BCSTM, and optional OGG/MP3 support.
 
 ### Fixed
-- Fixed the Regular launcher touch boundary for Wide icon spacing so the final visible tile remains selectable.
-- Moved Regular-layout spacing controls into the available screen area and hid them for List/Grid layouts, preventing overlap with Grid row controls.
-- Kept Settings keyboard focus aligned with the option selected by touch.
-- Replaced stale Music and Notes top-screen placeholder text with the current playback and editing status.
-- Removed unsupported M4A files from the Music library instead of presenting them as selectable tracks.
-- Validated compressed audio sample rates and channel counts before allocating NDSP buffers, preventing unreasonable decoder metadata from causing oversized allocations or invalid channel layouts.
-- Added null/empty path validation to the compressed audio player.
-- Validated WAV sample rate and block alignment before submitting audio buffers.
-- Skipped directories and non-regular files when scanning Music and Notes libraries.
-- Hardened OBJ face-index parsing against integer overflow, malformed index syntax, and invalid floating-point geometry.
-- Added scrolling to the Notes list so entries beyond the first screen remain visible and touch-selectable.
-- Added scrolling to the Music library and YACM file browser, with touch rows aligned to the visible entries.
-- Validated drawing-note file length/count before loading points, and required note renames to preserve their extension.
-- Corrected Music and Notes helper text to match the actual controls and supported formats.
-- Prevented CIA, general-file, and note rename operations from overwriting an existing destination file.
-- Deferred automatic update checks until Wi-Fi is connected.
-- Increased the bounded GitHub release-list response buffer and reject truncated/oversized responses instead of parsing incomplete JSON.
-- Changed stable-only update checks to GitHub's latest-stable endpoint and limited all-build checks to the newest ten releases.
-- Corrected the updater's CIA asset URL to match the repository's versioned release asset naming convention (for example, `3DSML_b0.4-3.cia`).
-
-### Changed
-- Advanced the project version to `0.4.0-beta.4`.
+- Cleaned up partial theme folders after invalid or failed imports.
+- Rejected symlink entries before skipping ZIP directory entries.
+- Bounded BCSTM section metadata, block sizes, sample counts, and audio reads to the declared file sections.
+- Corrected BCSTM loop block boundaries and avoided integer overflow in ADPCM block-size calculations.
+- Reset theme-music tracking when entering the Music module so playback can be resumed correctly on exit.
 
 ### Validation status
-- Source-level bug review completed for the launcher touch bounds, Settings layout/focus, Music extension filtering, compressed audio metadata bounds, and offline updater startup.
-- Beta 4 has not yet been compiled or tested on a physical 3DS. Do not treat it as a verified release until the build and hardware checklist pass.
+- Final GitHub Actions build verification is pending.
+- Physical Original 3DS testing remains outstanding. See `TESTING.md`.
 
 ## 0.4.0 Beta 3
+
+
 
 ### Added
 - Added Ocean, Sunset, Monochrome, Lavender, and Forest color presets alongside Warm, Midnight, and Mint.
