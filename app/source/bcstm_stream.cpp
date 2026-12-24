@@ -40,6 +40,7 @@ namespace
     bool backendReady = false;
     bool draining = false;
     bool playing = false;
+    bool paused = false;
     unsigned bufferCursor = 0;
     ndspWaveBuf waveBuffers[CHANNEL_LIMIT][BUFFER_COUNT] = {};
     u8* bufferMemory[CHANNEL_LIMIT][BUFFER_COUNT] = {};
@@ -270,6 +271,7 @@ namespace
             AudioBackend::Shutdown();
         backendReady = false;
         playing = false;
+        paused = false;
         draining = false;
         currentBlock = 0;
         dataOffset = 0;
@@ -412,7 +414,7 @@ namespace BCSTMStream
 
     void Update()
     {
-        if (!playing)
+        if (!playing || paused)
             return;
         if (draining)
         {
@@ -439,6 +441,15 @@ namespace BCSTMStream
             return;
         }
         bufferCursor = (bufferCursor + 1) % BUFFER_COUNT;
+    }
+
+    void SetPaused(bool value)
+    {
+        if (!playing || paused == value)
+            return;
+        paused = value;
+        for (unsigned ch = 0; ch < streamInfo.channels; ++ch)
+            ndspChnSetPaused(ch, paused);
     }
 
     void Stop()
