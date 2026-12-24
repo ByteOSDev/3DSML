@@ -90,3 +90,8 @@ The following issues were found and corrected in the Beta 4 source pass:
 - Automatic updater checks could run at startup while Wi-Fi was disconnected. They now wait for a nonzero Wi-Fi signal before attempting the request.
 
 These are source-level corrections only. They still require compilation and physical-console validation. The review did not establish that all network, file-format, or hardware paths are bug-free.
+
+- WAV parsing now checks 8–48 kHz sample rates, expected mono/stereo block alignment, and complete sample frames before passing data to NDSP.
+- Music/Notes directory scans now require regular files, avoiding directories with media-like suffixes being listed as tracks or notes.
+- OBJ parsing now checks integer conversion range and token structure before resolving face indices; ARM32-safe negative-index handling and finite/bounded geometry checks prevent overflow and invalid floating-point data from reaching the renderer.
+- Settings option navigation now uses the correct dynamic item count for Regular, List, and Grid layouts.
