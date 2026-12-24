@@ -101,7 +101,9 @@ namespace
         fileSize = declaredSize;
 
         u32 infoOffset = 0;
+        u32 infoSectionSize = 0;
         u32 dataBlockOffset = 0;
+        u32 dataSectionSize = 0;
         for (unsigned i = 0; i < sectionCount; ++i)
         {
             u8 ref[12] = {};
@@ -112,8 +114,8 @@ namespace
             const u32 size = U32(ref + 8);
             if (offset > declaredSize || size > declaredSize - offset || size < 8)
                 return false;
-            if (type == 0x4000) infoOffset = offset;
-            else if (type == 0x4002) dataBlockOffset = offset;
+            if (type == 0x4000) { infoOffset = offset; infoSectionSize = size; }
+            else if (type == 0x4002) { dataBlockOffset = offset; dataSectionSize = size; }
         }
         if (!infoOffset || !dataBlockOffset)
             return false;
@@ -123,7 +125,8 @@ namespace
             std::memcmp(infoHeader, "INFO", 4) != 0)
             return false;
         const u32 infoSize = U32(infoHeader + 4);
-        if (infoSize < 0x40 || infoSize > declaredSize - infoOffset)
+        if (infoSize < 0x40 || infoSize > infoSectionSize ||
+            infoSize > declaredSize - infoOffset)
             return false;
         const u32 infoBase = infoOffset + 8;
 
@@ -132,8 +135,13 @@ namespace
         if (!ReadAt(file, infoOffset + 8, streamRef, sizeof(streamRef)) ||
             !ReadAt(file, infoOffset + 24, channelTableRef, sizeof(channelTableRef)))
             return false;
-        const u32 streamInfoOffset = infoBase + U32(streamRef + 4);
-        const u32 channelTableOffset = infoBase + U32(channelTableRef + 4);
+        const u64 streamInfoOffset64 = static_cast<u64>(infoBase) + U32(streamRef + 4);
+        const u64 channelTableOffset64 = static_cast<u64>(infoBase) + U32(channelTableRef + 4);
+        if (streamInfoOffset64 + 0x38 > static_cast<u64>(infoOffset) + infoSize ||
+            channelTableOffset64 + 4 > static_cast<u64>(infoOffset) + infoSize)
+            return false;
+        const u32 streamInfoOffset = static_cast<u32>(streamInfoOffset64);
+        const u32 channelTableOffset = static_cast<u32>(channelTableOffset64);
         u8 stream[0x38] = {};
         if (!ReadAt(file, streamInfoOffset, stream, sizeof(stream)))
             return false;
@@ -176,18 +184,27 @@ namespace
 
         u32 channelCount = 0;
         if (!ReadU32At(file, channelTableOffset, &channelCount) ||
-            channelCount != streamInfo.channels)
+            channelCount != streamInfo.channels ||
+            static_cast<u64>(channelTableOffset) + 4 +
+                static_cast<u64>(channelCount) * 8 > static_cast<u64>(infoOffset) + infoSize)
             return false;
         for (unsigned ch = 0; ch < streamInfo.channels; ++ch)
         {
             u8 entry[8] = {};
             if (!ReadAt(file, channelTableOffset + 4 + ch * 8, entry, sizeof(entry)))
                 return false;
-            const u32 nestedRefOffset = channelTableOffset + U32(entry + 4);
+            const u64 nestedRefOffset64 = static_cast<u64>(channelTableOffset) + U32(entry + 4);
+            if (nestedRefOffset64 + 8 > static_cast<u64>(infoOffset) + infoSize)
+                return false;
+            const u32 nestedRefOffset = static_cast<u32>(nestedRefOffset64);
             u8 nestedRef[8] = {};
             if (!ReadAt(file, nestedRefOffset, nestedRef, sizeof(nestedRef)))
                 return false;
-            const u32 channelInfoOffset = nestedRefOffset + U32(nestedRef + 4);
+            const u64 channelInfoOffset64 = static_cast<u64>(nestedRefOffset) + U32(nestedRef + 4);
+            if (channelInfoOffset64 + (streamInfo.encoding == 2 ? 0x2C : 0) >
+                static_cast<u64>(infoOffset) + infoSize)
+                return false;
+            const u32 channelInfoOffset = static_cast<u32>(channelInfoOffset64);
             if (streamInfo.encoding == 2)
             {
                 u8 dspInfo[0x2C] = {};
@@ -203,13 +220,15 @@ namespace
         u8 dataHeader[8] = {};
         if (!ReadAt(file, dataBlockOffset, dataHeader, sizeof(dataHeader)) ||
             std::memcmp(dataHeader, "DATA", 4) != 0 ||
-            U32(dataHeader + 4) < 0x20)
+            U32(dataHeader + 4) < 0x20 ||
+            U32(dataHeader + 4) > dataSectionSize)
             return false;
         dataOffset = dataBlockOffset + 0x20;
         const u64 dataBytes = static_cast<u64>(streamInfo.blockCount - 1) *
             streamInfo.blockSize * streamInfo.channels +
             static_cast<u64>(streamInfo.lastBlockPaddedSize) * streamInfo.channels;
-        if (dataOffset > declaredSize || dataBytes > declaredSize - dataOffset)
+        if (dataOffset > declaredSize || dataBytes > declaredSize - dataOffset ||
+            dataSectionSize < 0x20 || dataBytes > dataSectionSize - 0x20)
             return false;
 
         const u64 totalSamples = static_cast<u64>(streamInfo.blockCount - 1) *
