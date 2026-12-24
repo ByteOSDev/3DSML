@@ -12,7 +12,7 @@ include $(DEVKITARM)/3ds_rules
 
 TARGET := 3DSML
 BUILD := build
-SOURCES := source
+SOURCES := source source/quirc source/miniz
 DATA :=
 INCLUDES :=
 
