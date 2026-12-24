@@ -1706,6 +1706,7 @@ namespace
     {
         entryCount = 0;
         selectedEntry = 0;
+        entryScroll = 0;
         DIR* directory = opendir(path);
         if (directory)
         {
@@ -1819,9 +1820,9 @@ namespace
         const UI::Palette& colors = UI::Colors();
         UI::DrawText(path, 16, 51, 0.40f, colors.accentDark);
         UI::DrawText(ciaOnly ? "CIA only" : "All files", 224, 51, 0.38f, colors.muted);
-        for (int i = 0; i < entryCount; ++i)
+        for (int i = entryScroll; i < entryCount && i < entryScroll + 10; ++i)
         {
-            const float y = 70.0f + i * 14.0f;
+            const float y = 70.0f + (i - entryScroll) * 14.0f;
             if (i == selectedEntry)
                 UI::FillRect(14, y - 2, 292, 15, colors.accent);
             char size[20] = {};
@@ -2429,8 +2430,18 @@ namespace Modules
             }
             if (yacmView == VIEW_BROWSER)
             {
-                if (pressed & KEY_UP && selectedEntry > 0) --selectedEntry;
-                if (pressed & KEY_DOWN && selectedEntry + 1 < entryCount) ++selectedEntry;
+                if (pressed & KEY_UP && selectedEntry > 0)
+                {
+                    --selectedEntry;
+                    if (selectedEntry < entryScroll)
+                        entryScroll = selectedEntry;
+                }
+                if (pressed & KEY_DOWN && selectedEntry + 1 < entryCount)
+                {
+                    ++selectedEntry;
+                    if (selectedEntry >= entryScroll + 10)
+                        entryScroll = selectedEntry - 9;
+                }
                 if (pressed & KEY_X)
                     LoadDirectory(currentPath);
                 if (pressed & KEY_Y)
@@ -2439,11 +2450,15 @@ namespace Modules
                     LoadDirectory(currentPath);
                     SetStatus(ciaOnly ? "CIA filter enabled" : "CIA filter disabled");
                 }
-                if (touchPressed && touch.py >= 64 && touch.py < 205)
+                if (touchPressed && touch.py >= 70 && touch.py < 210)
                 {
-                    selectedEntry = (static_cast<int>(touch.py) - 64) / 14;
-                    if (selectedEntry < entryCount)
+                    const int row = (static_cast<int>(touch.py) - 70) / 14;
+                    const int candidate = entryScroll + row;
+                    if (candidate < entryCount)
+                    {
+                        selectedEntry = candidate;
                         EnterSelected();
+                    }
                 }
                 else if (pressed & KEY_A)
                     EnterSelected();
