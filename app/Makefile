@@ -26,7 +26,7 @@ VERSION_MINOR := $(word 2,$(subst ., ,$(VERSION_CORE)))
 VERSION_MICRO := $(word 3,$(subst ., ,$(VERSION_CORE)))
 
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
-CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections $(ARCH) -D__3DS__ -I$(DEVKITPRO)/libctru/include -I$(DEVKITPRO)/citro2d/include -I$(DEVKITPRO)/citro3d/include
+CFLAGS := -g -Wall -O2 -DQUIRC_FLOAT_TYPE=float -DQUIRC_USE_TGMATH -mword-relocations -ffunction-sections $(ARCH) -D__3DS__ -I$(DEVKITPRO)/libctru/include -I$(DEVKITPRO)/citro2d/include -I$(DEVKITPRO)/citro3d/include
 CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 CXXFLAGS += -DTHREEDSML_VERSION=\"$(PROJECT_VERSION)\"
 ASFLAGS := -g $(ARCH)
