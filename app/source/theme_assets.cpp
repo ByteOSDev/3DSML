@@ -388,11 +388,11 @@ namespace ThemeAssets
             unsigned destX = 0, destY = 0;
             if (contain)
             {
-                const u64 scaleX = (static_cast<u64>(targetWidth) << 16) / width;
-                const u64 scaleY = (static_cast<u64>(targetHeight) << 16) / height;
-                const u64 scale = scaleX < scaleY ? scaleX : scaleY;
-                drawWidth = static_cast<unsigned>((static_cast<u64>(width) * scale) >> 16);
-                drawHeight = static_cast<unsigned>((static_cast<u64>(height) * scale) >> 16);
+                const unsigned long long scaleX = (static_cast<unsigned long long>(targetWidth) << 16) / width;
+                const unsigned long long scaleY = (static_cast<unsigned long long>(targetHeight) << 16) / height;
+                const unsigned long long scale = scaleX < scaleY ? scaleX : scaleY;
+                drawWidth = static_cast<unsigned>((static_cast<unsigned long long>(width) * scale) >> 16);
+                drawHeight = static_cast<unsigned>((static_cast<unsigned long long>(height) * scale) >> 16);
                 if (!drawWidth) drawWidth = 1;
                 if (!drawHeight) drawHeight = 1;
                 destX = (targetWidth - drawWidth) / 2;
@@ -409,9 +409,9 @@ namespace ThemeAssets
                         y >= destY && y < destY + drawHeight)
                     {
                         const unsigned sx = static_cast<unsigned>(
-                            (static_cast<u64>(x - destX) * width) / drawWidth);
+                            (static_cast<unsigned long long>(x - destX) * width) / drawWidth);
                         const unsigned sy = static_cast<unsigned>(
-                            (static_cast<u64>(y - destY) * height) / drawHeight);
+                            (static_cast<unsigned long long>(y - destY) * height) / drawHeight);
                         const unsigned char* pixel = decoded +
                             static_cast<size_t>(sy) * (rowBytes + 1) + 1 + sx * channels;
                         unsigned alpha = 255;
@@ -451,7 +451,7 @@ namespace ThemeAssets
                             blue = (blue * alpha + 42 * (255 - alpha)) / 255;
                         }
                     }
-                    const u16 color = static_cast<u16>(((red >> 3) << 11) |
+                    const unsigned short color = static_cast<unsigned short>(((red >> 3) << 11) |
                         ((green >> 2) << 5) | (blue >> 3));
                     row[x * 2] = static_cast<unsigned char>(color & 0xFF);
                     row[x * 2 + 1] = static_cast<unsigned char>(color >> 8);
