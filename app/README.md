@@ -18,6 +18,6 @@ The default build produces `3DSML.3dsx` and `3DSML.elf`. `make cia` additionally
 - `source/ui.*` — shared Citro2D rendering helpers and palette.
 - `source/launcher.*` — horizontal five-app launcher and selection.
 - `source/modules.*` — module routing and temporary module screens.
-- `source/settings.*` — bounded SD-backed preferences, global palettes, and per-module palette assignments.\n- `source/theme_assets.*` — bounded LZ11 decoding and HOME Menu static RGB565 background extraction.
+- `source/settings.*` — bounded SD-backed preferences, global palettes, and per-module palette assignments.\n- `source/theme_assets.*` — bounded LZ11 decoding, static RGB565 extraction, and allowlisted ZIP imports.\n- `source/theme_qr.*` and `source/quirc/` — outer-camera QR URL capture and decoding.\n- `source/miniz/` — bounded ZIP archive inspection and extraction.
 
 The implementation targets the original 3DS first. Avoid allocating large frame buffers or loading large assets into memory; the YACM browser caps visible entries and does not preload a whole SD card.
