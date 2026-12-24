@@ -6,6 +6,7 @@
 namespace Modules
 {
     void UpdateThemeMusic(bool inModule, u8 activeModule);
+    void UpdateAudio();
     void Shutdown();
     bool IsInstallActive();
     void DrawTop(Launcher::App app, const char* path);
