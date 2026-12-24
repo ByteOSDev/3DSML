@@ -202,7 +202,7 @@ namespace Launcher
             menuScroll = static_cast<float>(firstVisible);
 
         const float targetX = TILE_X + (selectedId - menuScroll) *
-            (TILE_W + TILE_GAP) + TILE_W / 2.0f;
+            (TILE_W + TileGap()) + TILE_W / 2.0f;
         if (Settings::Current().animations)
             pageIndicatorX += (targetX - pageIndicatorX) * 0.24f;
         else
@@ -213,7 +213,7 @@ namespace Launcher
 
         for (int appIndex = 0; appIndex < APP_COUNT; ++appIndex)
         {
-            const float x = TILE_X + (appIndex - menuScroll) * (TILE_W + TILE_GAP);
+            const float x = TILE_X + (appIndex - menuScroll) * (TILE_W + TileGap());
             if (x <= -TILE_W || x >= 320.0f)
                 continue;
             const bool active = appIndex == selectedId;
