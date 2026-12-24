@@ -24,6 +24,114 @@ namespace
         C2D_Color32(226, 222, 214, 255)
     };
     bool importedPrefsLoaded = false;
+    C3D_Tex importedTopTexture = {};
+    C3D_Tex importedBottomTexture = {};
+    Tex3DS_SubTexture importedTopSub = {};
+    Tex3DS_SubTexture importedBottomSub = {};
+    bool importedTopReady = false;
+    bool importedBottomReady = false;
+    char loadedThemeFolder[48] = {};
+
+    void ReleaseImportedTextures()
+    {
+        if (importedTopReady) C3D_TexDelete(&importedTopTexture);
+        if (importedBottomReady) C3D_TexDelete(&importedBottomTexture);
+        importedTopTexture = {};
+        importedBottomTexture = {};
+        importedTopReady = importedBottomReady = false;
+    }
+
+    bool LoadRgb565Texture(const char* path, bool topScreen,
+        C3D_Tex* texture, Tex3DS_SubTexture* sub)
+    {
+        FILE* file = std::fopen(path, "rb");
+        if (!file) return false;
+        std::fseek(file, 0, SEEK_END);
+        const long length = std::ftell(file);
+        std::rewind(file);
+        constexpr unsigned rowHeight = 240;
+        if (length <= 0 || length % (rowHeight * 2) != 0)
+        {
+            std::fclose(file);
+            return false;
+        }
+        const unsigned width = static_cast<unsigned>(length / (rowHeight * 2));
+        const unsigned visibleWidth = topScreen ? 400 : 320;
+        if ((width != 320 && width != 412 && width != 1008) || width < visibleWidth)
+        {
+            std::fclose(file);
+            return false;
+        }
+        const unsigned paddedWidth = width > 512 ? 1024 : 512;
+        const size_t sourceBytes = static_cast<size_t>(width) * rowHeight * 2;
+        const size_t textureBytes = static_cast<size_t>(paddedWidth) * 256 * 2;
+        u16* source = static_cast<u16*>(linearAlloc(sourceBytes));
+        u16* tiled = static_cast<u16*>(linearAlloc(textureBytes));
+        if (!source || !tiled)
+        {
+            if (source) linearFree(source);
+            if (tiled) linearFree(tiled);
+            std::fclose(file);
+            return false;
+        }
+        std::memset(tiled, 0, textureBytes);
+        const bool readOk = std::fread(source, 1, sourceBytes, file) == sourceBytes;
+        std::fclose(file);
+        if (!readOk)
+        {
+            linearFree(source); linearFree(tiled);
+            return false;
+        }
+        for (unsigned y = 0; y < rowHeight; ++y)
+            for (unsigned x = 0; x < width; ++x)
+            {
+                const unsigned tile = (y / 8) * (paddedWidth / 8) + (x / 8);
+                const unsigned pixel = tile * 64 + (y % 8) * 8 + (x % 8);
+                tiled[pixel] = source[y * width + x];
+            }
+        linearFree(source);
+        if (!C3D_TexInit(texture, paddedWidth, 256, GPU_RGB565))
+        {
+            linearFree(tiled);
+            return false;
+        }
+        C3D_TexSetFilter(texture, GPU_NEAREST, GPU_NEAREST);
+        C3D_TexUpload(texture, tiled);
+        linearFree(tiled);
+        const unsigned cropX = (width - visibleWidth) / 2;
+        sub->left = static_cast<float>(cropX) / paddedWidth;
+        sub->right = static_cast<float>(cropX + visibleWidth) / paddedWidth;
+        sub->top = 0.0f;
+        sub->bottom = 240.0f / 256.0f;
+        sub->width = visibleWidth;
+        sub->height = 240;
+        return true;
+    }
+
+    void EnsureImportedTextures()
+    {
+        if (!importedPrefsLoaded)
+        {
+            ImportedThemePrefs::Load();
+            importedPrefsLoaded = true;
+        }
+        const char* folder = ImportedThemePrefs::ForModule(Settings::Current().activeModule);
+        folder = folder ? folder : "";
+        if (std::strncmp(folder, loadedThemeFolder, sizeof(loadedThemeFolder)) == 0)
+            return;
+        ReleaseImportedTextures();
+        std::snprintf(loadedThemeFolder, sizeof(loadedThemeFolder), "%.47s", folder);
+        if (!*loadedThemeFolder) return;
+        char path[224] = {};
+        std::snprintf(path, sizeof(path),
+            "sdmc:/3ds/3DSML/themes/%.47s/background_top.rgb565", loadedThemeFolder);
+        importedTopReady = LoadRgb565Texture(path, true,
+            &importedTopTexture, &importedTopSub);
+        std::snprintf(path, sizeof(path),
+            "sdmc:/3ds/3DSML/themes/%.47s/background_bottom.rgb565", loadedThemeFolder);
+        importedBottomReady = LoadRgb565Texture(path, false,
+            &importedBottomTexture, &importedBottomSub);
+    }
 
     bool ParseHexColor(const char* value, u32* color)
     {
@@ -149,6 +257,21 @@ namespace UI
         return palette;
     }
 
+    void DrawThemeBackground(bool topScreen)
+    {
+        EnsureImportedTextures();
+        if (topScreen && importedTopReady)
+        {
+            const C2D_Image image = { &importedTopTexture, &importedTopSub };
+            C2D_DrawImageAt(image, 0.0f, 0.0f, 0.0f);
+        }
+        else if (!topScreen && importedBottomReady)
+        {
+            const C2D_Image image = { &importedBottomTexture, &importedBottomSub };
+            C2D_DrawImageAt(image, 0.0f, 0.0f, 0.0f);
+        }
+    }
+
     bool Initialize()
     {
         if (!C3D_Init(C3D_DEFAULT_CMDBUF_SIZE))
@@ -189,6 +312,8 @@ namespace UI
 
     void Shutdown()
     {
+        ReleaseImportedTextures();
+        loadedThemeFolder[0] = 0;
         if (textBuffer)
         {
             C2D_TextBufDelete(textBuffer);
