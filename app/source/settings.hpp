@@ -24,6 +24,7 @@ namespace Settings
         Theme theme;
         Layout layout;
         u8 gridRows;
+        u8 iconSpacing;
         bool animations;
         u8 lastApp;
         bool updatePrereleases;
@@ -40,6 +41,7 @@ namespace Settings
     const char* LayoutName();
     void SetLayout(Layout layout);
     void SetGridRows(u8 rows);
+    void SetIconSpacing(u8 spacing);
     void SetAnimations(bool enabled);
     void SetLastApp(u8 app);
     void Reset();
