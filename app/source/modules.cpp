@@ -2201,8 +2201,24 @@ namespace
         }
         else
         {
-            UI::DrawCenteredText("App settings are not available yet.", 160, 112, 0.43f, colors.muted);
-            UI::DrawText("B Back", 18, 219, 0.36f, colors.accentDark);
+            UI::DrawText("Module", 18, 53, 0.34f, colors.muted);
+            UI::DrawText("Theme assignment", 176, 53, 0.34f, colors.muted);
+            for (int i = 0; i < 9; ++i)
+            {
+                const float y = 72.0f + i * 17.0f;
+                if (i == settingsItem)
+                    UI::DrawSelection(12, y - 2, 284, 16);
+                const char* moduleName = Launcher::Name(static_cast<Launcher::App>(i));
+                const u8 assigned = Settings::Current().moduleThemes[i];
+                const char* themeName = assigned == 255 ? "Global" :
+                    Settings::ThemeLabel(static_cast<Settings::Theme>(assigned));
+                UI::DrawText(moduleName, 18, y, 0.35f,
+                    i == settingsItem ? colors.panel : colors.ink);
+                UI::DrawText(themeName, 184, y, 0.35f,
+                    i == settingsItem ? colors.panel : colors.accentDark);
+            }
+            UI::DrawText("A / LEFT / RIGHT  Change theme", 18, 225, 0.30f, colors.accentDark);
+            UI::DrawText("X  Use global theme", 18, 210, 0.30f, colors.muted);
         }
     }
 }
@@ -2605,6 +2621,41 @@ namespace Modules
                 if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
                 if (pressed & KEY_DOWN && settingsItem < 1) ++settingsItem;
                 if (pressed & KEY_A) { if (settingsItem == 0) Settings::SetAnimations(!Settings::Current().animations); else Settings::ToggleAutoCheckUpdates(); Settings::Save(); }
+            }
+            else if (settingsSection == 3)
+            {
+                if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
+                if (pressed & KEY_DOWN && settingsItem < 8) ++settingsItem;
+                if (pressed & (KEY_A | KEY_LEFT | KEY_RIGHT))
+                {
+                    const u8 current = Settings::Current().moduleThemes[settingsItem];
+                    const unsigned base = current == 255 ?
+                        static_cast<unsigned>(Settings::Current().theme) :
+                        static_cast<unsigned>(current);
+                    const unsigned next = (base + 1) % static_cast<unsigned>(Settings::Theme::Count);
+                    Settings::SetModuleTheme(static_cast<u8>(settingsItem),
+                        static_cast<Settings::Theme>(next));
+                }
+                if (pressed & KEY_X)
+                    Settings::ClearModuleTheme(static_cast<u8>(settingsItem));
+                if (touchPressed && touch.py >= 70 && touch.py < 225)
+                {
+                    const int row = (touch.py - 70) / 17;
+                    if (row >= 0 && row < 9)
+                    {
+                        settingsItem = row;
+                        if (touch.px >= 160)
+                        {
+                            const u8 current = Settings::Current().moduleThemes[row];
+                            const unsigned base = current == 255 ?
+                                static_cast<unsigned>(Settings::Current().theme) :
+                                static_cast<unsigned>(current);
+                            Settings::SetModuleTheme(static_cast<u8>(row),
+                                static_cast<Settings::Theme>((base + 1) %
+                                    static_cast<unsigned>(Settings::Theme::Count)));
+                        }
+                    }
+                }
             }
             else if (settingsSection == 1)
             {
