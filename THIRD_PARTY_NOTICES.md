@@ -65,3 +65,39 @@ Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC; additional
 copyright holders are identified in the vendored source headers. miniz is
 distributed under the MIT license. The complete license text is retained in
 `app/source/miniz/LICENSE`, and source files retain their copyright headers.
+
+
+## OpenDSP
+
+Source: https://github.com/Cellenseres/OpenDSP
+
+OpenDSP is an open-source replacement for the Nintendo 3DS DSP firmware,
+written from scratch without Nintendo firmware code. 3DSML links OpenDSP
+directly into the application and initializes it through its OpenDSP API;
+it does not extract, install, or overwrite a console DSP firmware dump.
+
+Copyright (c) 2026, Cellenseres. Licensed under the BSD 2-Clause License.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+The OpenDSP source is fetched at pinned commit
+`7302b7a75719ccf7ef915547a0d2a41a9becc17b` during the build. Its own
+third-party notices remain in that upstream source tree.
