@@ -170,3 +170,6 @@ Bug reports should include the console model (O3DS or N3DS), the build format, e
 
 3DSML is released under the [MIT License](LICENSE). Third-party assets and
 toolchain components remain subject to their own licenses.
+
+
+The boot audio setup now offers **OpenDSP [EASY]**, **DSP firmware dump [RECOMMENDED]**, and **Ignore / no sound [NOT RECOMMENDED]**. It checks for `sdmc:/3ds/dspfirm.cdc`. 3DSML cannot safely create Nintendo's firmware dump automatically; when it is missing, the screen explains how to use Luma3DS Rosalina's **Miscellaneous options → Dump DSP firmware**. The selected preference is stored in `sdmc:/3ds/3dsml_audio.cfg`. OpenDSP is automatically reused after it initializes successfully; a firmware-dump choice keeps prompting until the dump exists; no-sound keeps prompting unless **Don't show again** is checked. The preferred method and prompt setting can be changed later under Settings → Console.
