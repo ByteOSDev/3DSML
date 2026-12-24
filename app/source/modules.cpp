@@ -197,7 +197,7 @@ namespace
         char folder[224] = {};
         std::snprintf(folder, sizeof(folder), "sdmc:/3ds/3DSML/themes/%.47s", importedThemeNames[index]);
         const char* names[] = {"body_LZ.bin","music.bcstm","preview.png","background_top.png",
-            "background_bottom.png","background_top.rgb565","background_bottom.rgb565","theme.ini"};
+            "background_bottom.png","background_top.rgb565","background_bottom.rgb565","preview.rgb565","theme.ini"};
         for (unsigned i = 0; i < sizeof(names)/sizeof(names[0]); ++i)
         {
             char path[256] = {};
