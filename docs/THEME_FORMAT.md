@@ -1,6 +1,6 @@
 # 3DSML Theme Format
 
-Status: specification for the next theme-system implementation phase.
+Status: partially implemented. LZ11 body decoding and static background extraction exist; import packaging, rendering, and music remain in progress.
 
 ## Goals
 
@@ -60,13 +60,14 @@ Missing colors inherit the selected built-in preset. Missing artwork and music a
 
 Anemone QR codes resolve to theme ZIP URLs. Importing one requires camera capture, QR decoding, HTTPS download with certificate verification and bounded redirects, ZIP inspection/extraction, and format-specific asset conversion. HOME Menu `body_LZ.bin` is a separate binary format; conversion must be implemented and tested rather than guessed.
 
-The first supported import milestone may import a ZIP only when it contains assets that the 3DSML parser explicitly supports. Unsupported body data must produce a clear message and leave the active theme unchanged.
+The current YACM conversion action accepts a standalone `body_LZ.bin`, validates the LZ11 stream and HOME Menu body version, then exports supported static RGB565 backgrounds as row-major files named `background_top.rgb565` and `background_bottom.rgb565` in a new folder under `sdmc:/3ds/3DSML/themes/`. It does not yet parse ZIP archives, display the converted images, or activate imported themes. Unsupported or malformed body data is rejected without changing the active palette.
 
 ## Theme manager behavior
 
 - List built-in and imported themes with name, author, and preview when available.
 - Preview without applying.
-- Apply to all screens/modules or choose a per-module assignment. Per-module palette assignment storage is implemented; the UI and imported-theme assignment path remain pending.
+- Apply a built-in palette globally or assign a built-in palette independently to each of the nine modules. The per-module assignment UI is implemented. Imported-theme assignment remains pending.
 - Delete imported themes only after confirmation; built-in themes cannot be deleted.
 - Restore the built-in default if the active imported theme is removed.
 - Expose music enable, mute, volume, and loop settings only after the BCSTM backend is validated on O3DS.
+\n## Current conversion output\n\n`ThemeAssets::ConvertBodyLZ` accepts LZ11-compressed HOME Menu `body_LZ.bin` data and exports only the supported static top/bottom RGB565 texture frames. Output is row-major RGB565, 240 rows high; top output is 412 or 1008 pixels wide and bottom output is 320 or 1008 pixels wide. Animated bottom flipbook backgrounds currently export only their first frame. The conversion does not modify HOME Menu extdata.\n
