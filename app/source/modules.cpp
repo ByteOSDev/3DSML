@@ -2790,7 +2790,7 @@ namespace Modules
                     }
                 }
             }
-            if (pressed & KEY_X) Settings::Reset();
+            if ((pressed & KEY_X) && settingsSection != 3) Settings::Reset();
         }
         if (app == Launcher::App::Updater)
         {
