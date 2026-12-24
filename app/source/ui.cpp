@@ -30,6 +30,10 @@ namespace
     Tex3DS_SubTexture importedBottomSub = {};
     bool importedTopReady = false;
     bool importedBottomReady = false;
+    C3D_Tex previewTexture = {};
+    Tex3DS_SubTexture previewSub = {};
+    bool previewReady = false;
+    char previewFolder[48] = {};
     char loadedThemeFolder[48] = {};
     char cachedPaletteFolder[48] = {};
     UI::Palette cachedImportedPalette = {};
@@ -286,6 +290,39 @@ namespace UI
         return palette;
     }
 
+    void DrawImportedThemePreview(const char* folder, float x, float y,
+        float width, float height)
+    {
+        const char* requested = folder ? folder : "";
+        if (std::strncmp(requested, previewFolder, sizeof(previewFolder)) != 0)
+        {
+            if (previewReady) C3D_TexDelete(&previewTexture);
+            previewTexture = {};
+            previewReady = false;
+            std::snprintf(previewFolder, sizeof(previewFolder), "%.47s", requested);
+            if (*previewFolder)
+            {
+                char path[224] = {};
+                std::snprintf(path, sizeof(path),
+                    "sdmc:/3ds/3DSML/themes/%.47s/background_top.rgb565", previewFolder);
+                previewReady = LoadRgb565Texture(path, true, &previewTexture, &previewSub);
+            }
+        }
+        FillRect(x, y, width, height, Colors().panel);
+        if (previewReady)
+        {
+            const C2D_Image image = { &previewTexture, &previewSub };
+            C2D_DrawImageAt(image, x, y, 0.0f, nullptr, width / 400.0f, height / 240.0f);
+        }
+        else
+            DrawCenteredText("No converted artwork", x + width / 2.0f,
+                y + height / 2.0f - 4.0f, 0.31f, Colors().muted);
+        DrawLine(x, y, x + width, y, 1.0f, Colors().line);
+        DrawLine(x, y + height, x + width, y + height, 1.0f, Colors().line);
+        DrawLine(x, y, x, y + height, 1.0f, Colors().line);
+        DrawLine(x + width, y, x + width, y + height, 1.0f, Colors().line);
+    }
+
     void PrepareThemeBackground()
     {
         EnsureImportedTextures();
@@ -347,6 +384,10 @@ namespace UI
     void Shutdown()
     {
         ReleaseImportedTextures();
+        if (previewReady) C3D_TexDelete(&previewTexture);
+        previewTexture = {};
+        previewReady = false;
+        previewFolder[0] = 0;
         loadedThemeFolder[0] = 0;
         cachedPaletteFolder[0] = 0;
         cachedImportedPaletteReady = false;
