@@ -76,8 +76,18 @@ namespace Launcher
     {
         const Settings::Layout layout = Settings::Current().layout;
         if (layout == Settings::Layout::Regular)
-            return touch.py >= TILE_Y && touch.py <= TILE_Y + TILE_H &&
-                touch.px >= TILE_X && touch.px <= TILE_X + 3.0f * TILE_W + 2.0f * TileGap();
+        {
+            if (touch.py < TILE_Y || touch.py >= TILE_Y + TILE_H)
+                return false;
+            const float step = TILE_W + TileGap();
+            const float offset = touch.px - TILE_X + menuScroll * step;
+            if (offset < 0.0f)
+                return false;
+            const int candidate = static_cast<int>(offset / step);
+            const float withinTile = offset - candidate * step;
+            return candidate >= 0 && candidate < APP_COUNT &&
+                withinTile >= 0.0f && withinTile < TILE_W;
+        }
         if (layout == Settings::Layout::List)
             return touch.py >= 66 && touch.py < 66 + APP_COUNT * 18 &&
                 touch.px >= 10 && touch.px <= 310;
@@ -105,8 +115,9 @@ namespace Launcher
             if ((pressed & (KEY_RIGHT | KEY_R)) && selectedIndex < APP_COUNT - 1) ++selectedIndex;
             if (touchPressed && TouchHitApp(touch))
             {
-                const int slot = (touch.px - static_cast<int>(TILE_X) + static_cast<int>(TILE_W / 2.0f)) / static_cast<int>(TILE_W + TileGap());
-                selectedIndex = static_cast<int>(menuScroll + slot + 0.5f);
+                const float step = TILE_W + TileGap();
+                const float offset = touch.px - TILE_X + menuScroll * step;
+                selectedIndex = static_cast<int>(offset / step);
                 if (selectedIndex < 0) selectedIndex = 0;
                 if (selectedIndex >= APP_COUNT) selectedIndex = APP_COUNT - 1;
             }
