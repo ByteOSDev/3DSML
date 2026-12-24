@@ -22,6 +22,7 @@ Beta 4 is a focused stability and usability pass over the Beta 3 launcher, Setti
 - Added scrolling to the Notes list, Music library, and YACM file browser for entries beyond the first screen; touch hitboxes now follow the visible rows.
 - Validated drawing-note data length/count before loading and preserved note extensions during rename.
 - Corrected Music and Notes control hints and removed the outdated M4A suggestion.
+- Prevented rename actions from silently replacing an existing file with the same destination name.
 - Deferred automatic update checks until Wi-Fi is connected.
 - Increased the bounded GitHub release-list response capacity and reject truncated/oversized responses.
 - Stable-only checks now use GitHub's latest-stable endpoint; all-build checks inspect the newest ten releases.
