@@ -108,3 +108,5 @@ These are source-level corrections only. They still require compilation and phys
 - Corrected Music and Notes status/help text so it matches current controls and supported formats.
 
 - Music and YACM previously drew every entry into a fixed-height screen region without a corresponding scrolling window; later entries were clipped and touch coordinates could select the wrong item. Both lists now show bounded visible windows, scroll with D-pad navigation, and map touch rows to the current scroll offset.
+
+- CIA, general-file, and note rename operations previously relied on `rename()` without checking whether the destination already existed; on the SD filesystem this could replace an existing file. They now reject same-name operations and existing destinations before renaming.
