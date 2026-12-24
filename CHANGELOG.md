@@ -13,6 +13,9 @@
 - Validated WAV sample rate and block alignment before submitting audio buffers.
 - Skipped directories and non-regular files when scanning Music and Notes libraries.
 - Hardened OBJ face-index parsing against integer overflow, malformed index syntax, and invalid floating-point geometry.
+- Added scrolling to the Notes list so entries beyond the first screen remain visible and touch-selectable.
+- Validated drawing-note file length/count before loading points, and required note renames to preserve their extension.
+- Corrected Music and Notes helper text to match the actual controls and supported formats.
 - Deferred automatic update checks until Wi-Fi is connected.
 - Increased the bounded GitHub release-list response buffer and reject truncated/oversized responses instead of parsing incomplete JSON.
 - Changed stable-only update checks to GitHub's latest-stable endpoint and limited all-build checks to the newest ten releases.
