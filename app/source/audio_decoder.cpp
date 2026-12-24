@@ -75,10 +75,16 @@ namespace
         }
     }
 
-    [[maybe_unused]] bool ConfigureAudio(unsigned sampleRate, unsigned channelCount)
+    [[maybe_unused]] bool ConfigureAudio(long sampleRate, int channelCount)
     {
-        channels = channelCount == 2 ? 2 : 1;
-        samplesPerBuffer = sampleRate * BUFFER_MILLISECONDS / 1000;
+        if (sampleRate < 8000 || sampleRate > 48000 ||
+            (channelCount != 1 && channelCount != 2))
+        {
+            std::snprintf(message, sizeof(message), "Unsupported audio format");
+            return false;
+        }
+        channels = static_cast<unsigned>(channelCount);
+        samplesPerBuffer = static_cast<unsigned>(sampleRate) * BUFFER_MILLISECONDS / 1000;
         const unsigned bytesPerBuffer = samplesPerBuffer * channels * sizeof(s16);
         audioMemorySize = bytesPerBuffer * BUFFER_COUNT;
         audioMemory = static_cast<s16*>(linearAlloc(audioMemorySize));
@@ -167,6 +173,11 @@ namespace AudioDecoder
     bool Play(const char* path)
     {
         Stop();
+        if (!path || !*path)
+        {
+            std::snprintf(message, sizeof(message), "Invalid audio path");
+            return false;
+        }
         const char* dot = std::strrchr(path, '.');
         if (!dot)
         {
