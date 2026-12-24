@@ -46,14 +46,14 @@ The package/manifest specification is in [THEME_FORMAT.md](THEME_FORMAT.md). The
 - [x] Compact, Normal, and Wide Regular-layout icon spacing.
 - [x] Theme package format and validation requirements documented.
 - [x] Imported-theme folder storage and basic manager list/details/delete.
-- [ ] PNG decoding and background rendering.
+- [x] Rendering of converted static RGB565 backgrounds from `body_LZ.bin`.\n- [ ] PNG decoding for standalone backgrounds and previews.
 - [x] CAMU outer-camera capture and quirc QR decoding for HTTPS URLs.
 - [x] Bounded HTTPS ZIP download and allowlisted miniz extraction with path, symlink, encryption, duplicate, and decompressed-size checks.
 - [x] Bounded LZ11 decompression and static RGB565 top/bottom background extraction from `body_LZ.bin` (via YACM file actions).
 - [ ] Theme-specific color extraction/mapping.
 - [ ] BCSTM parsing/playback and theme music controls.
 - [x] Per-module built-in palette assignment storage, UI, and rendering selection.
-- [x] Imported-theme manager list, metadata details, QR import, and deletion.\n- [ ] Imported-theme activation and visual preview.
+- [x] Imported-theme manager list, metadata details, QR import, and deletion.\n- [x] Imported-theme activation and persistent global/per-module assignment.\n- [ ] Visual preview artwork in the manager.
 
 The current code persists and exposes a built-in palette assignment for each of the nine modules. YACM can convert a selected `body_LZ.bin` into bounded row-major RGB565 background assets under `sdmc:/3ds/3DSML/themes/`. The conversion path validates LZ11 lengths, body version, texture offsets, and texture bounds. Those converted images are not yet loaded into the renderer, and the converted folders are not yet managed or selectable as themes. QR camera capture/decoding, ZIP extraction, background rendering, and BCSTM playback remain unimplemented. These documents define the implementation contract; they are not feature-completion claims.
 
