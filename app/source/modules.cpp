@@ -2386,8 +2386,19 @@ namespace
         }
         else if (settingsSection == 2)
         {
-            UI::DrawCenteredText("Console options are not available yet.", 160, 112, 0.43f, colors.muted);
-            UI::DrawText("B Back", 18, 219, 0.36f, colors.accentDark);
+            UI::DrawText("Audio method", 18, 62, 0.42f, colors.muted);
+            const AudioBackend::Mode mode = AudioBackend::PreferredMode();
+            const char* modeName = mode == AudioBackend::Mode::OpenDSP ? "OpenDSP [EASY]" :
+                mode == AudioBackend::Mode::FirmwareDump ? "DSP dump [RECOMMENDED]" :
+                    "No sound [NOT RECOMMENDED]";
+            UI::DrawText(modeName, 18, 82, 0.49f, settingsItem == 0 ? colors.accentDark : colors.ink);
+            UI::DrawText("A / LEFT / RIGHT changes the startup audio choice.", 18, 106, 0.31f, colors.muted);
+            UI::DrawText("Don't show audio setup at boot", 18, 143, 0.40f, colors.muted);
+            UI::DrawText(AudioBackend::DontShowAgain() ? "On" : "Off", 18, 162, 0.50f,
+                settingsItem == 1 ? colors.accentDark : colors.ink);
+            UI::DrawText("OpenDSP hides the prompt after it is selected.", 18, 187, 0.30f, colors.muted);
+            UI::DrawText("DSP dump keeps prompting until a dump is found.", 18, 203, 0.30f, colors.muted);
+            UI::DrawText("A / LEFT / RIGHT  Change   B Back", 18, 223, 0.31f, colors.accentDark);
         }
         else
         {
@@ -2854,6 +2865,21 @@ namespace Modules
                 if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
                 if (pressed & KEY_DOWN && settingsItem < 1) ++settingsItem;
                 if (pressed & KEY_A) { if (settingsItem == 0) Settings::SetAnimations(!Settings::Current().animations); else Settings::ToggleAutoCheckUpdates(); Settings::Save(); }
+            }
+            else if (settingsSection == 2)
+            {
+                if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
+                if (pressed & KEY_DOWN && settingsItem < 1) ++settingsItem;
+                if (pressed & (KEY_A | KEY_LEFT | KEY_RIGHT))
+                {
+                    if (settingsItem == 0)
+                    {
+                        const unsigned next = (static_cast<unsigned>(AudioBackend::PreferredMode()) + 1) % 3;
+                        AudioBackend::SetMode(static_cast<AudioBackend::Mode>(next));
+                    }
+                    else
+                        AudioBackend::SetDontShowAgain(!AudioBackend::DontShowAgain());
+                }
             }
             else if (settingsSection == 3)
             {
