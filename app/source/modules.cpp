@@ -1237,6 +1237,7 @@ namespace
         }
         if (wasMusicModule)
         {
+            StopWav();
             AudioDecoder::Stop();
             musicPaused = false;
             wasMusicModule = false;
