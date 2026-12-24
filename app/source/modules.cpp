@@ -119,7 +119,9 @@ namespace
     u32 wavAllocationSize = 0;
     ndspWaveBuf wavBuffer = {};
     bool ndspReady = false;
-    char musicMessage[64] = "Select a 16-bit PCM WAV to play";
+    char musicMessage[64] = "Select WAV, OGG, MP3, or BCSTM audio";
+    char themeMusicPath[224] = {};
+    bool themeMusicActive = false;
     constexpr const char* DEFAULT_UNISTORE_URL =
         "https://db.universal-team.net/unistore/universal-db.unistore";
     char storeMessage[96] = "Universal-DB ready";
@@ -1211,6 +1213,41 @@ namespace
         return true;
     }
 
+    void SyncImportedThemeMusic(Launcher::App app)
+    {
+        if (app == Launcher::App::Music)
+        {
+            if (themeMusicActive)
+            {
+                AudioDecoder::Stop();
+                themeMusicActive = false;
+                themeMusicPath[0] = 0;
+            }
+            return;
+        }
+
+        const char* folder = ImportedThemePrefs::ForModule(
+            Settings::Current().activeModule);
+        char requestedPath[224] = {};
+        if (folder && *folder)
+            std::snprintf(requestedPath, sizeof(requestedPath),
+                "sdmc:/3ds/3DSML/themes/%.47s/music.bcstm", folder);
+        if (std::strcmp(requestedPath, themeMusicPath) == 0)
+            return;
+
+        if (themeMusicActive)
+            AudioDecoder::Stop();
+        themeMusicActive = false;
+        std::snprintf(themeMusicPath, sizeof(themeMusicPath), "%s", requestedPath);
+        if (!requestedPath[0])
+            return;
+
+        struct stat info = {};
+        if (stat(requestedPath, &info) == 0 && S_ISREG(info.st_mode) &&
+            info.st_size > 0)
+            themeMusicActive = AudioDecoder::Play(requestedPath);
+    }
+
     void ActivateMusicSelection()
     {
         if (musicSelected >= musicEntryCount)
@@ -1224,7 +1261,8 @@ namespace
             return;
         }
         if (dot && ((std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0) ||
-            (std::strcmp(dot, ".mp3") == 0 || std::strcmp(dot, ".MP3") == 0)))
+            (std::strcmp(dot, ".mp3") == 0 || std::strcmp(dot, ".MP3") == 0) ||
+            (std::strcmp(dot, ".bcstm") == 0 || std::strcmp(dot, ".BCSTM") == 0)))
         {
             StopWav();
             AudioDecoder::Play(path);
@@ -1250,7 +1288,8 @@ namespace
             return false;
         return std::strcmp(dot, ".mp3") == 0 || std::strcmp(dot, ".MP3") == 0 ||
             std::strcmp(dot, ".wav") == 0 || std::strcmp(dot, ".WAV") == 0 ||
-            std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0;
+            std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0 ||
+            std::strcmp(dot, ".bcstm") == 0 || std::strcmp(dot, ".BCSTM") == 0;
     }
 
     void LoadSimpleFiles(const char* path, SimpleEntry* output, int* count,
@@ -2623,6 +2662,7 @@ namespace Modules
         bool touchDown, const touchPosition& touch, char* path, unsigned pathSize)
     {
         AudioDecoder::Update();
+        SyncImportedThemeMusic(app);
         if ((pressed & KEY_START) && !installActive)
             return Launcher::App::Count;
         if (app == Launcher::App::ModelViewer)
