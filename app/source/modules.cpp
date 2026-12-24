@@ -1252,10 +1252,20 @@ namespace
                 FILE* file = std::fopen(path, "rb");
                 if (file)
                 {
+                    std::fseek(file, 0, SEEK_END);
+                    const long fileSize = std::ftell(file);
+                    std::rewind(file);
                     u16 storedCount = 0;
-                    std::fread(&storedCount, sizeof(storedCount), 1, file);
-                    drawingPointCount = storedCount < 512 ? storedCount : 512;
-                    std::fread(drawingPoints, sizeof(DrawingPoint), drawingPointCount, file);
+                    if (fileSize >= static_cast<long>(sizeof(storedCount)) &&
+                        std::fread(&storedCount, sizeof(storedCount), 1, file) == 1 &&
+                        storedCount <= 512 &&
+                        fileSize == static_cast<long>(sizeof(storedCount) +
+                            storedCount * sizeof(DrawingPoint)))
+                    {
+                        if (std::fread(drawingPoints, sizeof(DrawingPoint),
+                            storedCount, file) == storedCount)
+                            drawingPointCount = storedCount;
+                    }
                     std::fclose(file);
                 }
             }
@@ -1368,6 +1378,13 @@ namespace
             name[0] == '\0' || std::strchr(name, '/') || std::strchr(name, '\\'))
         {
             SetStatus("Rename cancelled or invalid");
+            return;
+        }
+        const char* oldExtension = std::strrchr(noteEntries[noteSelected].name, '.');
+        const char* newExtension = std::strrchr(name, '.');
+        if (!oldExtension || !newExtension || std::strcmp(oldExtension, newExtension) != 0)
+        {
+            SetStatus("Keep the original note file extension");
             return;
         }
         char oldPath[192] = {};
