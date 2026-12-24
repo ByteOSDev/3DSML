@@ -75,7 +75,7 @@ namespace
         u8 animations;
         u8 lastApp;
     };
-    Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, 12, true, 0, false, true, {0,0,0,0,0,0,0,0,0}, 0 };
+    Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, 12, true, 0, false, true, {255,255,255,255,255,255,255,255,255}, 0 };
     char updateMessage[96] = "Not checked";
     char latestTag[32] = {};
     bool updateAvailable = false;
@@ -109,7 +109,7 @@ namespace Settings
                 state.layout = static_cast<Layout>(disk.layout);
             state.gridRows = disk.gridRows >= 1 && disk.gridRows <= 3 ? disk.gridRows : 3;
             state.iconSpacing = disk.iconSpacing == 8 || disk.iconSpacing == 16 ? disk.iconSpacing : 12;
-            for (unsigned i = 0; i < 9; ++i) state.moduleThemes[i] = disk.moduleThemes[i] < static_cast<u8>(Theme::Count) ? disk.moduleThemes[i] : 0;
+            for (unsigned i = 0; i < 9; ++i) state.moduleThemes[i] = disk.moduleThemes[i] < static_cast<u8>(Theme::Count) || disk.moduleThemes[i] == 255 ? disk.moduleThemes[i] : 255;
         }
         else
         {
@@ -302,7 +302,7 @@ namespace Settings
     }
 
     void SetActiveModule(u8 module) { state.activeModule = module < 9 ? module : 0; }
-    Theme ThemeForModule(u8 module) { return module < 9 ? static_cast<Theme>(state.moduleThemes[module]) : state.theme; }
+    Theme ThemeForModule(u8 module) { return module < 9 && state.moduleThemes[module] != 255 ? static_cast<Theme>(state.moduleThemes[module]) : state.theme; }
     void SetModuleTheme(u8 module, Theme theme) { if (module < 9 && static_cast<u8>(theme) < static_cast<u8>(Theme::Count)) { state.moduleThemes[module] = static_cast<u8>(theme); Save(); } }
 
     void Reset()
