@@ -83,6 +83,7 @@ namespace
             }
 
             const UI::Palette& colors = UI::Colors();
+            UI::PrepareThemeBackground();
             UI::BeginFrame();
             C2D_TargetClear(UI::TopTarget(), colors.background);
             C2D_SceneBegin(UI::TopTarget());
@@ -247,6 +248,7 @@ int main(int, char**)
         }
 
         Settings::SetActiveModule(inModule ? static_cast<u8>(selected) : 0);
+        UI::PrepareThemeBackground();
         UI::BeginFrame();
 
         const UI::Palette& colors = UI::Colors();
