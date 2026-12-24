@@ -273,6 +273,14 @@ namespace AudioDecoder
         }
     }
 
+    void SetPaused(bool paused)
+    {
+        if (BCSTMStream::IsPlaying())
+            BCSTMStream::SetPaused(paused);
+        else if (ndspReady)
+            ndspChnSetPaused(0, paused);
+    }
+
     void Stop()
     {
         BCSTMStream::Stop();
