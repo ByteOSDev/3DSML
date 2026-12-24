@@ -11,7 +11,9 @@ This document tracks the requested feature set. It is a development checklist, n
 - [x] Eight built-in color presets.
 - [x] Persistent launcher layout and grid-row settings.
 - [x] Animated horizontal launcher scrolling and page indicator.
-- [ ] User-adjustable icon spacing and tile sizing.
+- [x] Persistent icon-spacing preference with settings-file v4 migration.
+- [x] Compact, Normal, and Wide icon spacing for the Regular launcher layout.
+- [ ] Adjustable icon tile sizing.
 - [ ] Remember selection independently for each layout.
 - [ ] Optional page-indicator visibility and layout-specific position.
 - [ ] Per-app visibility and ordering controls.
