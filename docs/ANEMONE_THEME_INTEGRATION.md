@@ -56,3 +56,13 @@ The package/manifest specification is in [THEME_FORMAT.md](THEME_FORMAT.md). The
 - [x] Imported-theme manager list, metadata details, QR import, and deletion.\n- [ ] Imported-theme activation and visual preview.
 
 The current code persists and exposes a built-in palette assignment for each of the nine modules. YACM can convert a selected `body_LZ.bin` into bounded row-major RGB565 background assets under `sdmc:/3ds/3DSML/themes/`. The conversion path validates LZ11 lengths, body version, texture offsets, and texture bounds. Those converted images are not yet loaded into the renderer, and the converted folders are not yet managed or selectable as themes. QR camera capture/decoding, ZIP extraction, background rendering, and BCSTM playback remain unimplemented. These documents define the implementation contract; they are not feature-completion claims.
+
+
+## Audio firmware choice at startup
+
+3DSML checks for `sdmc:/3ds/dspfirm.cdc` at each launch and asks the user to choose:
+- **OpenDSP** — use the pinned open-source DSP implementation; no Nintendo firmware dump is needed.
+- **Use DSP firmware dump** — available when the expected dump file exists. If it is missing, the app explains how to make a personal dump with the DSP1 homebrew utility and re-checks when the user returns.
+- **No sound** — disables 3DSML audio for the current session.
+
+The app does not extract, copy, or redistribute Nintendo firmware. WAV, Ogg, and MP3 playback all use the selected backend. This selection is currently per-launch rather than persisted.
