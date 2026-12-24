@@ -66,3 +66,8 @@ The current code persists and exposes a built-in palette assignment for each of 
 - **No sound** — disables 3DSML audio for the current session.
 
 The app does not extract, copy, or redistribute Nintendo firmware. WAV, Ogg, and MP3 playback all use the selected backend. This selection is currently per-launch rather than persisted.
+
+
+## Audio method preferences
+
+The startup audio chooser labels OpenDSP **EASY**, a personal DSP firmware dump **RECOMMENDED**, and no sound **NOT RECOMMENDED**. The dump is not created by 3DSML: if `sdmc:/3ds/dspfirm.cdc` is missing, the chooser explains the Luma3DS Rosalina route (**Miscellaneous options → Dump DSP firmware**). The preference is stored in `sdmc:/3ds/3dsml_audio.cfg`. A successfully initialized OpenDSP choice is reused without showing the chooser; a firmware-dump preference continues to show the chooser until the file is detected, then uses the dump automatically. No-sound shows the chooser on each boot unless **Don't show again** is enabled. Users can change the preferred method and prompt behavior under Settings → Console.
