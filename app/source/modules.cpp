@@ -2117,8 +2117,10 @@ namespace
                 }
             }
             else UI::DrawText("Grid row count: 1 / 2 / 3", 18, 184, 0.36f, colors.muted);
-            UI::DrawText("Anemone QR theme import is not enabled yet.", 18, 211, 0.29f, colors.muted);
-            UI::DrawText("A Change   B Back", 18, 229, 0.32f, colors.accentDark);
+            UI::DrawText("Regular layout icon spacing", 18, 210, 0.34f, colors.muted);
+            UI::DrawButton("COMPACT", 18, 218, 88, Settings::Current().iconSpacing == 8);
+            UI::DrawButton("NORMAL", 112, 218, 88, Settings::Current().iconSpacing == 12);
+            UI::DrawButton("WIDE", 206, 218, 88, Settings::Current().iconSpacing == 16);
         }
         else if (settingsSection == 2)
         {
@@ -2522,10 +2524,11 @@ namespace Modules
             else if (settingsSection == 1)
             {
                 if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
-                if (pressed & KEY_DOWN && settingsItem < 2) ++settingsItem;
+                if (pressed & KEY_DOWN && settingsItem < 3) ++settingsItem;
                 if ((pressed & KEY_A) && settingsItem == 0) { Settings::NextTheme(); Settings::Save(); }
                 else if ((pressed & KEY_A) && settingsItem == 1) { Settings::NextLayout(); Settings::Save(); }
                 else if ((pressed & KEY_A) && settingsItem == 2 && Settings::Current().layout == Settings::Layout::Grid) { Settings::SetGridRows(Settings::Current().gridRows % 3 + 1); Settings::Save(); }
+                else if ((pressed & KEY_A) && settingsItem == 3) { const u8 spacing = Settings::Current().iconSpacing == 8 ? 12 : Settings::Current().iconSpacing == 12 ? 16 : 8; Settings::SetIconSpacing(spacing); Settings::Save(); }
                 if (touchPressed)
                 {
                     if (touch.py >= 57 && touch.py < 112) { Settings::NextTheme(); Settings::Save(); }
@@ -2539,6 +2542,10 @@ namespace Modules
                     else if (touch.py >= 187 && touch.py < 213 && Settings::Current().layout == Settings::Layout::Grid)
                     {
                         Settings::SetGridRows(static_cast<u8>((touch.px - 18) / 94 + 1)); Settings::Save();
+                    }
+                    else if (touch.py >= 218 && touch.py < 240)
+                    {
+                        Settings::SetIconSpacing(touch.px < 108 ? 8 : touch.px < 202 ? 12 : 16); Settings::Save();
                     }
                 }
             }
