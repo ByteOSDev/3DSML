@@ -98,3 +98,6 @@ These are source-level corrections only. They still require compilation and phys
 
 - The updater now uses a larger bounded release-list response buffer and rejects oversized or truncated API responses instead of treating a partial JSON document as complete.
 - Settings touch hitboxes now match the visible button bounds; taps in the margins no longer accidentally change layouts, grid row counts, or icon spacing.
+
+- The updater previously requested a fixed `3DSML.cia` asset, while the published Beta 3 release actually uses `3DSML_b0.4-3.cia`. The download URL now derives the versioned asset name from the release tag (underscore normalized to hyphen).
+- Stable-only update checks now query GitHub's dedicated latest-stable endpoint instead of scanning a bounded page of prereleases. All-build checks request only the newest ten releases.
