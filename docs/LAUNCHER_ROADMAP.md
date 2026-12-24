@@ -1,6 +1,6 @@
 # Launcher and theme-system implementation roadmap
 
-This document tracks the requested feature set. It is a development checklist, not a claim that unchecked features are implemented.
+This document tracks the requested feature set. Checked source features are implemented but still require physical Original 3DS validation.
 
 ## Existing launcher foundation
 
@@ -11,7 +11,7 @@ This document tracks the requested feature set. It is a development checklist, n
 - [x] Eight built-in color presets.
 - [x] Persistent launcher layout and grid-row settings.
 - [x] Animated horizontal launcher scrolling and page indicator.
-- [x] Persistent icon-spacing preference with settings-file v4 migration.
+- [x] Persistent icon-spacing preference with settings-file migration.
 - [x] Compact, Normal, and Wide icon spacing for the Regular launcher layout.
 - [ ] Adjustable icon tile sizing.
 - [ ] Remember selection independently for each layout.
@@ -20,41 +20,46 @@ This document tracks the requested feature set. It is a development checklist, n
 
 ## Theme manager
 
-- [ ] Browse built-in and imported themes.
-- [ ] Preview before applying.
-- [ ] Rename and delete imported themes.
-- [ ] Apply globally or per module.
-- [ ] Restore defaults and recover gracefully from invalid themes.
+- [x] List imported themes.
+- [x] Preview converted artwork before applying.
+- [x] Delete imported themes after confirmation and clear assignments.
+- [x] Apply imported themes globally or per module.
+- [x] Restore the built-in palette fallback when an imported theme is removed.
+- [ ] Rename imported themes.
+- [ ] Dedicated built-in theme browser and preview page.
 
 ## Backgrounds
 
-- [ ] PNG decoding with strict dimensions and memory limits.
-- [ ] Separate top and bottom screen backgrounds.
-- [ ] Cropping/position options.
-- [ ] Fallback to palette-only rendering when an image is missing or invalid.
+- [x] Bounded PNG decoding with CRC and dimension checks.
+- [x] Separate top and bottom screen backgrounds.
+- [x] RGB565 conversion and Citro3D rendering.
+- [ ] User-adjustable cropping/position options.
+- [x] Palette fallback when image artwork is absent.
 
 ## Anemone QR import
 
-- [ ] CAMU camera capture and permissions/error handling.
-- [ ] QR decoder integration with license notice.
-- [ ] HTTPS URL validation, bounded redirects, and download progress.
-- [ ] ZIP parser/extractor with traversal and decompression-bomb protections.
-- [ ] Anemone archive inspection and explicit supported-asset conversion.
-- [ ] Temporary import, validation, atomic activation, and cleanup.
-- [ ] Clear unsupported-format errors; never alter HOME Menu extdata.
+- [x] Outer-camera capture and quirc QR decoder integration.
+- [x] HTTPS-only URL validation and bounded download.
+- [x] ZIP parser/extractor with traversal, symlink, duplicate, and decompression-size protections.
+- [x] Anemone archive inspection and supported asset conversion.
+- [x] Staged import visibility and cleanup after failed imports.
+- [x] Clear unsupported-format errors; HOME Menu extdata is never modified.
 
 ## Music
 
-- [ ] BCSTM header and block validation.
-- [ ] O3DS-safe streaming playback.
-- [ ] Loop, mute, and volume controls.
-- [ ] Stop and release audio resources on theme change, app exit, and error.
+- [x] BCSTM header, section, block, and size validation.
+- [x] O3DS-bounded streaming playback for PCM8, PCM16, and DSP ADPCM.
+- [x] Loop handling when loop points are block-aligned.
+- [x] Pause/resume and stop controls.
+- [x] Stop and release audio resources on theme changes, module exit, and errors.
+- [ ] Mute and volume controls.
+- [ ] Physical O3DS codec and performance validation.
 
 ## Release gates
 
 - [ ] Clean devkitPro build with warnings reviewed.
 - [ ] O3DS memory profiling with maximum supported background dimensions.
 - [ ] Test malformed QR payloads, URLs, ZIP paths, archive sizes, PNGs, and BCSTM files.
-- [ ] Confirm failed imports never replace the active theme.
+- [ ] Confirm failed imports never replace or expose a partial active theme.
 - [ ] Test launcher navigation in every layout with touch and D-pad.
 - [ ] Physical O3DS test before describing any feature as hardware-validated.
