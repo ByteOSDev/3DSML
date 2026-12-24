@@ -1218,11 +1218,9 @@ namespace
         if (app == Launcher::App::Music)
         {
             if (themeMusicActive)
-            {
                 AudioDecoder::Stop();
-                themeMusicActive = false;
-                themeMusicPath[0] = 0;
-            }
+            themeMusicActive = false;
+            themeMusicPath[0] = 0;
             return;
         }
 
