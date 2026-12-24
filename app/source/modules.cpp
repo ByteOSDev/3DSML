@@ -2875,7 +2875,7 @@ namespace Modules
                     if (settingsItem == 0)
                     {
                         const unsigned next = (static_cast<unsigned>(AudioBackend::PreferredMode()) + 1) % 3;
-                        AudioBackend::SetMode(static_cast<AudioBackend::Mode>(next));
+                        AudioBackend::SetPreferredMode(static_cast<AudioBackend::Mode>(next));
                     }
                     else
                         AudioBackend::SetDontShowAgain(!AudioBackend::DontShowAgain());
