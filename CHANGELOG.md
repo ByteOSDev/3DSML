@@ -14,6 +14,7 @@
 - Skipped directories and non-regular files when scanning Music and Notes libraries.
 - Hardened OBJ face-index parsing against integer overflow, malformed index syntax, and invalid floating-point geometry.
 - Deferred automatic update checks until Wi-Fi is connected.
+- Increased the bounded GitHub release-list response buffer and reject truncated/oversized responses instead of parsing incomplete JSON.
 
 ### Changed
 - Advanced the project version to `0.4.0-beta.4`.
