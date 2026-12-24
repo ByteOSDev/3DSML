@@ -42,7 +42,8 @@ The package/manifest specification is in [THEME_FORMAT.md](THEME_FORMAT.md). The
 - [x] Eight built-in color presets: Warm, Midnight, Mint, Ocean, Sunset, Monochrome, Lavender, and Forest.
 - [x] Regular, List, and Grid launcher layouts.
 - [x] Grid row count setting (1, 2, or 3).
-- [x] Persistent settings with migration from settings-file version 3.
+- [x] Persistent settings with migration from settings-file versions 3 and 4.
+- [x] Compact, Normal, and Wide Regular-layout icon spacing.
 - [x] Theme package format and validation requirements documented.
 - [ ] Theme manager UI and imported-theme storage.
 - [ ] PNG decoding and background rendering.
