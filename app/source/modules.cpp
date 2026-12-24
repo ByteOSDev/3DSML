@@ -6,6 +6,7 @@
 #include "network.hpp"
 #include "ui.hpp"
 #include "theme_assets.hpp"
+#include "imported_theme_prefs.hpp"
 #include "theme_qr.hpp"
 
 #include <dirent.h>
@@ -84,6 +85,7 @@ namespace
     int importedThemeCount = 0;
     int importedThemeSelected = 0;
     int importedThemeScroll = 0;
+    int themeAssignTarget = 9; // 0-8 = module, 9 = global
 
     struct SimpleEntry
     {
@@ -201,6 +203,7 @@ namespace
             std::remove(path);
         }
         if (rmdir(folder) != 0) return false;
+        ImportedThemePrefs::ClearReferences(importedThemeNames[index]);
         LoadImportedThemes();
         return true;
     }
@@ -2321,20 +2324,24 @@ namespace
         if (themeManagerOpen)
         {
             UI::DrawText("Imported themes", 18, 18, 0.72f, colors.ink);
-            UI::DrawText("Anemone ZIP imports on SD", 18, 43, 0.35f, colors.muted);
+            const char* targetName = themeAssignTarget == 9 ? "Global" :
+                Launcher::Name(static_cast<Launcher::App>(themeAssignTarget));
+            char targetLabel[64] = {};
+            std::snprintf(targetLabel, sizeof(targetLabel), "Assignment target: %.32s", targetName);
+            UI::DrawText(targetLabel, 18, 43, 0.35f, colors.muted);
             if (!importedThemeCount) UI::DrawCenteredText("No imported themes yet", 160, 105, 0.48f, colors.muted);
-            for (int row = 0; row < 8; ++row)
+            for (int row = 0; row < 7; ++row)
             {
                 const int index = importedThemeScroll + row;
                 if (index >= importedThemeCount) break;
-                const float y = 70.0f + row * 17.0f;
+                const float y = 67.0f + row * 17.0f;
                 if (index == importedThemeSelected) UI::DrawSelection(12, y - 2, 284, 16);
                 UI::DrawText(importedThemeNames[index], 18, y, 0.36f,
                     index == importedThemeSelected ? colors.panel : colors.ink);
             }
-            UI::DrawText("Y Import QR   A Details   X Delete", 14, 213, 0.32f, colors.accentDark);
-            UI::DrawText("B Back", 14, 229, 0.32f, colors.muted);
-            if (themeDeleteConfirm) UI::DrawText("Press X again to confirm deletion", 14, 195, 0.31f, colors.accentDark);
+            UI::DrawText("A Apply   L/R Target   Y Import QR", 14, 195, 0.31f, colors.accentDark);
+            UI::DrawText("X Delete   B Back", 14, 212, 0.31f, colors.muted);
+            if (themeDeleteConfirm) UI::DrawText("Press X again to confirm deletion", 14, 229, 0.29f, colors.accentDark);
             return;
         }
         UI::DrawButton("GENERAL", 8, 16, 72, settingsSection == 0);
@@ -2820,22 +2827,20 @@ namespace Modules
                 if (pressed & KEY_B) { themeManagerOpen = false; themeDeleteConfirm = false; return app; }
                 if (pressed & KEY_UP && importedThemeSelected > 0) --importedThemeSelected;
                 if (pressed & KEY_DOWN && importedThemeSelected + 1 < importedThemeCount) ++importedThemeSelected;
+                if (pressed & KEY_LEFT) themeAssignTarget = (themeAssignTarget + 9) % 10;
+                if (pressed & KEY_RIGHT) themeAssignTarget = (themeAssignTarget + 1) % 10;
                 if (importedThemeSelected < importedThemeScroll) importedThemeScroll = importedThemeSelected;
-                if (importedThemeSelected >= importedThemeScroll + 8) importedThemeScroll = importedThemeSelected - 7;
+                if (importedThemeSelected >= importedThemeScroll + 7) importedThemeScroll = importedThemeSelected - 6;
                 if (pressed & KEY_Y) { themeDeleteConfirm = false; ImportAnemoneTheme(); return app; }
-                if (pressed & KEY_A && importedThemeSelected < importedThemeCount)
+                if ((pressed & KEY_A) && importedThemeSelected < importedThemeCount)
                 {
-                    char path[256] = {};
-                    std::snprintf(path, sizeof(path), "sdmc:/3ds/3DSML/themes/%.47s/theme.ini", importedThemeNames[importedThemeSelected]);
-                    FILE* file = std::fopen(path, "rb");
-                    if (file)
-                    {
-                        char line[64] = {};
-                        if (std::fgets(line, sizeof(line), file))
-                            std::snprintf(statusMessage, sizeof(statusMessage), "%.63s", line);
-                        std::fclose(file);
-                    }
-                    else SetStatus("Imported theme selected");
+                    if (themeAssignTarget == 9)
+                        ImportedThemePrefs::SetGlobal(importedThemeNames[importedThemeSelected]);
+                    else
+                        ImportedThemePrefs::SetForModule(static_cast<u8>(themeAssignTarget),
+                            importedThemeNames[importedThemeSelected]);
+                    std::snprintf(statusMessage, sizeof(statusMessage), "Applied %.38s",
+                        importedThemeNames[importedThemeSelected]);
                     themeDeleteConfirm = false;
                 }
                 if (pressed & KEY_X && importedThemeSelected < importedThemeCount)
@@ -2922,6 +2927,7 @@ namespace Modules
                 {
                     themeManagerOpen = true;
                     themeDeleteConfirm = false;
+                    themeAssignTarget = 9;
                     LoadImportedThemes();
                     return app;
                 }
