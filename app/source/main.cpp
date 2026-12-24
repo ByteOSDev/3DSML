@@ -86,6 +86,7 @@ namespace
             UI::BeginFrame();
             C2D_TargetClear(UI::TopTarget(), colors.background);
             C2D_SceneBegin(UI::TopTarget());
+            UI::DrawThemeBackground(true);
             UI::DrawStatusBar();
             UI::DrawCenteredText("3DSML audio setup", 200, 62, 0.78f, colors.ink);
             UI::DrawCenteredText("Choose an audio method", 200, 101, 0.42f, colors.muted);
@@ -283,6 +284,7 @@ int main(int, char**)
 
         C3D_DepthTest(false,GPU_ALWAYS,GPU_WRITE_COLOR);
         C2D_SceneBegin(UI::TopRightTarget());
+        UI::DrawThemeBackground(true);
         UI::DrawStatusBar();
         if (inModule)
             Modules::DrawTop(selected, yacmPath);
@@ -299,6 +301,7 @@ int main(int, char**)
 
         C2D_TargetClear(UI::BottomTarget(), colors.background);
         C2D_SceneBegin(UI::BottomTarget());
+        UI::DrawThemeBackground(false);
 
         if (inModule)
             Modules::Draw(selected, yacmPath);
