@@ -1,77 +1,53 @@
-# 3DSML Beta 3 — v0.4.0-beta.3
+# 3DSML Beta 4 — v0.4.0-beta.4
 
-**Release stage:** Stability beta  
+**Release stage:** Development beta  
 **Target:** Original Nintendo 3DS (O3DS)
 
-Beta 3 focuses on stabilizing the 3D Model Viewer, improving YACM's Installed Titles section, and expanding launcher customization.
+Beta 4 is a focused stability and usability pass over the Beta 3 launcher, Settings, Music, and updater code.
 
-## Launcher themes and layouts
-- Adds eight built-in color presets: Warm, Midnight, Mint, Ocean, Sunset, Monochrome, Lavender, and Forest.
-- Adds Regular (default), List, and Grid launcher layouts.
-- Grid supports one, two, or three visible rows of icons, with touch and D-pad navigation.
-- Preset, layout, and grid-row choices are saved across launches.
-- Anemone QR import, custom background assets, and BCSTM theme music are not included yet; they require a QR decoder, archive handling, and dedicated asset/audio support. See `docs/ANEMONE_THEME_INTEGRATION.md` for the implementation plan.
+## Fixes and improvements
 
-## 3D Model Viewer
-- Retains stereoscopic left-eye and right-eye rendering controlled by the physical 3D slider.
-- Supports the built-in cube and custom Wavefront OBJ models from `sdmc:/3ds/3DSML/models/`.
-- Supports polygon triangulation, negative vertex indices, vertex normals, and basic MTL diffuse colors.
-- Keeps model parsing bounded for Original 3DS memory limits.
+- Corrected the Regular launcher touch hitbox for Wide icon spacing so the last visible tile can be selected across its full width.
+- Repositioned the Regular-layout spacing controls to fit within the bottom screen.
+- Hid Regular-only spacing controls in List and Grid layouts so they no longer overlap the Grid row selector.
+- Kept Settings D-pad focus synchronized with controls selected by touch.
+- Updated the Music top-screen status to show the current playback message.
+- Updated the Notes top-screen status to reflect the active note state and current controls.
+- Removed M4A files from the Music library because no M4A decoder is implemented.
+- Added validation for compressed audio sample rates and mono/stereo channel counts before allocating playback buffers.
+- Added null and empty path validation to the compressed audio player.
+- Deferred automatic update checks until Wi-Fi is connected.
 
-## YACM — Yet Another CIA Manager
-- Displays the full application name on the top screen.
-- Expands the installed-title metadata list capacity from 32 to 128 entries.
-- Uses product codes as the primary installed-title labels instead of opaque title IDs.
-- Shows the installed-title count and retains the full title ID in the details view.
-- Resets pending delete confirmation when changing the selected title action.
+## Existing functionality retained
 
-## Stability and compatibility
-- Includes fixes for model filename truncation warnings, uppercase OBJ extensions, and failed-model fallback.
-- Hardens WAV chunk bounds checks against malformed file lengths.
-- Prevents the updater from presenting an older stable release as an available update when a newer beta is installed.
-- Includes YACM installed-title selection and display improvements.
-- This build still requires physical Original 3DS testing. A successful compile alone does not verify CIA installation, title enumeration, or stereoscopic rendering.
+- Eight built-in color presets.
+- Regular, List, and Grid launcher layouts, including one-to-three Grid rows.
+- Compact, Normal, and Wide icon spacing in Regular layout.
+- YACM file and installed-title management.
+- WAV playback and optional Ogg Vorbis/MP3 playback when their decoder ports are installed.
+- Notes editing and drawing.
+- Store and staged updater downloads.
+- 3D OBJ Model Viewer with physical slider-controlled stereoscopic rendering.
 
-## Known limitations
-- Localized installed-title names and original SMDH icons are not yet extracted; product codes are shown instead.
-- OBJ texture images and MTL texture maps are not rendered.
-- The OBJ loader has fixed vertex limits and rejects files larger than 512 KiB.
+## Theme-system status
 
-## YACM title controls
-- Up/Down: select an installed title.
-- A: open title actions.
-- Details: view title ID, product code, version, and size.
-- Y: toggle numeric-only title filtering.
-- X: refresh the installed-title list.
-- B: close details or return.
+The following larger features are **not implemented in Beta 4**:
+- Anemone QR scanning and ZIP importing.
+- Conversion of Anemone `body_LZ.bin` artwork into 3DSML backgrounds.
+- Custom top/bottom background rendering and positioning.
+- BCSTM theme music playback and controls.
+- Imported-theme preview, rename, delete, and per-module assignment.
 
-## Model Viewer controls
-- Up/Down: select a model.
-- A: load the selected model.
-- Left/Right: rotate the current model.
-- X: rescan the models folder.
-- B: return to the launcher.
-- Use the physical 3D slider to adjust stereoscopic depth.
+Anemone themes contain HOME Menu-specific binary artwork and BCSTM audio. A QR code alone is not enough to make those assets compatible with 3DSML. The importer must decode and validate the archive, convert supported artwork, and keep the original HOME Menu theme data untouched. See `docs/ANEMONE_THEME_INTEGRATION.md` and `docs/THEME_FORMAT.md`.
 
-## SD-card models
-Place `.obj` files in:
+## Known limitations and release gates
 
-`sdmc:/3ds/3DSML/models/`
-
-Place any referenced `.mtl` files in the same folder.
+- Beta 4 source changes have not yet been compiled with devkitPro.
+- Physical Original 3DS testing has not been completed.
+- Optional Ogg/MP3 decoder ports are not guaranteed to be installed; WAV remains the built-in audio format.
+- Anemone import, custom image backgrounds, BCSTM music, and imported-theme management remain future work.
+- Do not publish Beta 4 as a stable or hardware-verified release until the build and testing checklist pass.
 
 ## QR downloads
 
-The Beta 3 release is published. The 3DSX and CIA QR codes below point to the exact uploaded asset filenames. Use FBI's QR installer for the CIA; download the 3DSX separately and place it on the SD card for Homebrew Launcher.
-
-### Homebrew Launcher (.3dsx)
-
-![3DSML beta 3 3DSX QR code](https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fb0.4_3%2F3DSML_b0.4-3.3dsx)
-
-[Download 3DSML_b0.4-3.3dsx](https://github.com/ByteOSDev/3DSML/releases/download/b0.4_3/3DSML_b0.4-3.3dsx)
-
-### Installable title (.cia)
-
-![3DSML beta 3 CIA QR code](https://api.qrserver.com/v1/create-qr-code/?size=600x600&color=000000&bgcolor=FFFFFF&qzone=4&ecc=M&data=https%3A%2F%2Fgithub.com%2FByteOSDev%2F3DSML%2Freleases%2Fdownload%2Fb0.4_3%2F3DSML_b0.4-3.cia)
-
-[Download 3DSML_b0.4-3.cia](https://github.com/ByteOSDev/3DSML/releases/download/b0.4_3/3DSML_b0.4-3.cia)
+Beta 4 download QR codes should be generated only after the Beta 4 GitHub release is published with its exact 3DSX and CIA assets. The Beta 3 QR codes remain the latest published downloads until then.
