@@ -67,8 +67,8 @@ namespace
 
     int ResolveIndex(int index, unsigned count)
     {
-        const long value = index;
-        if (value > 0) return value <= static_cast<long>(count) ? static_cast<int>(value - 1) : -1;
+        const long long value = index;
+        if (value > 0) return value <= static_cast<long long>(count) ? static_cast<int>(value - 1) : -1;
         if (value < 0) return -value <= static_cast<long>(count) ?
             static_cast<int>(static_cast<long>(count) + value) : -1;
         return -1;
@@ -217,7 +217,9 @@ namespace
                 if (normalCount >= MAX_SOURCE) continue;
                 Vec3 n={};
                 if (std::sscanf(line+3,"%f %f %f",&n.x,&n.y,&n.z)==3 &&
-                    std::isfinite(n.x) && std::isfinite(n.y) && std::isfinite(n.z))
+                    std::isfinite(n.x) && std::isfinite(n.y) && std::isfinite(n.z) &&
+                    std::fabs(n.x) <= 1000000.0f && std::fabs(n.y) <= 1000000.0f &&
+                    std::fabs(n.z) <= 1000000.0f)
                     normals[normalCount++]=n;
             }
             else if (line[0]=='v' && line[1]=='t')
