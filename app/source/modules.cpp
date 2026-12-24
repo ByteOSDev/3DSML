@@ -4,6 +4,7 @@
 #include "settings.hpp"
 #include "network.hpp"
 #include "ui.hpp"
+#include "theme_assets.hpp"
 
 #include <dirent.h>
 #include <3ds/applets/swkbd.h>
@@ -1623,6 +1624,53 @@ namespace
         actionConfirm = false;
     }
 
+    bool IsBodyLZ(const char* name)
+    {
+        return name && (std::strcmp(name, "body_LZ.bin") == 0 ||
+            std::strcmp(name, "BODY_LZ.BIN") == 0);
+    }
+
+    void ConvertSelectedThemeBody()
+    {
+        char sourcePath[224] = {};
+        BuildChildPath(sourcePath, sizeof(sourcePath), currentPath, entries[selectedEntry].name);
+        mkdir("sdmc:/3ds", 0777);
+        mkdir("sdmc:/3ds/3DSML", 0777);
+        mkdir("sdmc:/3ds/3DSML/themes", 0777);
+
+        char outputDirectory[224] = {};
+        bool foundSlot = false;
+        for (unsigned index = 1; index <= 99; ++index)
+        {
+            std::snprintf(outputDirectory, sizeof(outputDirectory),
+                "sdmc:/3ds/3DSML/themes/Imported Theme %u", index);
+            struct stat info = {};
+            if (stat(outputDirectory, &info) != 0)
+            {
+                foundSlot = true;
+                break;
+            }
+        }
+        if (!foundSlot)
+        {
+            SetStatus("Theme storage is full");
+            return;
+        }
+
+        ThemeAssets::ConvertedInfo converted = {};
+        char error[96] = {};
+        if (!ThemeAssets::ConvertBodyLZ(sourcePath, outputDirectory,
+            &converted, error, sizeof(error)))
+        {
+            std::snprintf(statusMessage, sizeof(statusMessage), "Theme conversion: %.48s", error);
+            return;
+        }
+        std::snprintf(statusMessage, sizeof(statusMessage),
+            "Converted background%s%s",
+            converted.hasTop ? " top" : "",
+            converted.hasBottom ? " bottom" : "");
+    }
+
     void ExecuteFileAction()
     {
         if (selectedEntry >= entryCount || entries[selectedEntry].directory)
@@ -1630,7 +1678,24 @@ namespace
             actionMenu = ActionMenu::None;
             return;
         }
-        if (actionSelection == 0)
+        if (IsBodyLZ(entries[selectedEntry].name))
+        {
+            if (actionSelection == 0)
+                ConvertSelectedThemeBody();
+            else if (actionSelection == 1)
+                RenameFile();
+            else if (actionSelection == 2)
+            {
+                if (!actionConfirm)
+                {
+                    actionConfirm = true;
+                    SetStatus("Press A again to delete this file");
+                    return;
+                }
+                DeleteFile();
+            }
+        }
+        else if (actionSelection == 0)
             RenameFile();
         else if (actionSelection == 1)
         {
@@ -2090,14 +2155,18 @@ namespace
     {
         const char* ciaActions[6] = { "Add to queue", "Install", "Install and delete",
             "Rename", "Delete", "Send nearby" };
-        const char* fileActions[2] = { "Rename", "Delete" };
+        const char* fileActions[3] = { "Convert theme body", "Rename", "Delete" };
+        const char* regularFileActions[2] = { "Rename", "Delete" };
         const char* noteActions[4] = { "Open", "Edit", "Rename", "Delete" };
         const char* titleActions[2] = { "Details", "Delete title" };
+        const bool themeBody = actionMenu == ActionMenu::File &&
+            selectedEntry < entryCount && IsBodyLZ(entries[selectedEntry].name);
         const int count = actionMenu == ActionMenu::Cia ? 6 :
-            (actionMenu == ActionMenu::Title || actionMenu == ActionMenu::File) ? 2 : 4;
+            actionMenu == ActionMenu::Title ? 2 :
+            actionMenu == ActionMenu::File ? (themeBody ? 3 : 2) : 4;
         const char** labels = actionMenu == ActionMenu::Cia ? ciaActions :
             actionMenu == ActionMenu::Title ? titleActions :
-            actionMenu == ActionMenu::File ? fileActions : noteActions;
+            actionMenu == ActionMenu::File ? (themeBody ? fileActions : regularFileActions) : noteActions;
         const bool fileSheet = actionMenu == ActionMenu::Cia || actionMenu == ActionMenu::File;
         const float panelHeight = actionMenu == ActionMenu::Cia ? 194.0f :
             actionMenu == ActionMenu::File ? 132.0f :
@@ -2444,7 +2513,10 @@ namespace Modules
             }
             if (actionMenu == ActionMenu::Cia || actionMenu == ActionMenu::File)
             {
-                const int maxAction = actionMenu == ActionMenu::Cia ? 5 : 1;
+                const bool themeBody = actionMenu == ActionMenu::File &&
+                    selectedEntry < entryCount && IsBodyLZ(entries[selectedEntry].name);
+                const int maxAction = actionMenu == ActionMenu::Cia ? 5 :
+                    actionMenu == ActionMenu::File && themeBody ? 2 : 1;
                 const int firstY = actionMenu == ActionMenu::Cia ? 88 : 91;
                 const int rowGap = actionMenu == ActionMenu::Cia ? 20 : 25;
                 if (pressed & KEY_UP && actionSelection > 0) --actionSelection;
