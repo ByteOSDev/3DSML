@@ -1963,8 +1963,8 @@ namespace
                 0.36f, colors.muted);
         }
         UI::DrawText(musicMessage, 20, 174, 0.38f, colors.muted);
-        UI::DrawText(musicQueueCount == 0 ? "Queue empty" : "Queue ready",
-            20, 187, 0.42f, colors.accentDark);
+        UI::DrawText("WAV built in; OGG/MP3 need optional decoder ports.",
+            20, 187, 0.34f, colors.accentDark);
     }
 
     void DrawNotes(const UI::Palette& colors)
@@ -2184,7 +2184,7 @@ namespace Modules
             UI::DrawText("Text-note storage and preview foundation", 18, 82, 0.45f, colors.muted);
             UI::DrawText(notesLoaded ? "Notes folder scanned" : "Notes folder ready", 18, 116,
                 0.45f, colors.accentDark);
-            UI::DrawText(noteOpen ? "Editing note" : "A open  X new note  Y drawing", 18, 150,
+            UI::DrawText(noteOpen ? "Editing note" : "A actions  X text  Y drawing", 18, 150,
                 0.40f, colors.muted);
             UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
             return;
