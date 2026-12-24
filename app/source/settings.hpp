@@ -49,6 +49,8 @@ namespace Settings
     void SetActiveModule(u8 module);
     Theme ThemeForModule(u8 module);
     void SetModuleTheme(u8 module, Theme theme);
+    void ClearModuleTheme(u8 module);
+    const char* ThemeLabel(Theme theme);
     void Reset();
     const char* UpdateChannelName();
     void ToggleUpdateChannel();
