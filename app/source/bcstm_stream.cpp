@@ -326,8 +326,15 @@ namespace
             return false;
         const u32 bytesPerChannel = currentBlock == streamInfo.blockCount - 1
             ? streamInfo.lastBlockPaddedSize : streamInfo.blockSize;
-        const u32 sampleCount = currentBlock == streamInfo.blockCount - 1
+        u32 sampleCount = currentBlock == streamInfo.blockCount - 1
             ? streamInfo.lastBlockSamples : streamInfo.blockSamples;
+        if (streamInfo.looping && currentBlock + 1 == loopEndBlock &&
+            streamInfo.loopEnd % streamInfo.blockSamples != 0)
+        {
+            const u32 loopBlockStart = currentBlock * streamInfo.blockSamples;
+            if (streamInfo.loopEnd > loopBlockStart)
+                sampleCount = streamInfo.loopEnd - loopBlockStart;
+        }
         for (unsigned ch = 0; ch < streamInfo.channels; ++ch)
         {
             const u64 offset = static_cast<u64>(dataOffset) +
