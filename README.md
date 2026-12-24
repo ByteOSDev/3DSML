@@ -13,8 +13,9 @@ The current development build contains:
 - A two-screen Citro2D/Citro3D rendering foundation, including stereoscopic left/right top-screen rendering for the 3D Viewer.
 - A nine-item launcher: Settings, Yet Another CIA Manager (YACM), Music, Notes, Power, Store, Help, Updater, and 3D Viewer, with persistent last-app selection.
 - D-pad navigation and touchscreen tile selection.
+- Regular, List, and Grid launcher layouts; Grid supports one, two, or three visible rows.
 - A selected-app information area on the top screen.
-- A functional Settings foundation with three low-memory palettes, animation preference, reset, update-channel selection, and SD-backed persistence.
+- A Settings foundation with eight built-in color presets, Regular/List/Grid launcher layouts, one-to-three-row Grid configuration, animation preference, reset, update-channel selection, and SD-backed persistence.
 - A four-section Settings screen covering General, Themes, Console, and Apps, with a dedicated Updater app with release checks and staged CIA downloads.
 - A functional YACM foundation with bounded directory browsing, CIA filtering, sorting, storage overview, a visible install queue, and CIA context actions.
 - YACM (Yet Another CIA Manager) Installed Titles view using initialized AM title metadata, product-code labels, a 128-title display capacity, details, and a toggle to filter numeric-only entries. Localized SMDH names and per-title artwork are not extracted yet.
@@ -112,6 +113,10 @@ make cia
 This generates `app/3DSML.cia`. The build creates the project 48x48 icon at `app/icon.png` if it does not already exist.
 
 The CIA uses a development/homebrew packaging configuration and a fixed project title ID. Do not change that ID between updates, or the console may treat later builds as a separate application. The CIA has not yet been validated on a physical console.
+
+## Themes and launcher customization
+
+The current build includes eight built-in color presets and three launcher layouts. Anemone QR importing, imported-theme management, custom background images, and BCSTM theme music are not implemented yet. Their package format, security requirements, and implementation checklist are documented in [docs/THEME_FORMAT.md](docs/THEME_FORMAT.md), [docs/ANEMONE_THEME_INTEGRATION.md](docs/ANEMONE_THEME_INTEGRATION.md), and [docs/LAUNCHER_ROADMAP.md](docs/LAUNCHER_ROADMAP.md). Imported themes are intended to remain inside 3DSML's own SD-card directory; the importer will not modify HOME Menu theme extdata.
 
 ## 3D Model Viewer
 
