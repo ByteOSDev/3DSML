@@ -20,6 +20,7 @@ Beta 4 is a focused stability and usability pass over the Beta 3 launcher, Setti
 - Skipped directories and non-regular files when scanning Music and Notes libraries.
 - Hardened OBJ face-index parsing against integer overflow and malformed indices; rejected non-finite or extreme vertex/normal values.
 - Deferred automatic update checks until Wi-Fi is connected.
+- Increased the bounded GitHub release-list response capacity and reject truncated/oversized responses.
 
 ## Existing functionality retained
 
