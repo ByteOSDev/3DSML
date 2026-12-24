@@ -10,6 +10,9 @@
 - Removed unsupported M4A files from the Music library instead of presenting them as selectable tracks.
 - Validated compressed audio sample rates and channel counts before allocating NDSP buffers, preventing unreasonable decoder metadata from causing oversized allocations or invalid channel layouts.
 - Added null/empty path validation to the compressed audio player.
+- Validated WAV sample rate and block alignment before submitting audio buffers.
+- Skipped directories and non-regular files when scanning Music and Notes libraries.
+- Hardened OBJ face-index parsing against integer overflow, malformed index syntax, and invalid floating-point geometry.
 - Deferred automatic update checks until Wi-Fi is connected.
 
 ### Changed
