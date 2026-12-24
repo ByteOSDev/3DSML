@@ -2335,10 +2335,16 @@ namespace
                 const int index = importedThemeScroll + row;
                 if (index >= importedThemeCount) break;
                 const float y = 67.0f + row * 17.0f;
-                if (index == importedThemeSelected) UI::DrawSelection(12, y - 2, 284, 16);
-                UI::DrawText(importedThemeNames[index], 18, y, 0.36f,
+                if (index == importedThemeSelected) UI::DrawSelection(12, y - 2, 140, 16);
+                char shortName[24] = {};
+                std::snprintf(shortName, sizeof(shortName), "%.21s", importedThemeNames[index]);
+                UI::DrawText(shortName, 18, y, 0.36f,
                     index == importedThemeSelected ? colors.panel : colors.ink);
             }
+            UI::DrawText("Artwork preview", 164, 55, 0.34f, colors.muted);
+            if (importedThemeSelected < importedThemeCount)
+                UI::DrawImportedThemePreview(importedThemeNames[importedThemeSelected],
+                    164, 72, 140, 84);
             UI::DrawText("A Apply   L/R Target   Y Import QR", 14, 195, 0.31f, colors.accentDark);
             UI::DrawText("X Delete   B Back", 14, 212, 0.31f, colors.muted);
             if (themeDeleteConfirm) UI::DrawText("Press X again to confirm deletion", 14, 229, 0.29f, colors.accentDark);
