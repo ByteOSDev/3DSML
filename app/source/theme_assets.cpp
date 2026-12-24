@@ -1,5 +1,9 @@
 #include "theme_assets.hpp"
+#include "miniz/miniz.h"
+#include "miniz/miniz_tinfl.h"
 #include "miniz/miniz_zip.h"
+
+#include <ctime>
 
 #include <cstdio>
 #include <cstdlib>
@@ -485,7 +489,7 @@ namespace ThemeAssets
         if (success)
         {
             std::remove(sentinelPath);
-            if (error && errorSize) error[0] = '\\0';
+            if (error && errorSize) error[0] = '\0';
             return true;
         }
         SetError(error, errorSize, "Theme ZIP contains unsupported, unsafe, or invalid assets");
