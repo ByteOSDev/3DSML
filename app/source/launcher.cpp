@@ -10,7 +10,7 @@ namespace
     constexpr float TILE_Y = 96.0f;
     constexpr float TILE_W = 88.0f;
     constexpr float TILE_H = 88.0f;
-    constexpr float TILE_GAP = 12.0f;
+    float TileGap() { return static_cast<float>(Settings::Current().iconSpacing); }
 
     const char* names[APP_COUNT] = {
         "Settings", "YACM", "Music", "Notes", "Power", "Store", "Help", "Updater", "3D Viewer"
@@ -105,7 +105,7 @@ namespace Launcher
             if ((pressed & (KEY_RIGHT | KEY_R)) && selectedIndex < APP_COUNT - 1) ++selectedIndex;
             if (touchPressed && TouchHitApp(touch))
             {
-                const int slot = (touch.px - static_cast<int>(TILE_X) + static_cast<int>(TILE_W / 2.0f)) / static_cast<int>(TILE_W + TILE_GAP);
+                const int slot = (touch.px - static_cast<int>(TILE_X) + static_cast<int>(TILE_W / 2.0f)) / static_cast<int>(TILE_W + TileGap());
                 selectedIndex = static_cast<int>(menuScroll + slot + 0.5f);
                 if (selectedIndex < 0) selectedIndex = 0;
                 if (selectedIndex >= APP_COUNT) selectedIndex = APP_COUNT - 1;
