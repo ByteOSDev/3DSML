@@ -161,15 +161,34 @@ namespace
             "sdmc:/3ds/3DSML/themes/%.47s/background_top.rgb565", folder);
         FILE* file = std::fopen(path, "rb");
         if (!file) return;
-        unsigned long red = 0, green = 0, blue = 0, count = 0;
-        for (unsigned i = 0; i < 2048; ++i)
+        std::fseek(file, 0, SEEK_END);
+        const long fileLength = std::ftell(file);
+        std::rewind(file);
+        if (fileLength <= 0 || fileLength % (240 * 2) != 0)
         {
-            u16 pixel = 0;
-            if (std::fread(&pixel, sizeof(pixel), 1, file) != 1) break;
-            red += (pixel >> 11) & 31;
-            green += (pixel >> 5) & 63;
-            blue += pixel & 31;
-            ++count;
+            std::fclose(file);
+            return;
+        }
+        const unsigned width = static_cast<unsigned>(fileLength / (240 * 2));
+        const unsigned long long totalPixels =
+            static_cast<unsigned long long>(width) * 240;
+        const unsigned long long sampleStep =
+            totalPixels > 4096 ? totalPixels / 4096 : 1;
+        unsigned long red = 0, green = 0, blue = 0, count = 0;
+        u16 pixels[512] = {};
+        unsigned long long pixelIndex = 0;
+        size_t readCount = 0;
+        while ((readCount = std::fread(pixels, sizeof(u16), 512, file)) > 0)
+        {
+            for (size_t i = 0; i < readCount; ++i, ++pixelIndex)
+            {
+                if (pixelIndex % sampleStep != 0) continue;
+                const u16 pixel = pixels[i];
+                red += (pixel >> 11) & 31;
+                green += (pixel >> 5) & 63;
+                blue += pixel & 31;
+                ++count;
+            }
         }
         std::fclose(file);
         if (!count) return;
