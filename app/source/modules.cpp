@@ -5,6 +5,7 @@
 #include "network.hpp"
 #include "ui.hpp"
 #include "theme_assets.hpp"
+#include "theme_qr.hpp"
 
 #include <dirent.h>
 #include <3ds/applets/swkbd.h>
@@ -75,6 +76,12 @@ namespace
     int settingsItem = 0;
     int updaterSelection = 0;
     bool updatePrompt = false;
+    bool themeManagerOpen = false;
+    bool themeDeleteConfirm = false;
+    char importedThemeNames[16][48] = {};
+    int importedThemeCount = 0;
+    int importedThemeSelected = 0;
+    int importedThemeScroll = 0;
 
     struct SimpleEntry
     {
@@ -147,6 +154,98 @@ namespace
     {
         std::snprintf(statusMessage, sizeof(statusMessage), "%s", value);
     }
+    void LoadImportedThemes()
+    {
+        importedThemeCount = importedThemeSelected = importedThemeScroll = 0;
+        DIR* directory = opendir("sdmc:/3ds/3DSML/themes");
+        if (!directory) return;
+        struct dirent* item = nullptr;
+        while ((item = readdir(directory)) && importedThemeCount < 16)
+        {
+            if (!item->d_name[0] || item->d_name[0] == '.') continue;
+            char folder[224] = {};
+            std::snprintf(folder, sizeof(folder), "sdmc:/3ds/3DSML/themes/%.47s", item->d_name);
+            struct stat info = {};
+            if (stat(folder, &info) != 0 || !S_ISDIR(info.st_mode)) continue;
+            char sentinel[256] = {};
+            std::snprintf(sentinel, sizeof(sentinel), "%s/.incomplete", folder);
+            if (stat(sentinel, &info) == 0) continue;
+            std::snprintf(importedThemeNames[importedThemeCount++], 48, "%.47s", item->d_name);
+        }
+        closedir(directory);
+        for (int i = 0; i < importedThemeCount; ++i)
+            for (int j = i + 1; j < importedThemeCount; ++j)
+                if (std::strcmp(importedThemeNames[i], importedThemeNames[j]) > 0)
+                {
+                    char temp[48] = {};
+                    std::memcpy(temp, importedThemeNames[i], 48);
+                    std::memcpy(importedThemeNames[i], importedThemeNames[j], 48);
+                    std::memcpy(importedThemeNames[j], temp, 48);
+                }
+    }
+
+    bool DeleteImportedTheme(int index)
+    {
+        if (index < 0 || index >= importedThemeCount) return false;
+        char folder[224] = {};
+        std::snprintf(folder, sizeof(folder), "sdmc:/3ds/3DSML/themes/%.47s", importedThemeNames[index]);
+        const char* names[] = {"body_LZ.bin","music.bcstm","preview.png","background_top.png",
+            "background_bottom.png","background_top.rgb565","background_bottom.rgb565","theme.ini"};
+        for (unsigned i = 0; i < sizeof(names)/sizeof(names[0]); ++i)
+        {
+            char path[256] = {};
+            std::snprintf(path, sizeof(path), "%s/%s", folder, names[i]);
+            std::remove(path);
+        }
+        if (rmdir(folder) != 0) return false;
+        LoadImportedThemes();
+        return true;
+    }
+
+    void ImportAnemoneTheme()
+    {
+        char url[256] = {}, error[112] = {};
+        UI::DrawLoadingScreen("Anemone import", "Opening outer camera");
+        if (!ThemeQR::ScanHttpsUrl(url, sizeof(url), error, sizeof(error)))
+        {
+            SetStatus(error);
+            return;
+        }
+        mkdir("sdmc:/3ds", 0777);
+        mkdir("sdmc:/3ds/3DSML", 0777);
+        mkdir("sdmc:/3ds/3DSML/themes", 0777);
+        const char* zipPath = "sdmc:/3ds/3DSML/theme-import.zip";
+        UI::DrawLoadingScreen("Anemone import", "Downloading theme ZIP");
+        if (!DownloadStoreFile(url, zipPath))
+        {
+            SetStatus(storeMessage);
+            std::remove(zipPath);
+            return;
+        }
+        char output[224] = {};
+        bool found = false;
+        for (unsigned slot = 1; slot <= 99; ++slot)
+        {
+            std::snprintf(output, sizeof(output), "sdmc:/3ds/3DSML/themes/Anemone Theme %02u", slot);
+            struct stat info = {};
+            if (stat(output, &info) != 0) { found = true; break; }
+        }
+        if (!found)
+        {
+            SetStatus("Theme storage is full");
+            std::remove(zipPath);
+            return;
+        }
+        UI::DrawLoadingScreen("Anemone import", "Validating theme archive");
+        const char* folderName = std::strrchr(output, '/');
+        folderName = folderName ? folderName + 1 : "Anemone Theme";
+        const bool imported = ThemeAssets::ImportAnemoneZip(zipPath, output, folderName,
+            url, error, sizeof(error));
+        std::remove(zipPath);
+        if (!imported) SetStatus(error);
+        else { LoadImportedThemes(); SetStatus("Anemone theme imported"); }
+    }
+
 
     void DrawStoreTransferProgress(const char*, u32 downloaded, u32 total)
     {
@@ -2216,6 +2315,25 @@ namespace
 
     void DrawSettings(const UI::Palette& colors)
     {
+        if (themeManagerOpen)
+        {
+            UI::DrawText("Imported themes", 18, 18, 0.72f, colors.ink);
+            UI::DrawText("Anemone ZIP imports on SD", 18, 43, 0.35f, colors.muted);
+            if (!importedThemeCount) UI::DrawCenteredText("No imported themes yet", 160, 105, 0.48f, colors.muted);
+            for (int row = 0; row < 8; ++row)
+            {
+                const int index = importedThemeScroll + row;
+                if (index >= importedThemeCount) break;
+                const float y = 70.0f + row * 17.0f;
+                if (index == importedThemeSelected) UI::DrawSelection(12, y - 2, 284, 16);
+                UI::DrawText(importedThemeNames[index], 18, y, 0.36f,
+                    index == importedThemeSelected ? colors.panel : colors.ink);
+            }
+            UI::DrawText("Y Import QR   A Details   X Delete", 14, 213, 0.32f, colors.accentDark);
+            UI::DrawText("B Back", 14, 229, 0.32f, colors.muted);
+            if (themeDeleteConfirm) UI::DrawText("Press X again to confirm deletion", 14, 195, 0.31f, colors.accentDark);
+            return;
+        }
         UI::DrawButton("GENERAL", 8, 16, 72, settingsSection == 0);
         UI::DrawButton("THEMES", 84, 16, 72, settingsSection == 1);
         UI::DrawButton("CONSOLE", 160, 16, 72, settingsSection == 2);
@@ -2237,7 +2355,7 @@ namespace
         {
             UI::DrawText("Color preset", 18, 57, 0.42f, colors.muted);
             UI::DrawText(Settings::ThemeName(), 18, 74, 0.62f, colors.ink);
-            UI::DrawText("A Change preset", 18, 96, 0.34f, colors.accentDark);
+            UI::DrawText("A Change preset   Y Imported themes", 18, 96, 0.31f, colors.accentDark);
             UI::DrawText("Launcher layout", 18, 119, 0.42f, colors.muted);
             UI::DrawButton("REGULAR", 18, 137, 88, Settings::Current().layout == Settings::Layout::Regular);
             UI::DrawButton("LIST", 112, 137, 88, Settings::Current().layout == Settings::Layout::List);
@@ -2683,6 +2801,46 @@ namespace Modules
         if (app == Launcher::App::Settings)
         {
             if (UI::PopupVisible()) { if (pressed & (KEY_A | KEY_B)) UI::DismissPopup(); return app; }
+            if (themeManagerOpen)
+            {
+                if (pressed & KEY_B) { themeManagerOpen = false; themeDeleteConfirm = false; return app; }
+                if (pressed & KEY_UP && importedThemeSelected > 0) --importedThemeSelected;
+                if (pressed & KEY_DOWN && importedThemeSelected + 1 < importedThemeCount) ++importedThemeSelected;
+                if (importedThemeSelected < importedThemeScroll) importedThemeScroll = importedThemeSelected;
+                if (importedThemeSelected >= importedThemeScroll + 8) importedThemeScroll = importedThemeSelected - 7;
+                if (pressed & KEY_Y) { themeDeleteConfirm = false; ImportAnemoneTheme(); return app; }
+                if (pressed & KEY_A && importedThemeSelected < importedThemeCount)
+                {
+                    char path[256] = {};
+                    std::snprintf(path, sizeof(path), "sdmc:/3ds/3DSML/themes/%.47s/theme.ini", importedThemeNames[importedThemeSelected]);
+                    FILE* file = std::fopen(path, "rb");
+                    if (file)
+                    {
+                        char line[64] = {};
+                        if (std::fgets(line, sizeof(line), file))
+                            std::snprintf(statusMessage, sizeof(statusMessage), "%.63s", line);
+                        std::fclose(file);
+                    }
+                    else SetStatus("Imported theme selected");
+                    themeDeleteConfirm = false;
+                }
+                if (pressed & KEY_X && importedThemeSelected < importedThemeCount)
+                {
+                    if (!themeDeleteConfirm) { themeDeleteConfirm = true; SetStatus("Press X again to delete"); }
+                    else
+                    {
+                        SetStatus(DeleteImportedTheme(importedThemeSelected) ?
+                            "Imported theme deleted" : "Could not delete theme folder");
+                        themeDeleteConfirm = false;
+                    }
+                }
+                if (touchPressed && touch.py >= 68 && touch.py < 205)
+                {
+                    const int index = importedThemeScroll + (touch.py - 68) / 17;
+                    if (index < importedThemeCount) importedThemeSelected = index;
+                }
+                return app;
+            }
             int nextSection = settingsSection;
             if (pressed & (KEY_LEFT | KEY_L)) nextSection = (settingsSection + 3) % 4;
             if (pressed & (KEY_RIGHT | KEY_R)) nextSection = (settingsSection + 1) % 4;
@@ -2731,6 +2889,13 @@ namespace Modules
             }
             else if (settingsSection == 1)
             {
+                if (pressed & KEY_Y)
+                {
+                    themeManagerOpen = true;
+                    themeDeleteConfirm = false;
+                    LoadImportedThemes();
+                    return app;
+                }
                 if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
                 if (pressed & KEY_DOWN && settingsItem < (Settings::Current().layout == Settings::Layout::List ? 1 : 2)) ++settingsItem;
                 if ((pressed & KEY_A) && settingsItem == 0) { Settings::NextTheme(); Settings::Save(); }
