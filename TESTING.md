@@ -190,3 +190,12 @@ The Beta 4 feature checklist above covers current PNG conversion, theme previews
 - [ ] Test with the console date/time correct and the current Luma3DS `sdmc:/config/ssl/cacert.pem` bundle installed. TLS verification must remain enabled.
 - [ ] Confirm successful HTTPS requests to both GitHub and the Universal-DB raw catalog on an Original 3DS; if they still fail, retain the exact diagnostics rather than bypassing verification.
 
+
+
+## Beta 5 exit / audio cleanup verification
+
+- [ ] Launch Beta 5 with OpenDSP selected, then quit with START and confirm the HOME Menu returns without a crash dump.
+- [ ] Repeat with the personal DSP firmware backend selected.
+- [ ] Repeat with audio disabled; confirm shutdown remains clean.
+- [ ] Enter and leave Music or a theme with BCSTM playback active, then quit; confirm module streams stop before the DSP backend exits.
+- [ ] Confirm startup cancellation from the audio setup screen also exits cleanly.
