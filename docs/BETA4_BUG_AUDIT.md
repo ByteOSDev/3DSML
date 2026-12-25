@@ -48,3 +48,15 @@ Status: fixes committed; compilation and physical-console testing are still requ
 2. Build the CIA locally with the required packaging tools.
 3. Test all list scroll windows, touch hitboxes, rename collisions, malformed drawing files, WAV/OGG/MP3 playback, and updater behavior on an Original 3DS.
 4. Verify the resulting CIA and 3DSX assets before creating the Beta 4 GitHub release and QR codes.
+
+
+## Beta 4 follow-up — 2026-12-25
+
+- The launcher now has eight entries; the separate 3D Viewer app has been removed.
+- Stereoscopic separation is applied to the full top-screen UI, including the launcher, modules, status bar, transitions, and loading screens. The lower touchscreen remains 2D.
+- List view draws app-specific vector icons. Theme settings support D-pad navigation and Left/Right option changes without touchscreen input.
+- Layout changes show a loading screen. Grid row controls/caption are restricted to Grid layout.
+- Leaving the old 3D viewer can no longer leave the app in its 3D rendering path; physical confirmation is still required.
+- Store now fetches the raw Universal-DB catalog and parses its current nested script-file structure. HTML responses are rejected explicitly.
+- Updater TLS diagnostics include the failing result code and the Luma3DS CA-bundle path. A certificate-verification failure still requires a correct console clock/current CA bundle and physical testing; TLS verification remains enabled.
+- CI compiled and verified 3DSX/ELF on `ab50b6a`. CIA packaging and Original 3DS runtime tests remain pending.
