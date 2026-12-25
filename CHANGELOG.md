@@ -16,10 +16,13 @@
 - Removed the separate 3D viewer rendering path associated with the white-screen-on-exit issue.
 - Rejected HTML error pages before attempting to parse them as UniStore JSON.
 - Removed URL query strings from downloaded Store filenames.
+- Replaced the incorrect five-bar PTMU-to-percentage conversion with MCUHWC's actual 0–100 battery reading, matching Rosalina's percentage.
+- Battery percentage now refreshes periodically, the battery icon fill reflects the measured charge, and charging is indicated separately.
+- Failed battery reads display `--%` instead of incorrectly reporting 100%.
 - Improved updater TLS diagnostics to include the result code and the Luma3DS CA bundle location; certificate verification remains enabled.
 
 ### Validation
-- GitHub Actions passed on commit `ab50b6a`; 3DSX and ELF outputs were verified and uploaded. The later launcher cleanup and startup/update stereo-screen changes are awaiting a final CI run.
+- GitHub Actions passed on commit `ab50b6a`; 3DSX and ELF outputs were verified and uploaded. The later launcher cleanup, startup/update stereo-screen changes, and battery-reporting changes are awaiting a final CI run.
 - CIA packaging was skipped because `makerom` is not installed in the CI container.
 - Physical Original 3DS validation, including stereo rendering, Store networking, and updater TLS, remains outstanding.
 
