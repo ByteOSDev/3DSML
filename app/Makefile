@@ -113,6 +113,7 @@ opendsp:
 	@if [ ! -d "$(OPENDSP_DIR)/.git" ]; then git clone https://github.com/Cellenseres/OpenDSP.git "$(OPENDSP_DIR)"; fi
 	@git -C "$(OPENDSP_DIR)" fetch --depth 1 origin "$(OPENDSP_COMMIT)"
 	@git -C "$(OPENDSP_DIR)" checkout --detach "$(OPENDSP_COMMIT)"
+	@mkdir -p "$(OPENDSP_DIR)/library/build/aac" "$(OPENDSP_DIR)/library/build/audio" "$(OPENDSP_DIR)/library/build/third_party"
 	@$(MAKE) --no-print-directory -C "$(OPENDSP_DIR)/library"
 
 cia: $(OUTPUT).cia
