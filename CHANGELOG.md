@@ -5,7 +5,7 @@
 ## 0.4.0 Beta 4 follow-up — 2026-12-25
 
 ### Changed
-- Removed the standalone 3D Viewer launcher app; the full top-screen 3DSML interface now uses slider-controlled stereoscopic rendering.
+- Removed the standalone 3D Viewer launcher app, its shader/source files, and sample OBJ assets; the full top-screen 3DSML interface now uses slider-controlled stereoscopic rendering.
 - Added distinct vector app icons to List view.
 - Added D-pad-only theme settings navigation and direct Left/Right option changes.
 - Added loading screens when changing launcher layouts.
@@ -19,7 +19,7 @@
 - Improved updater TLS diagnostics to include the result code and the Luma3DS CA bundle location; certificate verification remains enabled.
 
 ### Validation
-- GitHub Actions passed on commit `ab50b6a`; 3DSX and ELF outputs were verified and uploaded.
+- GitHub Actions passed on commit `ab50b6a`; 3DSX and ELF outputs were verified and uploaded. The later launcher cleanup and startup/update stereo-screen changes are awaiting a final CI run.
 - CIA packaging was skipped because `makerom` is not installed in the CI container.
 - Physical Original 3DS validation, including stereo rendering, Store networking, and updater TLS, remains outstanding.
 
