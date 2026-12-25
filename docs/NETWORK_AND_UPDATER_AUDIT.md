@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-23  
 **Target:** Original Nintendo 3DS (ARMv6K / libctru)  
-**Status:** Source review only. The current main-branch changes have not yet been compiled or tested on hardware. The battery percentage now uses larger high-contrast text. A shared loading screen is shown before Store, Updater, and Power operations; download progress callbacks continue to provide transfer progress where implemented.
+**Status:** Source review and CI compile passed on `ab50b6a`; physical Original 3DS network and UI testing remains pending. The battery percentage now uses larger high-contrast text. A shared loading screen is shown before Store, Updater, and Power operations; download progress callbacks continue to provide transfer progress where implemented.
 
 ## Confirmed issues carried forward from beta.13
 
@@ -110,3 +110,12 @@ These are source-level corrections only. They still require compilation and phys
 - Music and YACM previously drew every entry into a fixed-height screen region without a corresponding scrolling window; later entries were clipped and touch coordinates could select the wrong item. Both lists now show bounded visible windows, scroll with D-pad navigation, and map touch rows to the current scroll offset.
 
 - CIA, general-file, and note rename operations previously relied on `rename()` without checking whether the destination already existed; on the SD filesystem this could replace an existing file. They now reject same-name operations and existing destinations before renaming.
+
+
+## Beta 4 follow-up — 2026-12-25
+
+- The default catalog now uses the raw Universal-DB file at `https://raw.githubusercontent.com/Universal-Team/db/master/docs/unistore/universal-db.unistore`, avoiding an HTML website response.
+- The Store parser now walks the current `storeContent` array as individual JSON objects and reads download URLs from nested `script[].file` entries. It still intentionally limits the in-memory list to 24 downloadable entries and is not a complete general-purpose JSON parser.
+- Catalog HTML responses are identified before JSON parsing. A new versioned local catalog filename avoids silently reusing an older downloaded catalog.
+- The updater now prints the exact TLS result code. Result `0xD8A0A03C` means the 3DS HTTP service failed to verify the HTTPS server certificate; check the console clock and the current Luma3DS CA bundle at `sdmc:/config/ssl/cacert.pem`. The application does not disable certificate verification. This device-side trust issue cannot be confirmed fixed until tested with the user's installed CA bundle and the actual console result code.
+- GitHub Actions successfully compiled and verified the 3DSX/ELF outputs on `ab50b6a`. CIA packaging remains dependent on a local `makerom` installation.
