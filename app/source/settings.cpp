@@ -449,7 +449,7 @@ namespace Settings
             if (static_cast<u32>(result) == 0xDBA0A03C ||
                 static_cast<u32>(result) == 0xD8A0A03C)
                 std::snprintf(updateMessage, sizeof(updateMessage),
-                    "TLS 0x%08lX; roots:%u Luma:%u; check clock/CA",
+                    "TLS 0x%08lX; roots:%u Luma:%u%s; check clock",
                     static_cast<unsigned long>(result),
                     Network::TrustedCertificateCount(),
                     Network::LumaBundleCertificateCount(),
