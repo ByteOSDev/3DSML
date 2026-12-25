@@ -1,5 +1,19 @@
 # Version history
 
+## 0.4.0 Beta 5 — v0.4.0-beta.5
+
+### Fixed
+- Recentered the Help question-mark and Music note launcher artwork.
+- Added per-section stereoscopic depth levels to launcher backgrounds, headings, tiles, icons, labels, and navigation details.
+
+### Improved
+- Updater and Store certificate failures now report how many trusted roots were loaded and whether the Luma3DS CA bundle was found, making `0xD8A0A03C` failures easier to diagnose.
+- Kept HTTPS certificate verification enabled; the TLS error is not considered resolved until the reported trust-store counts and a real-console request are checked.
+
+### Validation
+- Beta 5 changes require a fresh devkitARM build and Original 3DS testing, including visual 3D-depth checks and Store/Updater HTTPS requests.
+- A successful desktop/CI compile does not establish that the console's clock or CA bundle is current.
+
 ## 0.4.0 Beta 4 — v0.4.0-beta.4
 
 ## 0.4.0 Beta 4 follow-up — 2026-12-25
