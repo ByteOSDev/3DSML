@@ -121,15 +121,12 @@ The current build includes eight built-in color presets and three launcher layou
 
 ## Stereoscopic interface
 
-The physical 3D slider controls a subtle left/right image separation for the
-entire top-screen interface. This includes the launcher, module screens,
-status bar, transitions, and loading screens. The bottom touchscreen remains
-2D. The separate 3D Viewer launcher app was removed; stereoscopic rendering is
+The physical 3D slider controls stereoscopic separation across the entire top-screen interface. The launcher uses separate depth levels for its background, headings, tiles, artwork, labels, and navigation details, while module screens, status bar, transitions, and loading screens retain the shared stereo effect. The bottom touchscreen remains 2D. The separate 3D Viewer launcher app was removed; stereoscopic rendering is
 now part of the main 3DSML interface.
 
 ## Installation and testing
 
-Version 0.4.0-beta.4 is intended for development testing only. The clean devkitARM CI build passed and verified the 3DSX/ELF outputs; CIA packaging requires a local `makerom` installation. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
+Version 0.4.0-beta.5 is intended for development testing only. The clean devkitARM CI build passed and verified the 3DSX/ELF outputs; CIA packaging requires a local `makerom` installation. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
 
 Do not install an unverified CIA or assume that a successful compile proves runtime compatibility. See [TESTING.md](TESTING.md) for the explicit physical-test checklist and remaining claims.
 
