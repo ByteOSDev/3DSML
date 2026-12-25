@@ -2,7 +2,7 @@
 
 ## Beta 4 regression checks
 
-The clean devkitARM CI build passed on commit `ab50b6a`; the `.3dsx` and ELF outputs were verified. CIA packaging was skipped because `makerom` is not installed in the CI container. Physical Original 3DS validation remains pending.
+The earlier devkitARM CI build passed on commit `ab50b6a`; the final Beta 4 follow-up build is pending. CIA packaging was skipped because `makerom` is not installed in the CI container. Physical Original 3DS validation remains pending.
 
 - [ ] Build cleanly with the current devkitPro toolchain; review all warnings.
 - [ ] In Regular layout with Wide spacing, touch-select the full last visible tile, including its right edge.
@@ -12,6 +12,10 @@ The clean devkitARM CI build passed on commit `ab50b6a`; the `.3dsx` and ELF out
 - [ ] Confirm the Grid row-count caption is visible only when Grid is selected.
 - [ ] Confirm List view shows an icon glyph beside every app name.
 - [ ] Confirm a short loading screen appears when switching Regular/List/Grid layouts.
+- [ ] Compare the 3DSML battery percentage with Rosalina at several charge levels; both should agree within the integer rounding of the displayed percentage.
+- [ ] Confirm the battery fill width matches the measured percentage and is not always full.
+- [ ] Confirm charging is indicated only while charging, and that a failed MCUHWC read displays `--%` rather than a fabricated value.
+- [ ] Confirm battery and charging readings update periodically without excessive service calls.
 - [ ] Confirm Music top-screen status reports the selected track/playback result accurately.
 - [ ] Confirm Notes top-screen status no longer describes implemented editing/drawing as future work.
 - [ ] Confirm M4A files are not listed as playable tracks.
@@ -68,10 +72,10 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 ## Stereoscopic interface and launcher settings (Beta 4 follow-up)
 
 - [ ] Set the physical 3D slider to minimum, middle, and maximum; confirm the top-screen UI separation follows the slider.
-- [ ] Verify the startup audio setup and updater download-progress screens also render in both top-screen eyes.
 - [ ] Check the launcher, Settings, YACM, Music, Notes, Power, Store, Help, and Updater top screens at each slider setting.
 - [ ] Confirm the top-screen background, text, status bar, transitions, and loading screens remain aligned and readable in both eyes.
 - [ ] Confirm the bottom touchscreen remains 2D and its touch targets do not shift.
+- [ ] Verify the startup audio setup and updater download-progress screens also render in both top-screen eyes.
 - [ ] Verify the startup audio setup and updater download-progress screens also render in both top-screen eyes.
 - [ ] Open and close modules repeatedly; confirm no white screen or stale 3D render state appears.
 - [ ] In List view, verify all eight apps show distinct colored glyph icons.
