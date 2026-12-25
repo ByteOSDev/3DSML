@@ -18,6 +18,8 @@ namespace
     int batteryPercent = -1;
     bool batteryCharging = false;
     float stereoOffset = 0.0f;
+    float stereoEyeOffset = 0.0f;
+    float stereoDepthMultiplier = 1.0f;
     bool popupVisible = false;
     unsigned long long uiFrame = 0;
     char popupTitle[48] = {};
@@ -481,7 +483,17 @@ namespace UI
 
     void SetStereoOffset(float pixels)
     {
+        stereoEyeOffset = pixels;
+        stereoDepthMultiplier = 1.0f;
         stereoOffset = pixels;
+    }
+
+    void SetStereoDepth(float multiplier)
+    {
+        if (multiplier < 0.0f) multiplier = 0.0f;
+        if (multiplier > 3.0f) multiplier = 3.0f;
+        stereoDepthMultiplier = multiplier;
+        stereoOffset = stereoEyeOffset * stereoDepthMultiplier;
     }
 
     void FillRect(float x, float y, float width, float height, u32 color)
