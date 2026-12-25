@@ -573,7 +573,7 @@ namespace UI
             DrawLine(374.0f, 13.0f, 377.0f, 13.0f, 1.5f, icon);
             DrawLine(377.0f, 13.0f, 374.0f, 18.0f, 1.5f, icon);
         }
-        char batteryText[8] = {};
+        char batteryText[16] = {};
         if (batteryPercent >= 0)
             std::snprintf(batteryText, sizeof(batteryText), "%d%%", batteryPercent);
         else
