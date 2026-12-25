@@ -18,7 +18,6 @@ The clean devkitARM CI build passed on commit `ab50b6a`; the `.3dsx` and ELF out
 - [ ] Test Ogg/MP3 files with supported and unsupported sample rates/channel counts; malformed metadata must fail cleanly without large allocation.
 - [ ] Test WAV files with out-of-range sample rates, invalid block alignment, and partial sample frames; playback must reject them.
 - [ ] Confirm directories named with audio/note extensions are not shown as library files.
-- [ ] Test OBJ face indices at integer boundaries, malformed `v/vt/vn` forms, NaN/Inf coordinates, and extreme vertex values; invalid models must fail safely.
 - [ ] Confirm automatic update checks do not run while Wi-Fi is disconnected and run after Wi-Fi becomes available.
 - [ ] Refresh the default Universal-DB catalog from the raw UniStore URL and confirm current `storeContent` entries with nested `script[].file` links are parsed.
 - [ ] Confirm HTML responses are rejected with a clear catalog error rather than parsed as UniStore JSON.
@@ -59,8 +58,6 @@ The clean devkitARM CI build passed on commit `ab50b6a`; the `.3dsx` and ELF out
 - [ ] Open Title actions, switch between Details and Delete title, and verify a previous delete confirmation never carries to a different action. Do not test deletion on important titles.
 - [ ] Refresh the title list and verify selection and scrolling remain in range.
 - [ ] Confirm the 3D slider changes stereo depth smoothly from minimum to maximum, with no visible split when disabled.
-- [ ] Load the bundled sample cube and at least one small external OBJ/MTL model.
-- [ ] Verify malformed OBJ files fail without crashing and restore the built-in cube.
 - [ ] Test WAV files with malformed or truncated RIFF chunks and confirm playback rejects them cleanly.
 - [ ] With a newer beta installed and Stable only selected, confirm the updater does not offer an older stable release as an update.
 
@@ -75,6 +72,7 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 - [ ] Check the launcher, Settings, YACM, Music, Notes, Power, Store, Help, and Updater top screens at each slider setting.
 - [ ] Confirm the top-screen background, text, status bar, transitions, and loading screens remain aligned and readable in both eyes.
 - [ ] Confirm the bottom touchscreen remains 2D and its touch targets do not shift.
+- [ ] Verify the startup audio setup and updater download-progress screens also render in both top-screen eyes.
 - [ ] Open and close modules repeatedly; confirm no white screen or stale 3D render state appears.
 - [ ] In List view, verify all eight apps show distinct colored glyph icons.
 - [ ] Navigate Theme settings using only Up/Down, Left/Right, and A; change the preset, layout, Grid row count, and Regular spacing.
