@@ -125,7 +125,7 @@ namespace
     bool wasMusicModule = false;
     bool musicPaused = false;
     constexpr const char* DEFAULT_UNISTORE_URL =
-        "https://db.universal-team.net/unistore/universal-db.unistore";
+        "https://db.universal-team.net/unistore/universal-db-beta.unistore";
     char storeMessage[96] = "Universal-DB ready";
     struct StoreEntry
     {
@@ -496,12 +496,26 @@ namespace
             std::snprintf(storeMessage, sizeof(storeMessage), "Catalog is too large");
             return;
         }
+        const char* firstContent = data;
+        while (firstContent < data + length &&
+            (*firstContent == ' ' || *firstContent == '\\t' ||
+             *firstContent == '\\r' || *firstContent == '\\n'))
+            ++firstContent;
+        if (firstContent < data + length && *firstContent == '<')
+        {
+            std::free(data);
+            storeLoaded = false;
+            std::snprintf(storeMessage, sizeof(storeMessage),
+                "Server returned HTML, not a UniStore catalog");
+            return;
+        }
         const char* content = std::strstr(data, "\"storeContent\"");
         if (!content)
         {
             std::free(data);
             storeLoaded = false;
-            std::snprintf(storeMessage, sizeof(storeMessage), "Invalid UniStore catalog");
+            std::snprintf(storeMessage, sizeof(storeMessage),
+                "Catalog has no storeContent JSON field");
             return;
         }
         const char* cursor = content;
