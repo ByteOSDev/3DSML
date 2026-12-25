@@ -365,14 +365,24 @@ namespace Settings
     static void DrawUpdateProgress(u32 downloaded, u32 total)
     {
         const UI::Palette& colors = UI::Colors();
+        const float stereoDepth = osGet3DSliderState() * 1.5f;
+        gfxSet3D(stereoDepth > 0.0f);
         UI::BeginFrame();
         C2D_TargetClear(UI::TopTarget(), colors.background);
+        C2D_TargetClear(UI::TopRightTarget(), colors.background);
         C2D_SceneBegin(UI::TopTarget());
+        UI::SetStereoOffset(-stereoDepth);
+        UI::DrawStatusBar();
+        UI::DrawText("3DSML update", 18, 52, 0.82f, colors.ink);
+        UI::DrawText("Downloading update package", 18, 91, 0.48f, colors.muted);
+        C2D_SceneBegin(UI::TopRightTarget());
+        UI::SetStereoOffset(stereoDepth);
         UI::DrawStatusBar();
         UI::DrawText("3DSML update", 18, 52, 0.82f, colors.ink);
         UI::DrawText("Downloading update package", 18, 91, 0.48f, colors.muted);
         C2D_TargetClear(UI::BottomTarget(), colors.background);
         C2D_SceneBegin(UI::BottomTarget());
+        UI::SetStereoOffset(0.0f);
         UI::FillRect(18, 82, 284, 16, colors.line);
         float fraction = total ? static_cast<float>(downloaded) /
             static_cast<float>(total) : 0.0f;
@@ -389,6 +399,7 @@ namespace Settings
                 static_cast<unsigned long>(downloaded / 1024));
         UI::DrawCenteredText(progress, 160, 116, 0.46f, colors.ink);
         UI::DrawText("Please keep the system awake.", 18, 158, 0.38f, colors.muted);
+        UI::SetStereoOffset(0.0f);
         UI::EndFrame();
     }
 
