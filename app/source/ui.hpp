@@ -26,6 +26,7 @@ namespace UI
     C3D_RenderTarget* TopRightTarget();
     C3D_RenderTarget* BottomTarget();
 
+    void SetStereoOffset(float pixels);
     void FillRect(float x, float y, float width, float height, u32 color);
     void DrawLine(float x0, float y0, float x1, float y1, float thickness, u32 color);
     void DrawText(const char* value, float x, float y, float scale, u32 color);
