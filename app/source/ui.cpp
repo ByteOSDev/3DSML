@@ -14,6 +14,7 @@ namespace
     C3D_RenderTarget* topRightTarget = nullptr;
     C3D_RenderTarget* bottomTarget = nullptr;
     bool ptmuReady = false;
+    float stereoOffset = 0.0f;
     bool popupVisible = false;
     unsigned long long uiFrame = 0;
     char popupTitle[48] = {};
@@ -336,7 +337,7 @@ namespace UI
         if (previewReady)
         {
             const C2D_Image image = { &previewTexture, &previewSub };
-            C2D_DrawImageAt(image, x, y, 0.0f, nullptr, width / 400.0f, height / 240.0f);
+            C2D_DrawImageAt(image, x + stereoOffset, y, 0.0f, nullptr, width / 400.0f, height / 240.0f);
         }
         else
             DrawCenteredText("No converted artwork", x + width / 2.0f,
@@ -358,7 +359,7 @@ namespace UI
         if (topScreen && importedTopReady)
         {
             const C2D_Image image = { &importedTopTexture, &importedTopSub };
-            C2D_DrawImageAt(image, 0.0f, 0.0f, 0.0f);
+            C2D_DrawImageAt(image, stereoOffset, 0.0f, 0.0f);
         }
         else if (!topScreen && importedBottomReady)
         {
@@ -462,14 +463,19 @@ namespace UI
         return bottomTarget;
     }
 
+    void SetStereoOffset(float pixels)
+    {
+        stereoOffset = pixels;
+    }
+
     void FillRect(float x, float y, float width, float height, u32 color)
     {
-        C2D_DrawRectSolid(x, y, 0.5f, width, height, color);
+        C2D_DrawRectSolid(x + stereoOffset, y, 0.5f, width, height, color);
     }
 
     void DrawLine(float x0, float y0, float x1, float y1, float thickness, u32 color)
     {
-        C2D_DrawLine(x0, y0, color, x1, y1, color, thickness, 0.5f);
+        C2D_DrawLine(x0 + stereoOffset, y0, color, x1 + stereoOffset, y1, color, thickness, 0.5f);
     }
 
     void DrawText(const char* value, float x, float y, float scale, u32 color)
@@ -480,7 +486,7 @@ namespace UI
         C2D_Text text = {};
         C2D_TextParse(&text, textBuffer, value);
         C2D_TextOptimize(&text);
-        C2D_DrawText(&text, C2D_WithColor, x, y, 0.5f, scale, scale, color);
+        C2D_DrawText(&text, C2D_WithColor, x + stereoOffset, y, 0.5f, scale, scale, color);
     }
 
     void DrawCenteredText(const char* value, float centerX, float y, float scale, u32 color)
@@ -491,7 +497,7 @@ namespace UI
         C2D_Text text = {};
         C2D_TextParse(&text, textBuffer, value);
         C2D_TextOptimize(&text);
-        C2D_DrawText(&text, C2D_WithColor, centerX - text.width * scale / 2.0f,
+        C2D_DrawText(&text, C2D_WithColor, centerX + stereoOffset - text.width * scale / 2.0f,
             y, 0.5f, scale, scale, color);
     }
 
@@ -550,12 +556,21 @@ namespace UI
             BeginFrame();
             C2D_TargetClear(TopTarget(), colors.background);
             C2D_SceneBegin(TopTarget());
+            SetStereoOffset(-1.5f);
+            DrawStatusBar();
+            DrawCenteredText(title ? title : "Loading", 200, 76, 0.82f, colors.ink);
+            DrawCenteredText(message ? message : "Please wait", 200, 116, 0.42f, colors.muted);
+
+            C2D_TargetClear(TopRightTarget(), colors.background);
+            C2D_SceneBegin(TopRightTarget());
+            SetStereoOffset(1.5f);
             DrawStatusBar();
             DrawCenteredText(title ? title : "Loading", 200, 76, 0.82f, colors.ink);
             DrawCenteredText(message ? message : "Please wait", 200, 116, 0.42f, colors.muted);
 
             C2D_TargetClear(BottomTarget(), colors.background);
             C2D_SceneBegin(BottomTarget());
+            SetStereoOffset(0.0f);
             const float centerX = 160.0f;
             const float centerY = 105.0f;
             for (int dot = 0; dot < 8; ++dot)
@@ -567,6 +582,7 @@ namespace UI
             }
             DrawCenteredText("3DSML", 160, 132, 0.42f, colors.muted);
             EndFrame();
+            SetStereoOffset(0.0f);
             gspWaitForVBlank();
         }
     }
