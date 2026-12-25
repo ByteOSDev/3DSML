@@ -169,7 +169,7 @@ namespace Launcher
                 const float y = 66.0f + i * 18.0f;
                 if (i == selectedId) UI::DrawSelection(10, y - 2, 300, 17);
                 UI::FillRect(15, y, 16, 15, colors[i]);
-                char iconLabel[2] = { names[i][0], '\\0' };
+                char iconLabel[2] = { names[i][0], '\0' };
                 UI::DrawCenteredText(iconLabel, 23, y + 2, 0.30f, C2D_Color32(255, 255, 255, 255));
                 UI::DrawText(names[i], 40, y + 1, 0.43f, i == selectedId ? palette.panel : palette.ink);
                 UI::DrawText(descriptions[i], 154, y + 2, 0.31f, i == selectedId ? palette.panel : palette.muted);
