@@ -178,3 +178,15 @@ The Beta 4 feature checklist above covers current PNG conversion, theme previews
 - Confirm malformed ZIPs, encrypted entries, symlinks, duplicate asset names, traversal paths, oversized archives, invalid PNG signatures, and invalid BCSTM signatures are rejected.
 - Confirm failed imports remove their staging folder and partial files.
 - Confirm imported theme deletion removes generated RGB565 textures and clears all assignments that refer to the deleted theme.
+
+
+## Beta 5 verification
+
+- [ ] Confirm Help question-mark and Music note launcher artwork are visually centered in Regular, List, and Grid layouts.
+- [ ] With the 3D slider enabled, verify that launcher background, heading, app tile, icon, label, and navigation layers have distinct but comfortable depth; confirm no clipping or eye strain and that 2D mode remains aligned.
+- [ ] Trigger an updater HTTPS request and record the TLS result, trusted-root count, Luma3DS CA-bundle presence, and parsed Luma certificate count.
+- [ ] Trigger the Store catalog HTTPS request and record the same trust-store diagnostics.
+- [ ] Confirm `0xD8A0A03C` is reported as certificate verification failure, not network-offline or HTTP-status failure.
+- [ ] Test with the console date/time correct and the current Luma3DS `sdmc:/config/ssl/cacert.pem` bundle installed. TLS verification must remain enabled.
+- [ ] Confirm successful HTTPS requests to both GitHub and the Universal-DB raw catalog on an Original 3DS; if they still fail, retain the exact diagnostics rather than bypassing verification.
+
