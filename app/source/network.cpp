@@ -6,6 +6,9 @@
 namespace
 {
     constexpr const char* LUMA_CA_BUNDLE = "sdmc:/config/ssl/cacert.pem";
+    unsigned trustedCertificateCount = 0;
+    unsigned lumaBundleCertificateCount = 0;
+    bool lumaBundleAvailable = false;
 
     int Base64Value(char value)
     {
@@ -48,7 +51,11 @@ namespace
     {
         FILE* file = std::fopen(LUMA_CA_BUNDLE, "rb");
         if (!file)
+        {
+            lumaBundleAvailable = false;
             return 0;
+        }
+        lumaBundleAvailable = true;
 
         char line[512] = {};
         char encoded[8192] = {};
@@ -101,6 +108,10 @@ namespace
 
 namespace Network
 {
+    unsigned TrustedCertificateCount() { return trustedCertificateCount; }
+    unsigned LumaBundleCertificateCount() { return lumaBundleCertificateCount; }
+    bool LumaBundleAvailable() { return lumaBundleAvailable; }
+
     Result AddTrustedCertificates(httpcContext* context)
     {
         if (!context)
@@ -122,12 +133,17 @@ namespace Network
         {
             const Result result = httpcAddDefaultCert(context, root);
             if (R_SUCCEEDED(result))
+            {
                 ++added;
+                ++trustedCertificateCount;
+            }
             else if (R_SUCCEEDED(firstError))
                 firstError = result;
         }
 
-        added += AddLumaPemBundle(context);
+        lumaBundleCertificateCount = AddLumaPemBundle(context);
+        trustedCertificateCount += lumaBundleCertificateCount;
+        added += lumaBundleCertificateCount;
         // Keep normal TLS certificate verification enabled. If no trusted
         // root could be loaded, return the first SSL service error.
         return added > 0 ? 0 : (R_FAILED(firstError) ? firstError : -1);
