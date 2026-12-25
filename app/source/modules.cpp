@@ -19,6 +19,7 @@
 #include <sys/statvfs.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <ctime>
 #include <cstdlib>
 #include <cstdio>
 #include <cstring>
@@ -78,6 +79,15 @@ namespace
     int settingsItem = 0;
     int updaterSelection = 0;
     bool updatePrompt = false;
+    bool networkRepairOpen = false;
+    bool networkRepairChecked = false;
+    bool networkRepairClockOk = false;
+    bool networkRepairCaPresent = false;
+    bool networkRepairCaMalformed = false;
+    unsigned networkRepairCaCount = 0;
+    u64 networkRepairCaSize = 0;
+    int networkRepairHelp = 0;
+    char networkRepairDate[40] = "Not checked";
     bool themeManagerOpen = false;
     bool themeDeleteConfirm = false;
     char importedThemeNames[16][48] = {};
@@ -162,6 +172,120 @@ namespace
     void SetStatus(const char* value)
     {
         std::snprintf(statusMessage, sizeof(statusMessage), "%.63s", value);
+    }
+
+    void ScanNetworkRepair()
+    {
+        const std::time_t now = std::time(nullptr);
+        const std::tm* local = std::localtime(&now);
+        networkRepairClockOk = local && local->tm_year + 1900 >= 2024 &&
+            local->tm_year + 1900 <= 2037;
+        if (local)
+            std::strftime(networkRepairDate, sizeof(networkRepairDate),
+                "%Y-%m-%d %H:%M:%S", local);
+        else
+            std::snprintf(networkRepairDate, sizeof(networkRepairDate), "Unavailable");
+
+        constexpr const char* caPath = "sdmc:/config/ssl/cacert.pem";
+        struct stat info = {};
+        networkRepairCaPresent = stat(caPath, &info) == 0 &&
+            S_ISREG(info.st_mode) && info.st_size > 0;
+        networkRepairCaSize = networkRepairCaPresent ?
+            static_cast<u64>(info.st_size) : 0;
+        networkRepairCaCount = 0;
+        networkRepairCaMalformed = false;
+
+        if (networkRepairCaPresent && networkRepairCaSize <= 4ULL * 1024ULL * 1024ULL)
+        {
+            FILE* file = std::fopen(caPath, "rb");
+            if (!file)
+                networkRepairCaMalformed = true;
+            else
+            {
+                char line[512] = {};
+                bool inside = false;
+                unsigned blocks = 0;
+                while (std::fgets(line, sizeof(line), file))
+                {
+                    if (std::strstr(line, "-----BEGIN CERTIFICATE-----"))
+                    {
+                        if (inside) networkRepairCaMalformed = true;
+                        inside = true;
+                    }
+                    else if (std::strstr(line, "-----END CERTIFICATE-----"))
+                    {
+                        if (!inside) networkRepairCaMalformed = true;
+                        else
+                        {
+                            ++blocks;
+                            inside = false;
+                        }
+                    }
+                }
+                if (inside || blocks == 0) networkRepairCaMalformed = true;
+                networkRepairCaCount = blocks;
+                std::fclose(file);
+            }
+        }
+        else if (networkRepairCaPresent)
+            networkRepairCaMalformed = true;
+
+        networkRepairChecked = true;
+    }
+
+    void DrawNetworkRepair(const UI::Palette& colors)
+    {
+        UI::DrawText("Network repair", 14, 10, 0.62f, colors.ink);
+        if (networkRepairHelp == 1)
+        {
+            UI::DrawText("Clock synchronization", 14, 42, 0.46f, colors.accentDark);
+            UI::DrawText("Open Rosalina: L + DOWN + SELECT", 14, 72, 0.34f, colors.ink);
+            UI::DrawText("Miscellaneous options, then:", 14, 98, 0.34f, colors.ink);
+            UI::DrawText("Update date and time via NTP.", 14, 120, 0.34f, colors.ink);
+            UI::DrawText("Choose your current UTC offset.", 14, 146, 0.32f, colors.muted);
+            UI::DrawText("NTP updates the console clock.", 14, 169, 0.32f, colors.muted);
+            UI::DrawText("B Back", 14, 219, 0.36f, colors.accentDark);
+            return;
+        }
+        if (networkRepairHelp == 2)
+        {
+            UI::DrawText("CA bundle recovery", 14, 42, 0.46f, colors.accentDark);
+            UI::DrawText("Expected file:", 14, 70, 0.32f, colors.muted);
+            UI::DrawText("sdmc:/config/ssl/cacert.pem", 14, 89, 0.32f, colors.ink);
+            UI::DrawText("Use a trusted source to replace it.", 14, 119, 0.32f, colors.ink);
+            UI::DrawText("Back up the old file first.", 14, 142, 0.32f, colors.ink);
+            UI::DrawText("3DSML won't bypass TLS to fetch it.", 14, 169, 0.29f, colors.muted);
+            UI::DrawText("B Back", 14, 219, 0.36f, colors.accentDark);
+            return;
+        }
+
+        UI::DrawText(networkRepairChecked ? networkRepairDate : "Clock: press A to scan",
+            14, 39, 0.35f, colors.ink);
+        if (networkRepairChecked)
+            UI::DrawText(networkRepairClockOk ? "Clock looks plausible" :
+                "Clock looks incorrect; sync with Rosalina NTP", 14, 59, 0.29f,
+                networkRepairClockOk ? colors.accentDark : colors.muted);
+        if (!networkRepairChecked)
+            UI::DrawText("CA bundle: not checked", 14, 91, 0.33f, colors.muted);
+        else if (!networkRepairCaPresent)
+            UI::DrawText("CA bundle: MISSING", 14, 91, 0.35f, colors.accentDark);
+        else
+        {
+            char caLine[64] = {};
+            std::snprintf(caLine, sizeof(caLine), "CA bundle: %s; %u PEM certs",
+                networkRepairCaMalformed ? "INVALID FORMAT" : "found",
+                networkRepairCaCount);
+            UI::DrawText(caLine, 14, 91, 0.32f,
+                networkRepairCaMalformed ? colors.accentDark : colors.ink);
+            char sizeLine[48] = {};
+            std::snprintf(sizeLine, sizeof(sizeLine), "File size: %lu KB",
+                static_cast<unsigned long>(networkRepairCaSize / 1024));
+            UI::DrawText(sizeLine, 14, 111, 0.30f, colors.muted);
+        }
+        UI::DrawText("A  Scan clock + CA file", 14, 151, 0.34f, colors.accentDark);
+        UI::DrawText("X  Clock sync instructions", 14, 173, 0.32f, colors.ink);
+        UI::DrawText("Y  CA bundle recovery", 14, 194, 0.32f, colors.ink);
+        UI::DrawText("B  Back", 14, 219, 0.34f, colors.muted);
     }
     void LoadImportedThemes()
     {
@@ -2610,8 +2734,8 @@ namespace Modules
         if (app == Launcher::App::Updater)
         {
             UI::DrawText("Updater", 18, 48, 0.86f, colors.ink);
-            UI::DrawText("Checks only for 3DSML releases.", 18, 82, 0.48f, colors.muted);
-            UI::DrawText("Other apps and system components are not checked.", 18, 119,
+            UI::DrawText("3DSML updates and network diagnostics.", 18, 82, 0.45f, colors.muted);
+            UI::DrawText("Clock + CA repair tools are in this app.", 18, 119,
                 0.38f, colors.muted);
             UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
             return;
@@ -2676,14 +2800,20 @@ namespace Modules
         }
         if (app == Launcher::App::Updater)
         {
+            if (networkRepairOpen)
+            {
+                DrawNetworkRepair(colors);
+                return;
+            }
             UI::DrawText("Updater", 18, 12, 0.68f, colors.ink);
             UI::DrawButton("3DSML updates", 12, 43, 296, updaterSelection == 0);
             char channelLabel[48] = {};
             std::snprintf(channelLabel, sizeof(channelLabel), "Channel: %s",
                 Settings::UpdateChannelName());
             UI::DrawButton(channelLabel, 12, 76, 296, updaterSelection == 1);
-            UI::DrawText(Settings::UpdateMessage(), 18, 119, 0.38f, colors.accentDark);
-            UI::DrawText("A Select   X Check 3DSML   B Back", 10, 219, 0.38f, colors.muted);
+            UI::DrawButton("Network repair", 12, 109, 296, updaterSelection == 2);
+            UI::DrawText(Settings::UpdateMessage(), 18, 151, 0.33f, colors.accentDark);
+            UI::DrawText("A Select   X Check 3DSML   B Back", 10, 219, 0.36f, colors.muted);
             if (updatePrompt)
             {
                 UI::FillRect(18, 70, 284, 94, colors.line);
@@ -3166,6 +3296,26 @@ namespace Modules
         }
         if (app == Launcher::App::Updater)
         {
+            if (networkRepairOpen)
+            {
+                if (networkRepairHelp)
+                {
+                    if (pressed & KEY_B) networkRepairHelp = 0;
+                    return app;
+                }
+                if (pressed & KEY_B)
+                {
+                    networkRepairOpen = false;
+                    networkRepairHelp = 0;
+                }
+                else if (pressed & KEY_A)
+                    ScanNetworkRepair();
+                else if (pressed & KEY_X)
+                    networkRepairHelp = 1;
+                else if (pressed & KEY_Y)
+                    networkRepairHelp = 2;
+                return app;
+            }
             if (UI::PopupVisible())
             {
                 if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
@@ -3187,7 +3337,7 @@ namespace Modules
                 return app;
             }
             if (pressed & KEY_UP && updaterSelection > 0) --updaterSelection;
-            if (pressed & KEY_DOWN && updaterSelection < 1) ++updaterSelection;
+            if (pressed & KEY_DOWN && updaterSelection < 2) ++updaterSelection;
             if (pressed & KEY_A && updaterSelection == 0)
             {
                 UI::DrawLoadingScreen("Updater", "Checking 3DSML releases");
@@ -3200,6 +3350,12 @@ namespace Modules
             }
             if (pressed & KEY_A && updaterSelection == 1)
                 Settings::ToggleUpdateChannel();
+            if (pressed & KEY_A && updaterSelection == 2)
+            {
+                networkRepairOpen = true;
+                networkRepairHelp = 0;
+                ScanNetworkRepair();
+            }
             if (pressed & KEY_X)
             {
                 UI::DrawLoadingScreen("Updater", "Checking 3DSML releases");
