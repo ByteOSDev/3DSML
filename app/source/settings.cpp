@@ -449,8 +449,11 @@ namespace Settings
             if (static_cast<u32>(result) == 0xDBA0A03C ||
                 static_cast<u32>(result) == 0xD8A0A03C)
                 std::snprintf(updateMessage, sizeof(updateMessage),
-                    "TLS verification failed (0x%08lX). Check clock/CA: sdmc:/config/ssl/cacert.pem.",
-                    static_cast<unsigned long>(result));
+                    "TLS 0x%08lX; roots:%u Luma:%u%s",
+                    static_cast<unsigned long>(result),
+                    Network::TrustedCertificateCount(),
+                    Network::LumaBundleCertificateCount(),
+                    Network::LumaBundleAvailable() ? "" : " (no CA file)");
             else
                 std::snprintf(updateMessage, sizeof(updateMessage),
                     "GitHub request failed: 0x%08lX", static_cast<unsigned long>(result));
