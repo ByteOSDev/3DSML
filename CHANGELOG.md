@@ -5,6 +5,7 @@
 ### Fixed
 - Recentered the Help question-mark and Music note launcher artwork.
 - Added per-section stereoscopic depth levels to launcher backgrounds, headings, tiles, icons, labels, and navigation details.
+- Shut down the selected OpenDSP/NDSP audio backend after module audio streams stop, preventing an audio-service cleanup crash when quitting 3DSML.
 
 ### Improved
 - Updater and Store certificate failures now report how many trusted roots were loaded and whether the Luma3DS CA bundle was found, making `0xD8A0A03C` failures easier to diagnose.
