@@ -5,7 +5,6 @@
 #include "settings.hpp"
 #include "launcher.hpp"
 #include "modules.hpp"
-#include "model_viewer.hpp"
 #include "audio_backend.hpp"
 
 #include <sys/stat.h>
@@ -170,7 +169,9 @@ int main(int, char**)
         return 0;
     }
 
-    Launcher::App selected = static_cast<Launcher::App>(Settings::Current().lastApp);
+    const u8 savedApp = Settings::Current().lastApp;
+    Launcher::App selected = savedApp < static_cast<u8>(Launcher::App::Count) ?
+        static_cast<Launcher::App>(savedApp) : Launcher::App::Settings;
     Launcher::SetSelected(selected);
     bool inModule = false;
     int animationFrame = 0;
@@ -254,25 +255,17 @@ int main(int, char**)
         UI::BeginFrame();
 
         const UI::Palette& colors = UI::Colors();
-        const bool viewing3D = inModule && selected == Launcher::App::ModelViewer;
         const float slider = osGet3DSliderState();
+        const float stereoDepth = slider * 1.5f;
         gfxSet3D(slider > 0.0f);
-        if (viewing3D)
-        {
-            C3D_RenderTargetClear(UI::TopTarget(), C3D_CLEAR_ALL, colors.background, 0);
-            C3D_RenderTargetClear(UI::TopRightTarget(), C3D_CLEAR_ALL, colors.background, 0);
-            ModelViewer::Render(UI::TopTarget(), -0.025f * slider);
-            ModelViewer::Render(UI::TopRightTarget(), 0.025f * slider);
-        }
-        else
-        {
-            C2D_TargetClear(UI::TopTarget(), colors.background);
-            C2D_TargetClear(UI::TopRightTarget(), colors.background);
-        }
+        C2D_TargetClear(UI::TopTarget(), colors.background);
+        C2D_TargetClear(UI::TopRightTarget(), colors.background);
 
-        C3D_DepthTest(false,GPU_ALWAYS,GPU_WRITE_COLOR);
+        C3D_DepthMap(false, -1.0f, 0.0f);
+        C3D_DepthTest(false, GPU_ALWAYS, GPU_WRITE_COLOR);
         C2D_SceneBegin(UI::TopTarget());
-        if (!viewing3D) UI::DrawThemeBackground(true);
+        UI::SetStereoOffset(-stereoDepth);
+        UI::DrawThemeBackground(true);
         UI::DrawStatusBar();
         if (inModule)
             Modules::DrawTop(selected, yacmPath);
@@ -287,9 +280,10 @@ int main(int, char**)
             UI::DrawText("START / X  Quit", 276, 201, 0.40f, colors.muted);
         }
 
-        C3D_DepthTest(false,GPU_ALWAYS,GPU_WRITE_COLOR);
+        C3D_DepthTest(false, GPU_ALWAYS, GPU_WRITE_COLOR);
         C2D_SceneBegin(UI::TopRightTarget());
-        if (!viewing3D) UI::DrawThemeBackground(true);
+        UI::SetStereoOffset(stereoDepth);
+        UI::DrawThemeBackground(true);
         UI::DrawStatusBar();
         if (inModule)
             Modules::DrawTop(selected, yacmPath);
@@ -306,6 +300,7 @@ int main(int, char**)
 
         C2D_TargetClear(UI::BottomTarget(), colors.background);
         C2D_SceneBegin(UI::BottomTarget());
+        UI::SetStereoOffset(0.0f);
         UI::DrawThemeBackground(false);
 
         if (inModule)
@@ -323,16 +318,20 @@ int main(int, char**)
         {
             const u8 alpha = static_cast<u8>(transitionFrame * 42);
             C2D_SceneBegin(UI::TopTarget());
+            UI::SetStereoOffset(-stereoDepth);
             UI::DrawTransition(alpha, 400.0f);
             C2D_SceneBegin(UI::TopRightTarget());
+            UI::SetStereoOffset(stereoDepth);
             UI::DrawTransition(alpha, 400.0f);
             C2D_SceneBegin(UI::BottomTarget());
+            UI::SetStereoOffset(0.0f);
             UI::DrawTransition(alpha, 320.0f);
             --transitionFrame;
         }
         else
             transitionFrame = 0;
 
+        UI::SetStereoOffset(0.0f);
         UI::EndFrame();
         ++animationFrame;
     }
