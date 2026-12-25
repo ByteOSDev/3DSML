@@ -94,7 +94,7 @@ namespace
             UI::DrawLine(centerX + 2, centerY - 5, centerX + 3, centerY - 2, 1.5f, ink);
         }
         else if (appIndex == 6)
-            UI::DrawCenteredText("?", centerX, centerY - 6, 0.52f, ink);
+            UI::DrawCenteredText("?", centerX, centerY - 3, 0.52f, ink);
         else
         {
             UI::FillRect(centerX - 1, centerY - 6, 2, 8, ink);
@@ -215,19 +215,26 @@ namespace Launcher
         const Settings::Layout layout = Settings::Current().layout;
         if (layout == Settings::Layout::List)
         {
+            UI::SetStereoDepth(0.0f);
             UI::FillRect(0, 0, 320, 240, palette.background);
             UI::DrawThemeBackground(false);
+            UI::SetStereoDepth(0.65f);
             UI::DrawText("APPLICATIONS", 16, 24, 0.48f, palette.muted);
+            UI::SetStereoDepth(1.0f);
             UI::DrawText("Choose an app", 16, 42, 0.72f, palette.ink);
             for (int i = 0; i < APP_COUNT; ++i)
             {
+                UI::SetStereoDepth(1.5f);
                 const float y = 66.0f + i * 18.0f;
                 if (i == selectedId) UI::DrawSelection(10, y - 2, 300, 17);
                 UI::FillRect(15, y, 16, 15, colors[i]);
+                UI::SetStereoDepth(2.2f);
                 DrawListIcon(i, 23.0f, y + 7.0f, colors[i]);
+                UI::SetStereoDepth(1.8f);
                 UI::DrawText(names[i], 40, y + 1, 0.43f, i == selectedId ? palette.panel : palette.ink);
                 UI::DrawText(descriptions[i], 154, y + 2, 0.31f, i == selectedId ? palette.panel : palette.muted);
             }
+            UI::SetStereoDepth(0.6f);
             UI::DrawText("UP/DOWN Select   A Open", 16, 232, 0.34f, palette.muted);
             return;
         }
@@ -236,9 +243,12 @@ namespace Launcher
             const int rows = Settings::Current().gridRows;
             const int capacity = 4 * rows;
             const int first = (selectedId / capacity) * capacity;
+            UI::SetStereoDepth(0.0f);
             UI::FillRect(0, 0, 320, 240, palette.background);
             UI::DrawThemeBackground(false);
+            UI::SetStereoDepth(0.65f);
             UI::DrawText("APPLICATION GRID", 16, 24, 0.48f, palette.muted);
+            UI::SetStereoDepth(1.0f);
             UI::DrawText("Choose an app", 16, 42, 0.72f, palette.ink);
             for (int slot = 0; slot < capacity && first + slot < APP_COUNT; ++slot)
             {
@@ -248,12 +258,16 @@ namespace Launcher
                 const float x = 10.0f + column * 77.0f;
                 const float y = 64.0f + row * 53.0f;
                 const bool active = appIndex == selectedId;
+                UI::SetStereoDepth(1.4f);
                 UI::FillRect(x, y, 72, 49, active ? palette.accent : palette.panel);
+                UI::SetStereoDepth(2.1f);
                 UI::FillRect(x + 18, y + 3, 36, 27, colors[appIndex]);
                 char letter[2] = { names[appIndex][0], '\0' };
+                UI::SetStereoDepth(2.6f);
                 UI::DrawCenteredText(letter, x + 36, y + 8, 0.76f, C2D_Color32(255,255,255,255));
                 UI::DrawCenteredText(names[appIndex], x + 36, y + 34, 0.34f, active ? palette.panel : palette.ink);
             }
+            UI::SetStereoDepth(0.6f);
             UI::DrawText("D-PAD Select   A Open", 16, 232, 0.34f, palette.muted);
             return;
         }
@@ -275,9 +289,12 @@ namespace Launcher
             pageIndicatorX += (targetX - pageIndicatorX) * 0.24f;
         else
             pageIndicatorX = targetX;
+        UI::SetStereoDepth(0.0f);
         UI::FillRect(0, 0, 320, 240, palette.background);
-            UI::DrawThemeBackground(false);
+        UI::DrawThemeBackground(false);
+        UI::SetStereoDepth(0.65f);
         UI::DrawText("YOUR 3DS, MORE USEFUL", 16, 24, 0.48f, palette.muted);
+        UI::SetStereoDepth(1.0f);
         UI::DrawText("Choose an app", 16, 43, 0.78f, palette.ink);
 
         for (int appIndex = 0; appIndex < APP_COUNT; ++appIndex)
@@ -289,12 +306,15 @@ namespace Launcher
 
             const float bob = active && Settings::Current().animations ?
                 std::sin(static_cast<float>(animationFrame) * 0.075f) * 1.2f : 0.0f;
+            UI::SetStereoDepth(1.3f);
             UI::FillRect(x, TILE_Y + bob, TILE_W, TILE_H, active ? palette.accent : palette.panel);
 
+            UI::SetStereoDepth(1.8f);
             UI::FillRect(x + 18, TILE_Y + 10 + bob, TILE_W - 36, 42, colors[appIndex]);
             const float iconX = x + TILE_W / 2.0f;
             const float iconY = TILE_Y + 31.0f + bob;
             const u32 iconInk = C2D_Color32(255, 255, 255, 235);
+            UI::SetStereoDepth(2.5f);
             if (appIndex == 0) // settings gear
             {
                 UI::FillRect(iconX - 3, iconY - 16, 6, 32, iconInk);
@@ -314,10 +334,10 @@ namespace Launcher
             }
             else if (appIndex == 2) // eighth note
             {
-                UI::FillRect(iconX + 3, iconY - 14, 4, 22, iconInk);
-                UI::DrawLine(iconX + 5, iconY - 14, iconX + 14, iconY - 9, 4.0f, iconInk);
-                UI::DrawLine(iconX + 14, iconY - 9, iconX + 14, iconY - 3, 4.0f, iconInk);
-                UI::FillRect(iconX - 5, iconY + 5, 12, 6, iconInk);
+                UI::FillRect(iconX - 1, iconY - 14, 4, 22, iconInk);
+                UI::DrawLine(iconX + 1, iconY - 14, iconX + 10, iconY - 9, 4.0f, iconInk);
+                UI::DrawLine(iconX + 10, iconY - 9, iconX + 10, iconY - 3, 4.0f, iconInk);
+                UI::FillRect(iconX - 9, iconY + 5, 12, 6, iconInk);
             }
             else if (appIndex == 3) // notes page
             {
@@ -347,7 +367,7 @@ namespace Launcher
             }
             else if (appIndex == 6) // help question mark
             {
-                UI::DrawCenteredText("?", iconX, iconY - 15, 1.55f, iconInk);
+                UI::DrawCenteredText("?", iconX, iconY - 12, 1.55f, iconInk);
             }
             else if (appIndex == 7) // updater icon
             {
@@ -368,14 +388,17 @@ namespace Launcher
                 UI::DrawLine(iconX+14,iconY+9,iconX,iconY+17,2.5f,iconInk);
                 UI::DrawLine(iconX,iconY+2,iconX,iconY+17,2.5f,iconInk);
             }
+            UI::SetStereoDepth(2.0f);
             UI::DrawCenteredText(names[appIndex], x + TILE_W / 2, TILE_Y + 62 + bob,
                 0.43f, active ? palette.panel : palette.ink);
         }
 
+        UI::SetStereoDepth(1.5f);
         UI::FillRect(pageIndicatorX - 17, 188, 34, 3, palette.accent);
         for (int dot = 0; dot < APP_COUNT; ++dot)
             UI::FillRect(120.0f + dot * 11.0f, 196, dot == selectedId ? 7.0f : 5.0f,
                 5.0f, dot == selectedId ? palette.accentDark : palette.line);
+        UI::SetStereoDepth(0.6f);
         UI::FillRect(16, 205, 288, 1, palette.line);
         UI::DrawText("D-PAD / L/R  Select", 16, 216, 0.40f, palette.muted);
         UI::DrawText("A Open   START/X Quit", 154, 216, 0.38f, palette.muted);
