@@ -2442,7 +2442,7 @@ namespace
             if (settingsItem == 0) UI::DrawSelection(14, 69, 220, 21);
             UI::DrawText(Settings::ThemeName(), 18, 74, 0.62f,
                 settingsItem == 0 ? colors.panel : colors.ink);
-            UI::DrawText("A Change preset   Y Imported themes", 18, 96, 0.31f, colors.accentDark);
+            UI::DrawText("UP/DOWN Focus  LEFT/RIGHT Change  Y Imported", 18, 96, 0.29f, colors.accentDark);
             UI::DrawText("Launcher layout", 18, 119, 0.42f, colors.muted);
             UI::DrawButton("REGULAR", 18, 137, 88, Settings::Current().layout == Settings::Layout::Regular);
             UI::DrawButton("LIST", 112, 137, 88, Settings::Current().layout == Settings::Layout::List);
@@ -2932,8 +2932,8 @@ namespace Modules
                 return app;
             }
             int nextSection = settingsSection;
-            if (pressed & (KEY_LEFT | KEY_L)) nextSection = (settingsSection + 3) % 4;
-            if (pressed & (KEY_RIGHT | KEY_R)) nextSection = (settingsSection + 1) % 4;
+            if (pressed & KEY_L) nextSection = (settingsSection + 3) % 4;
+            if (pressed & KEY_R) nextSection = (settingsSection + 1) % 4;
             if (touchPressed && touch.py >= 16 && touch.py < 45) nextSection = touch.px < 80 ? 0 : touch.px < 156 ? 1 : touch.px < 232 ? 2 : 3;
             if (nextSection != settingsSection) { settingsSection = nextSection; settingsItem = 0; }
             if (settingsSection == 0)
