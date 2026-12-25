@@ -48,6 +48,61 @@ namespace
             return APP_COUNT - 3;
         return selected - 1;
     }
+
+    void DrawListIcon(int appIndex, float centerX, float centerY, u32 background)
+    {
+        const u32 ink = C2D_Color32(255, 255, 255, 255);
+        if (appIndex == 0)
+        {
+            UI::FillRect(centerX - 1, centerY - 6, 2, 12, ink);
+            UI::FillRect(centerX - 6, centerY - 1, 12, 2, ink);
+            UI::FillRect(centerX - 3, centerY - 3, 6, 6, background);
+        }
+        else if (appIndex == 1)
+        {
+            UI::FillRect(centerX - 6, centerY - 3, 12, 8, ink);
+            UI::FillRect(centerX - 5, centerY - 5, 6, 3, ink);
+            UI::FillRect(centerX - 4, centerY - 1, 8, 1, background);
+        }
+        else if (appIndex == 2)
+        {
+            UI::FillRect(centerX + 2, centerY - 6, 2, 9, ink);
+            UI::DrawLine(centerX + 3, centerY - 6, centerX + 7, centerY - 4, 1.5f, ink);
+            UI::FillRect(centerX - 4, centerY + 2, 7, 3, ink);
+        }
+        else if (appIndex == 3)
+        {
+            UI::FillRect(centerX - 5, centerY - 6, 10, 12, ink);
+            UI::FillRect(centerX - 3, centerY - 3, 6, 1, background);
+            UI::FillRect(centerX - 3, centerY, 6, 1, background);
+            UI::FillRect(centerX - 3, centerY + 3, 4, 1, background);
+        }
+        else if (appIndex == 4)
+        {
+            UI::FillRect(centerX - 1, centerY - 6, 2, 7, ink);
+            UI::DrawLine(centerX - 4, centerY - 3, centerX - 6, centerY, 1.5f, ink);
+            UI::DrawLine(centerX - 6, centerY, centerX - 5, centerY + 4, 1.5f, ink);
+            UI::DrawLine(centerX - 5, centerY + 4, centerX + 5, centerY + 4, 1.5f, ink);
+            UI::DrawLine(centerX + 5, centerY + 4, centerX + 6, centerY, 1.5f, ink);
+            UI::DrawLine(centerX + 6, centerY, centerX + 4, centerY - 3, 1.5f, ink);
+        }
+        else if (appIndex == 5)
+        {
+            UI::FillRect(centerX - 6, centerY - 2, 12, 8, ink);
+            UI::DrawLine(centerX - 3, centerY - 2, centerX - 2, centerY - 5, 1.5f, ink);
+            UI::DrawLine(centerX - 2, centerY - 5, centerX + 2, centerY - 5, 1.5f, ink);
+            UI::DrawLine(centerX + 2, centerY - 5, centerX + 3, centerY - 2, 1.5f, ink);
+        }
+        else if (appIndex == 6)
+            UI::DrawCenteredText("?", centerX, centerY - 6, 0.52f, ink);
+        else
+        {
+            UI::FillRect(centerX - 1, centerY - 6, 2, 8, ink);
+            UI::DrawLine(centerX - 4, centerY - 1, centerX, centerY + 4, 1.7f, ink);
+            UI::DrawLine(centerX, centerY + 4, centerX + 4, centerY - 1, 1.7f, ink);
+            UI::FillRect(centerX - 6, centerY + 5, 12, 2, ink);
+        }
+    }
 }
 
 namespace Launcher
@@ -169,8 +224,7 @@ namespace Launcher
                 const float y = 66.0f + i * 18.0f;
                 if (i == selectedId) UI::DrawSelection(10, y - 2, 300, 17);
                 UI::FillRect(15, y, 16, 15, colors[i]);
-                char iconLabel[2] = { names[i][0], '\0' };
-                UI::DrawCenteredText(iconLabel, 23, y + 2, 0.30f, C2D_Color32(255, 255, 255, 255));
+                DrawListIcon(i, 23.0f, y + 7.0f, colors[i]);
                 UI::DrawText(names[i], 40, y + 1, 0.43f, i == selectedId ? palette.panel : palette.ink);
                 UI::DrawText(descriptions[i], 154, y + 2, 0.31f, i == selectedId ? palette.panel : palette.muted);
             }
