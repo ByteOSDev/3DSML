@@ -2,7 +2,7 @@
 
 ## Beta 4 regression checks
 
-The clean devkitARM CI build passed on commit `196cae0`; the `.3dsx` and ELF outputs were verified. CIA packaging was skipped because `makerom` is not installed in the CI container. Physical Original 3DS validation remains pending.
+The clean devkitARM CI build passed on commit `ab50b6a`; the `.3dsx` and ELF outputs were verified. CIA packaging was skipped because `makerom` is not installed in the CI container. Physical Original 3DS validation remains pending.
 
 - [ ] Build cleanly with the current devkitPro toolchain; review all warnings.
 - [ ] In Regular layout with Wide spacing, touch-select the full last visible tile, including its right edge.
