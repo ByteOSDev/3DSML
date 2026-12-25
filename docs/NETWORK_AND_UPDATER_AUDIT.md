@@ -126,3 +126,12 @@ These are source-level corrections only. They still require compilation and phys
 - The user-observed updater result `0xD8A0A03C` is the HTTP service's TLS server-certificate verification failure. Store catalog HTTPS fails in the same shared trust path.
 - The shared certificate loader now exposes counts for successfully added built-in roots, successfully parsed Luma PEM roots, and whether `sdmc:/config/ssl/cacert.pem` was found. Store and Updater include these values in their TLS failure messages.
 - This is diagnostic instrumentation, not a claim that the console trust problem is fixed. The next hardware test must check system date/time, bundle presence/content, loaded-root counts, and the actual host certificate chain. Certificate verification remains enabled.
+
+
+## Beta 6 TLS follow-up
+
+- The reported Updater count of 40 and Store count of 80 were cumulative process-wide totals: every new request added the five built-in roots to the same counter. They did not mean that a single HTTP context contained 40 or 80 built-in roots.
+- The shared loader now resets its diagnostic counters before loading certificates into each new HTTP context. The reported values should therefore reflect that individual request; the expected built-in count from the current five-entry list is at most five, while the Luma count reflects certificates successfully added from the PEM file.
+- TLS error messages now retain the missing-bundle warning and explicitly advise checking the console clock and CA bundle.
+- This fixes misleading diagnostics only. A remaining `0xD8A0A03C` still means certificate verification failed. With the Luma bundle successfully loaded, the next checks are the console date/time, whether the bundle is current, and the actual certificate chain presented by the failing host. Verification remains enabled.
+- References: 3dbrew documents `0xD8A0A03C` as failure to verify the HTTPS server certificate; libctru documents `httpcAddTrustedRootCA` as accepting DER-encoded root certificates; Universal-Updater documents the Luma bundle path `sdmc:/config/ssl/cacert.pem`.
