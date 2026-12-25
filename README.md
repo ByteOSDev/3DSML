@@ -11,6 +11,7 @@
 The current development build contains:
 
 - A two-screen Citro2D/Citro3D rendering foundation, with the physical 3D slider controlling stereoscopic depth across the entire top-screen interface.
+- An accurate status-bar battery percentage from MCUHWC, a proportional battery icon, and a charging indicator.
 - An eight-item launcher: Settings, Yet Another CIA Manager (YACM), Music, Notes, Power, Store, Help, and Updater, with persistent last-app selection.
 - D-pad navigation and touchscreen selection in all launcher layouts; List view displays distinct app glyphs.
 - Regular, List, and Grid launcher layouts; Grid supports one, two, or three visible rows, and Regular supports Compact, Normal, and Wide icon spacing.
