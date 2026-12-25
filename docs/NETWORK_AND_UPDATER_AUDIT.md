@@ -119,3 +119,10 @@ These are source-level corrections only. They still require compilation and phys
 - Catalog HTML responses are identified before JSON parsing. A new versioned local catalog filename avoids silently reusing an older downloaded catalog.
 - The updater now prints the exact TLS result code. Result `0xD8A0A03C` means the 3DS HTTP service failed to verify the HTTPS server certificate; check the console clock and the current Luma3DS CA bundle at `sdmc:/config/ssl/cacert.pem`. The application does not disable certificate verification. This device-side trust issue cannot be confirmed fixed until tested with the user's installed CA bundle and the actual console result code.
 - GitHub Actions successfully compiled and verified the 3DSX/ELF outputs on `ab50b6a`. CIA packaging remains dependent on a local `makerom` installation.
+
+
+## Beta 5 TLS follow-up
+
+- The user-observed updater result `0xD8A0A03C` is the HTTP service's TLS server-certificate verification failure. Store catalog HTTPS fails in the same shared trust path.
+- The shared certificate loader now exposes counts for successfully added built-in roots, successfully parsed Luma PEM roots, and whether `sdmc:/config/ssl/cacert.pem` was found. Store and Updater include these values in their TLS failure messages.
+- This is diagnostic instrumentation, not a claim that the console trust problem is fixed. The next hardware test must check system date/time, bundle presence/content, loaded-root counts, and the actual host certificate chain. Certificate verification remains enabled.
