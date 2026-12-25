@@ -1,5 +1,4 @@
 #include "modules.hpp"
-#include "model_viewer.hpp"
 #include "audio_decoder.hpp"
 #include "audio_backend.hpp"
 #include "settings.hpp"
@@ -85,7 +84,7 @@ namespace
     int importedThemeCount = 0;
     int importedThemeSelected = 0;
     int importedThemeScroll = 0;
-    int themeAssignTarget = 9; // 0-8 = module, 9 = global
+    int themeAssignTarget = 8; // 0-7 = module, 8 = global
 
     struct SimpleEntry
     {
@@ -2380,7 +2379,7 @@ namespace
         if (themeManagerOpen)
         {
             UI::DrawText("Imported themes", 18, 18, 0.72f, colors.ink);
-            const char* targetName = themeAssignTarget == 9 ? "Global" :
+            const char* targetName = themeAssignTarget == 8 ? "Global" :
                 Launcher::Name(static_cast<Launcher::App>(themeAssignTarget));
             char targetLabel[64] = {};
             std::snprintf(targetLabel, sizeof(targetLabel), "Assignment target: %.32s", targetName);
@@ -2426,12 +2425,21 @@ namespace
         else if (settingsSection == 1)
         {
             UI::DrawText("Color preset", 18, 57, 0.42f, colors.muted);
-            UI::DrawText(Settings::ThemeName(), 18, 74, 0.62f, colors.ink);
+            if (settingsItem == 0) UI::DrawSelection(14, 69, 220, 21);
+            UI::DrawText(Settings::ThemeName(), 18, 74, 0.62f,
+                settingsItem == 0 ? colors.panel : colors.ink);
             UI::DrawText("A Change preset   Y Imported themes", 18, 96, 0.31f, colors.accentDark);
             UI::DrawText("Launcher layout", 18, 119, 0.42f, colors.muted);
             UI::DrawButton("REGULAR", 18, 137, 88, Settings::Current().layout == Settings::Layout::Regular);
             UI::DrawButton("LIST", 112, 137, 88, Settings::Current().layout == Settings::Layout::List);
             UI::DrawButton("GRID", 206, 137, 88, Settings::Current().layout == Settings::Layout::Grid);
+            if (settingsItem == 1)
+            {
+                const float focusX = Settings::Current().layout == Settings::Layout::Regular ? 18.0f :
+                    Settings::Current().layout == Settings::Layout::List ? 112.0f : 206.0f;
+                UI::DrawSelection(focusX, 137, 88, 25);
+                UI::DrawCenteredText(Settings::LayoutName(), focusX + 44, 143, 0.42f, colors.panel);
+            }
             if (Settings::Current().layout == Settings::Layout::Grid)
             {
                 UI::DrawText("Grid icon rows", 18, 171, 0.38f, colors.muted);
@@ -2439,10 +2447,11 @@ namespace
                 {
                     char label[12] = {};
                     std::snprintf(label, sizeof(label), "%d ROW", row);
-                    UI::DrawButton(label, 18 + (row - 1) * 94, 187, 88, Settings::Current().gridRows == row);
+                    UI::DrawButton(label, 18 + (row - 1) * 94, 187, 88,
+                        Settings::Current().gridRows == row || settingsItem == 2 && Settings::Current().gridRows == row);
                 }
             }
-            else UI::DrawText("Grid row count: 1 / 2 / 3", 18, 184, 0.36f, colors.muted);
+            else UI::DrawText("", 18, 184, 0.36f, colors.muted);
             if (Settings::Current().layout == Settings::Layout::Regular)
             {
                 UI::DrawText("Regular icon spacing", 18, 198, 0.34f, colors.muted);
@@ -2473,7 +2482,7 @@ namespace
         {
             UI::DrawText("Module", 18, 53, 0.34f, colors.muted);
             UI::DrawText("Theme assignment", 176, 53, 0.34f, colors.muted);
-            for (int i = 0; i < 9; ++i)
+            for (int i = 0; i < 8; ++i)
             {
                 const float y = 72.0f + i * 17.0f;
                 if (i == settingsItem)
@@ -2562,11 +2571,6 @@ namespace Modules
             UI::DrawText("Offline guide: no network connection required", 18, 119,
                 0.42f, colors.accentDark);
             UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
-            return;
-        }
-        if (app == Launcher::App::ModelViewer)
-        {
-            ModelViewer::DrawInfo();
             return;
         }
         UI::DrawText(Launcher::Name(app), 18, 48, 0.86f, colors.ink);
@@ -2662,12 +2666,6 @@ namespace Modules
             DrawHelp(colors);
             return;
         }
-        if (app == Launcher::App::ModelViewer)
-        {
-            ModelViewer::DrawControls();
-            UI::DrawPopup();
-            return;
-        }
         UI::DrawText("This module is planned for a later v0.2 release slice.", 18, 40,
             0.48f, colors.ink);
         UI::DrawText("Shared launcher, theme, and storage foundations are ready.", 18, 66,
@@ -2680,9 +2678,6 @@ namespace Modules
     {
         if ((pressed & KEY_START) && !installActive)
             return Launcher::App::Count;
-        if (app == Launcher::App::ModelViewer)
-            return ModelViewer::Update(pressed, touchPressed, touch) ?
-                app : Launcher::App::Count;
         if (app == Launcher::App::YACM)
         {
             if (std::strcmp(currentPath, path) != 0)
@@ -2889,14 +2884,14 @@ namespace Modules
                 if (pressed & KEY_B) { themeManagerOpen = false; themeDeleteConfirm = false; return app; }
                 if (pressed & KEY_UP && importedThemeSelected > 0) --importedThemeSelected;
                 if (pressed & KEY_DOWN && importedThemeSelected + 1 < importedThemeCount) ++importedThemeSelected;
-                if (pressed & (KEY_LEFT | KEY_L)) themeAssignTarget = (themeAssignTarget + 9) % 10;
-                if (pressed & (KEY_RIGHT | KEY_R)) themeAssignTarget = (themeAssignTarget + 1) % 10;
+                if (pressed & (KEY_LEFT | KEY_L)) themeAssignTarget = (themeAssignTarget + 8) % 9;
+                if (pressed & (KEY_RIGHT | KEY_R)) themeAssignTarget = (themeAssignTarget + 1) % 9;
                 if (importedThemeSelected < importedThemeScroll) importedThemeScroll = importedThemeSelected;
                 if (importedThemeSelected >= importedThemeScroll + 7) importedThemeScroll = importedThemeSelected - 6;
                 if (pressed & KEY_Y) { themeDeleteConfirm = false; ImportAnemoneTheme(); return app; }
                 if ((pressed & KEY_A) && importedThemeSelected < importedThemeCount)
                 {
-                    if (themeAssignTarget == 9)
+                    if (themeAssignTarget == 8)
                         ImportedThemePrefs::SetGlobal(importedThemeNames[importedThemeSelected]);
                     else
                         ImportedThemePrefs::SetForModule(static_cast<u8>(themeAssignTarget),
@@ -2951,7 +2946,7 @@ namespace Modules
             else if (settingsSection == 3)
             {
                 if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
-                if (pressed & KEY_DOWN && settingsItem < 8) ++settingsItem;
+                if (pressed & KEY_DOWN && settingsItem < 7) ++settingsItem;
                 if (pressed & (KEY_A | KEY_LEFT | KEY_RIGHT))
                 {
                     const u8 current = Settings::Current().moduleThemes[settingsItem];
@@ -2989,16 +2984,67 @@ namespace Modules
                 {
                     themeManagerOpen = true;
                     themeDeleteConfirm = false;
-                    themeAssignTarget = 9;
+                    themeAssignTarget = 8;
                     LoadImportedThemes();
                     return app;
                 }
+                const int maxThemeItem = Settings::Current().layout == Settings::Layout::List ? 1 : 2;
+                if (settingsItem > maxThemeItem) settingsItem = maxThemeItem;
                 if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
-                if (pressed & KEY_DOWN && settingsItem < (Settings::Current().layout == Settings::Layout::List ? 1 : 2)) ++settingsItem;
-                if ((pressed & KEY_A) && settingsItem == 0) { Settings::NextTheme(); Settings::Save(); }
-                else if ((pressed & KEY_A) && settingsItem == 1) { Settings::NextLayout(); Settings::Save(); }
-                else if ((pressed & KEY_A) && settingsItem == 2 && Settings::Current().layout == Settings::Layout::Grid) { Settings::SetGridRows(Settings::Current().gridRows % 3 + 1); Settings::Save(); }
-                else if ((pressed & KEY_A) && settingsItem == 2 && Settings::Current().layout == Settings::Layout::Regular) { const u8 spacing = Settings::Current().iconSpacing == 8 ? 12 : Settings::Current().iconSpacing == 12 ? 16 : 8; Settings::SetIconSpacing(spacing); Settings::Save(); }
+                if (pressed & KEY_DOWN && settingsItem < maxThemeItem) ++settingsItem;
+                if (pressed & KEY_A)
+                {
+                    if (settingsItem == 0) Settings::NextTheme();
+                    else if (settingsItem == 1)
+                    {
+                        const Settings::Layout next = Settings::NextLayout();
+                        UI::DrawLoadingScreen("Launcher layout",
+                            next == Settings::Layout::List ? "Switching to List view" :
+                            next == Settings::Layout::Grid ? "Switching to Grid view" :
+                            "Switching to Regular view");
+                    }
+                    else if (settingsItem == 2 && Settings::Current().layout == Settings::Layout::Grid)
+                        Settings::SetGridRows(Settings::Current().gridRows % 3 + 1);
+                    else if (settingsItem == 2 && Settings::Current().layout == Settings::Layout::Regular)
+                    {
+                        const u8 spacing = Settings::Current().iconSpacing == 8 ? 12 :
+                            Settings::Current().iconSpacing == 12 ? 16 : 8;
+                        Settings::SetIconSpacing(spacing);
+                    }
+                    Settings::Save();
+                }
+                if (pressed & (KEY_LEFT | KEY_RIGHT))
+                {
+                    const bool right = (pressed & KEY_RIGHT) != 0;
+                    if (settingsItem == 0)
+                    {
+                        if (right) Settings::NextTheme();
+                        else Settings::PreviousTheme();
+                    }
+                    else if (settingsItem == 1)
+                    {
+                        Settings::Layout next = Settings::Current().layout;
+                        next = right ? static_cast<Settings::Layout>((static_cast<unsigned>(next) + 1) % 3) :
+                            static_cast<Settings::Layout>((static_cast<unsigned>(next) + 2) % 3);
+                        UI::DrawLoadingScreen("Launcher layout",
+                            next == Settings::Layout::List ? "Switching to List view" :
+                            next == Settings::Layout::Grid ? "Switching to Grid view" :
+                            "Switching to Regular view");
+                        Settings::SetLayout(next);
+                    }
+                    else if (settingsItem == 2 && Settings::Current().layout == Settings::Layout::Grid)
+                    {
+                        const u8 rows = Settings::Current().gridRows;
+                        Settings::SetGridRows(right ? (rows % 3) + 1 : (rows == 1 ? 3 : rows - 1));
+                    }
+                    else if (settingsItem == 2 && Settings::Current().layout == Settings::Layout::Regular)
+                    {
+                        const u8 spacing = Settings::Current().iconSpacing;
+                        Settings::SetIconSpacing(right ? (spacing == 8 ? 12 : spacing == 12 ? 16 : 8) :
+                            (spacing == 8 ? 16 : spacing == 12 ? 8 : 12));
+                    }
+                    Settings::Save();
+                }
                 if (touchPressed)
                 {
                     if (touch.py >= 57 && touch.py < 112) { settingsItem = 0; Settings::NextTheme(); Settings::Save(); }
@@ -3006,18 +3052,21 @@ namespace Modules
                     {
                         if (touch.px >= 18 && touch.px < 106)
                         {
+                            UI::DrawLoadingScreen("Launcher layout", "Switching to Regular view");
                             Settings::SetLayout(Settings::Layout::Regular);
                             settingsItem = 1;
                             Settings::Save();
                         }
                         else if (touch.px >= 112 && touch.px < 200)
                         {
+                            UI::DrawLoadingScreen("Launcher layout", "Switching to List view");
                             Settings::SetLayout(Settings::Layout::List);
                             settingsItem = 1;
                             Settings::Save();
                         }
                         else if (touch.px >= 206 && touch.px < 294)
                         {
+                            UI::DrawLoadingScreen("Launcher layout", "Switching to Grid view");
                             Settings::SetLayout(Settings::Layout::Grid);
                             settingsItem = 1;
                             Settings::Save();
@@ -3391,7 +3440,6 @@ namespace Modules
         aptSetHomeAllowed(true);
         StopWav();
         AudioDecoder::Shutdown();
-        ModelViewer::Shutdown();
     }
 
     bool IsInstallActive()
