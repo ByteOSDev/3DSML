@@ -66,9 +66,9 @@ namespace
         }
         else if (appIndex == 2)
         {
-            UI::FillRect(centerX + 2, centerY - 6, 2, 9, ink);
-            UI::DrawLine(centerX + 3, centerY - 6, centerX + 7, centerY - 4, 1.5f, ink);
-            UI::FillRect(centerX - 4, centerY + 2, 7, 3, ink);
+            UI::FillRect(centerX, centerY - 6, 2, 9, ink);
+            UI::DrawLine(centerX + 1, centerY - 6, centerX + 5, centerY - 4, 1.5f, ink);
+            UI::FillRect(centerX - 6, centerY + 2, 7, 3, ink);
         }
         else if (appIndex == 3)
         {
