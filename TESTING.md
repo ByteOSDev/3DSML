@@ -199,3 +199,13 @@ The Beta 4 feature checklist above covers current PNG conversion, theme previews
 - [ ] Repeat with audio disabled; confirm shutdown remains clean.
 - [ ] Enter and leave Music or a theme with BCSTM playback active, then quit; confirm module streams stop before the DSP backend exits.
 - [ ] Confirm startup cancellation from the audio setup screen also exits cleanly.
+
+
+## Beta 6 TLS diagnostics verification
+
+- [ ] Trigger the Updater request repeatedly. The built-in root count must describe one request context and must not climb by five on each retry (for example, it should not become 40, 80, or higher merely from repeated checks).
+- [ ] Trigger the Store catalog request and confirm its root count is likewise per-request.
+- [ ] Record the exact result code, built-in root count, Luma bundle count, and whether `sdmc:/config/ssl/cacert.pem` exists.
+- [ ] Confirm the console date, time, and time zone are correct using the system/Rosalina clock controls.
+- [ ] If `0xD8A0A03C` persists with roots loaded, verify the installed Luma3DS CA bundle is current and valid. Do not disable TLS certificate verification as a workaround.
+- [ ] Test GitHub updater HTTPS and the Universal-DB raw catalog separately on an Original 3DS. A successful request to one host does not prove the other host's certificate chain works.
