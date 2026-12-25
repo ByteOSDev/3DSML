@@ -1,6 +1,14 @@
 # Beta 4 source-level bug audit
 
-Status: fixes committed; compilation and physical-console testing are still required.
+Status: source fixes committed; final CI compilation and physical-console testing are still required.
+
+## Battery status
+
+- The status bar previously treated PTMU's five-level battery indicator as a percentage, multiplying it by 20. This could report 100% whenever the coarse five-bar level was full, even when Rosalina showed a lower charge such as 84%.
+- The status bar now reads the actual 0–100 battery percentage through MCUHWC, matching the system's battery reading.
+- The battery fill now scales with the reported percentage; the charging marker is shown only while charging.
+- A failed or unavailable battery read displays `--%` rather than a misleading 100%.
+- Readings are cached and refreshed periodically to avoid repeated MCU service calls during stereo rendering.
 
 ## Confirmed issues corrected
 
@@ -37,7 +45,7 @@ Status: fixes committed; compilation and physical-console testing are still requ
 
 ## Not verified yet
 
-- No physical Original 3DS test has been performed for these changes.
+- No physical Original 3DS test has been performed for these changes, including checking battery percentage against Rosalina.
 - The CI workflow compiles the 3DSX/ELF. The standard devkitARM container does not include `makerom`, so CIA packaging is skipped there unless that tool is available.
 - The Anemone QR importer, Anemone `body_LZ.bin` conversion, custom image backgrounds, BCSTM theme music, and imported-theme manager remain unimplemented. They require dedicated QR/ZIP/container/audio support and separate O3DS memory and compatibility testing.
 - The optional Ogg Vorbis/MP3 decoder ports may not be present in every local devkitPro installation.
