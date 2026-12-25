@@ -135,3 +135,13 @@ These are source-level corrections only. They still require compilation and phys
 - TLS error messages now retain the missing-bundle warning and explicitly advise checking the console clock and CA bundle.
 - This fixes misleading diagnostics only. A remaining `0xD8A0A03C` still means certificate verification failed. With the Luma bundle successfully loaded, the next checks are the console date/time, whether the bundle is current, and the actual certificate chain presented by the failing host. Verification remains enabled.
 - References: 3dbrew documents `0xD8A0A03C` as failure to verify the HTTPS server certificate; libctru documents `httpcAddTrustedRootCA` as accepting DER-encoded root certificates; Universal-Updater documents the Luma bundle path `sdmc:/config/ssl/cacert.pem`.
+
+
+## Beta 6 network repair utility
+
+- Updater → Network repair reports the current local date/time and flags dates outside the supported plausibility window.
+- The CA scanner checks `sdmc:/config/ssl/cacert.pem`, reports its size, and counts PEM certificate blocks while detecting malformed or incomplete BEGIN/END structure.
+- The scanner does not modify the CA file. A structurally readable PEM file is not proof that its certificates are current, valid, or sufficient for a particular HTTPS host.
+- Clock synchronization is handed off to Luma3DS Rosalina: open the Rosalina menu, choose Miscellaneous options, then Update date and time via NTP.
+- Automatic CA replacement is intentionally not implemented while TLS verification is failing. A replacement bundle must be obtained from a trusted source; 3DSML must not bypass TLS verification to bootstrap its own trust store.
+- Physical Original 3DS validation remains required.
