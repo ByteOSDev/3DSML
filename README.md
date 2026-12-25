@@ -37,7 +37,7 @@ The current development build contains:
 - Store fetches Universal-DB's raw UniStore file, parses its current `storeContent` entry/script structure, filters 3DSX/CIA entries, and downloads selected files into a controlled 3DSML folder. HTML error pages are rejected with a clear message.
 - Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety. Its topic navigation does not wrap around.
 - Power menu includes Power off, Restart, and Homebrew Launcher; Sleep was removed.
-- The full top-screen interface uses the physical 3D slider for stereoscopic depth, including launcher screens, modules, status bar, and loading screens; the bottom touchscreen remains 2D.
+- The full top-screen interface uses the physical 3D slider for stereoscopic depth, including startup audio setup, launcher screens, modules, updater progress, status bar, and loading screens; the bottom touchscreen remains 2D.
 
 #### Installation
 
