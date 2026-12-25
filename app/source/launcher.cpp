@@ -5,7 +5,7 @@
 
 namespace
 {
-    constexpr int APP_COUNT = 9;
+    constexpr int APP_COUNT = static_cast<int>(Launcher::App::Count);
     constexpr float TILE_X = 16.0f;
     constexpr float TILE_Y = 96.0f;
     constexpr float TILE_W = 88.0f;
@@ -13,7 +13,7 @@ namespace
     float TileGap() { return static_cast<float>(Settings::Current().iconSpacing); }
 
     const char* names[APP_COUNT] = {
-        "Settings", "YACM", "Music", "Notes", "Power", "Store", "Help", "Updater", "3D Viewer"
+        "Settings", "YACM", "Music", "Notes", "Power", "Store", "Help", "Updater"
     };
 
     const char* descriptions[APP_COUNT] = {
@@ -21,7 +21,7 @@ namespace
         "Manage titles and files",
         "Play music from your SD",
         "Write and draw notes",
-        "Console power options", "Homebrew downloads", "Learn 3DS homebrew", "Manage updates", "View OBJ models in 3D"
+        "Console power options", "Homebrew downloads", "Learn 3DS homebrew", "Manage updates"
     };
 
     const u32 colors[APP_COUNT] = {
@@ -32,8 +32,7 @@ namespace
         C2D_Color32(104, 113, 127, 255),
         C2D_Color32(205, 135, 74, 255),
         C2D_Color32(74, 143, 184, 255),
-        C2D_Color32(92, 151, 112, 255),
-        C2D_Color32(117, 125, 164, 255)
+        C2D_Color32(92, 151, 112, 255)
     };
 
     int selectedIndex = 0;
@@ -169,8 +168,10 @@ namespace Launcher
             {
                 const float y = 66.0f + i * 18.0f;
                 if (i == selectedId) UI::DrawSelection(10, y - 2, 300, 17);
-                UI::FillRect(16, y + 1, 12, 12, colors[i]);
-                UI::DrawText(names[i], 38, y + 1, 0.43f, i == selectedId ? palette.panel : palette.ink);
+                UI::FillRect(15, y, 16, 15, colors[i]);
+                char iconLabel[2] = { names[i][0], '\\0' };
+                UI::DrawCenteredText(iconLabel, 23, y + 2, 0.30f, C2D_Color32(255, 255, 255, 255));
+                UI::DrawText(names[i], 40, y + 1, 0.43f, i == selectedId ? palette.panel : palette.ink);
                 UI::DrawText(descriptions[i], 154, y + 2, 0.31f, i == selectedId ? palette.panel : palette.muted);
             }
             UI::DrawText("UP/DOWN Select   A Open", 16, 232, 0.34f, palette.muted);
