@@ -2506,7 +2506,7 @@ namespace
                     char label[12] = {};
                     std::snprintf(label, sizeof(label), "%d ROW", row);
                     UI::DrawButton(label, 18 + (row - 1) * 94, 187, 88,
-                        Settings::Current().gridRows == row || settingsItem == 2 && Settings::Current().gridRows == row);
+                        Settings::Current().gridRows == row);
                 }
             }
             else UI::DrawText("", 18, 184, 0.36f, colors.muted);
