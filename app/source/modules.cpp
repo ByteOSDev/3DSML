@@ -3009,7 +3009,7 @@ namespace Modules
                 if (touchPressed && touch.py >= 70 && touch.py < 225)
                 {
                     const int row = (touch.py - 70) / 17;
-                    if (row >= 0 && row < 9)
+                    if (row >= 0 && row < 8)
                     {
                         settingsItem = row;
                         if (touch.px >= 160)
