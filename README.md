@@ -124,6 +124,10 @@ The current build includes eight built-in color presets and three launcher layou
 The physical 3D slider controls stereoscopic separation across the entire top-screen interface. The launcher uses separate depth levels for its background, headings, tiles, artwork, labels, and navigation details, while module screens, status bar, transitions, and loading screens retain the shared stereo effect. The bottom touchscreen remains 2D. The separate 3D Viewer launcher app was removed; stereoscopic rendering is
 now part of the main 3DSML interface.
 
+## Network repair
+
+Updater → Network repair displays the console clock and checks the Luma3DS CA bundle at `sdmc:/config/ssl/cacert.pem` for presence, file size, and basic PEM structure. It provides guided steps for clock synchronization through Rosalina's NTP feature and for recovering a CA bundle. It does not change the clock or automatically replace certificates. The PEM scan is structural only, not a full certificate-chain validation. TLS verification remains enabled.
+
 ## Installation and testing
 
 Version 0.4.0-beta.6 is intended for development testing only. The clean devkitARM CI build passed and verified the 3DSX/ELF outputs; CIA packaging requires a local `makerom` installation. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
