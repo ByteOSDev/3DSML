@@ -82,10 +82,21 @@ namespace
             }
 
             const UI::Palette& colors = UI::Colors();
+            const float bootStereoDepth = osGet3DSliderState() * 1.5f;
+            gfxSet3D(bootStereoDepth > 0.0f);
             UI::PrepareThemeBackground();
             UI::BeginFrame();
             C2D_TargetClear(UI::TopTarget(), colors.background);
+            C2D_TargetClear(UI::TopRightTarget(), colors.background);
             C2D_SceneBegin(UI::TopTarget());
+            UI::SetStereoOffset(-bootStereoDepth);
+            UI::DrawThemeBackground(true);
+            UI::DrawStatusBar();
+            UI::DrawCenteredText("3DSML audio setup", 200, 62, 0.78f, colors.ink);
+            UI::DrawCenteredText("Choose an audio method", 200, 101, 0.42f, colors.muted);
+
+            C2D_SceneBegin(UI::TopRightTarget());
+            UI::SetStereoOffset(bootStereoDepth);
             UI::DrawThemeBackground(true);
             UI::DrawStatusBar();
             UI::DrawCenteredText("3DSML audio setup", 200, 62, 0.78f, colors.ink);
@@ -93,6 +104,7 @@ namespace
 
             C2D_TargetClear(UI::BottomTarget(), colors.background);
             C2D_SceneBegin(UI::BottomTarget());
+            UI::SetStereoOffset(0.0f);
             if (showDumpHelp)
             {
                 UI::DrawText("DSP firmware dump (recommended)", 14, 12, 0.48f, colors.ink);
@@ -131,6 +143,7 @@ namespace
                     "[ ] Don't show again: OFF", 14, 202, 0.32f, colors.ink);
                 UI::DrawText("UP/DOWN Select  A Confirm  X Toggle", 14, 221, 0.28f, colors.muted);
             }
+            UI::SetStereoOffset(0.0f);
             UI::EndFrame();
             gspWaitForVBlank();
         }
