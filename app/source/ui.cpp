@@ -14,6 +14,8 @@ namespace
     C3D_RenderTarget* topRightTarget = nullptr;
     C3D_RenderTarget* bottomTarget = nullptr;
     bool ptmuReady = false;
+    bool mcuHwcReady = false;
+    int batteryPercent = -1;
     float stereoOffset = 0.0f;
     bool popupVisible = false;
     unsigned long long uiFrame = 0;
@@ -381,6 +383,7 @@ namespace UI
 
         C2D_Prepare();
         ptmuReady = R_SUCCEEDED(ptmuInit());
+        mcuHwcReady = R_SUCCEEDED(mcuHwcInit());
         topTarget = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
         topRightTarget = C2D_CreateScreenTarget(GFX_TOP, GFX_RIGHT);
         bottomTarget = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
@@ -398,6 +401,11 @@ namespace UI
             {
                 ptmuExit();
                 ptmuReady = false;
+            }
+            if (mcuHwcReady)
+            {
+                mcuHwcExit();
+                mcuHwcReady = false;
             }
             C2D_Fini();
             C3D_Fini();
@@ -427,6 +435,12 @@ namespace UI
             ptmuExit();
             ptmuReady = false;
         }
+        if (mcuHwcReady)
+        {
+            mcuHwcExit();
+            mcuHwcReady = false;
+        }
+        batteryPercent = -1;
 
         C2D_Fini();
         C3D_Fini();
@@ -530,21 +544,38 @@ namespace UI
                 index < wifi ? icon : C2D_Color32(93, 98, 108, 255));
         }
 
-        // PTMU reports battery levels as five coarse bars on 3DS hardware.
-        u8 battery = 0;
-        u8 charging = 0;
-        if (ptmuReady)
+        // PTMU_GetBatteryLevel only reports five coarse bars. MCUHWC provides
+        // the actual integer percentage shown by Rosalina (0-100).
+        if ((uiFrame % 60) == 1)
         {
-            PTMU_GetBatteryLevel(&battery);
-            PTMU_GetBatteryChargeState(&charging);
+            u8 measuredLevel = 0;
+            batteryPercent = (mcuHwcReady &&
+                R_SUCCEEDED(MCUHWC_GetBatteryLevel(&measuredLevel)) &&
+                measuredLevel <= 100) ? static_cast<int>(measuredLevel) : -1;
         }
+        u8 charging = 0;
+        const bool isCharging = ptmuReady &&
+            R_SUCCEEDED(PTMU_GetBatteryChargeState(&charging)) && charging != 0;
+
         FillRect(346, 6, 38, 14, C2D_Color32(93, 98, 108, 255));
         FillRect(384, 10, 3, 6, icon);
-        FillRect(348, 8, 34, 10, bar);
+        if (batteryPercent >= 0)
+        {
+            const float fillWidth = 32.0f * static_cast<float>(batteryPercent) / 100.0f;
+            if (fillWidth > 0.0f)
+                FillRect(348, 8, fillWidth, 10, bar);
+        }
+        if (isCharging)
+        {
+            DrawLine(378.0f, 8.0f, 374.0f, 13.0f, 1.5f, icon);
+            DrawLine(374.0f, 13.0f, 377.0f, 13.0f, 1.5f, icon);
+            DrawLine(377.0f, 13.0f, 374.0f, 18.0f, 1.5f, icon);
+        }
         char batteryText[8] = {};
-        std::snprintf(batteryText, sizeof(batteryText), "%u%%",
-            static_cast<unsigned>(battery > 5 ? 100 : battery * 20));
-        // Keep the percentage high-contrast and large enough to read at a glance.
+        if (batteryPercent >= 0)
+            std::snprintf(batteryText, sizeof(batteryText), "%d%%", batteryPercent);
+        else
+            std::snprintf(batteryText, sizeof(batteryText), "--%%");
         DrawCenteredText(batteryText, 365, 7, 0.40f, C2D_Color32(255, 255, 255, 255));
     }
 
