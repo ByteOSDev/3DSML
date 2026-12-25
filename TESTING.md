@@ -7,7 +7,11 @@ The clean devkitARM CI build passed on commit `196cae0`; the `.3dsx` and ELF out
 - [ ] Build cleanly with the current devkitPro toolchain; review all warnings.
 - [ ] In Regular layout with Wide spacing, touch-select the full last visible tile, including its right edge.
 - [ ] Confirm spacing controls fit entirely on the bottom screen and do not overlap Grid row controls.
-- [ ] Confirm D-pad focus follows touch-selected theme/layout/row/spacing controls.
+- [ ] Confirm theme settings can be fully navigated and changed with D-pad only (Up/Down focus; Left/Right change; A activate).
+- [ ] Confirm the selected theme/layout/grid-row/spacing option remains visibly identifiable while navigating without touch.
+- [ ] Confirm the Grid row-count caption is visible only when Grid is selected.
+- [ ] Confirm List view shows an icon glyph beside every app name.
+- [ ] Confirm a short loading screen appears when switching Regular/List/Grid layouts.
 - [ ] Confirm Music top-screen status reports the selected track/playback result accurately.
 - [ ] Confirm Notes top-screen status no longer describes implemented editing/drawing as future work.
 - [ ] Confirm M4A files are not listed as playable tracks.
@@ -16,6 +20,10 @@ The clean devkitARM CI build passed on commit `196cae0`; the `.3dsx` and ELF out
 - [ ] Confirm directories named with audio/note extensions are not shown as library files.
 - [ ] Test OBJ face indices at integer boundaries, malformed `v/vt/vn` forms, NaN/Inf coordinates, and extreme vertex values; invalid models must fail safely.
 - [ ] Confirm automatic update checks do not run while Wi-Fi is disconnected and run after Wi-Fi becomes available.
+- [ ] Refresh the default Universal-DB catalog from the raw UniStore URL and confirm current `storeContent` entries with nested `script[].file` links are parsed.
+- [ ] Confirm HTML responses are rejected with a clear catalog error rather than parsed as UniStore JSON.
+- [ ] Test 3DSX/CIA selection against catalog entries that contain multiple script file URLs or query strings.
+- [ ] Test updater GitHub TLS verification with a correct system clock and current Luma3DS CA bundle; confirm verification remains enabled and the error includes the returned code when validation fails.
 
 ## Beta 4 theme and audio checks
 
@@ -61,21 +69,21 @@ The clean devkitARM CI build passed on commit `196cae0`; the `.3dsx` and ELF out
 
 This project does not claim Nintendo 3DS hardware compatibility until the build has been exercised on a physical console.
 
-## 3D Model Viewer (0.4.0 beta 1)
+## Stereoscopic interface and launcher settings (Beta 4 follow-up)
 
-- [ ] Open 3D Viewer and confirm the built-in cube appears on the top screen.
-- [ ] Move the physical 3D slider from minimum to maximum and confirm the stereo effect follows it without affecting the bottom screen.
-- [ ] Rotate the cube with Left/Right and confirm the model remains centered.
-- [ ] Confirm the viewer creates `sdmc:/3ds/3DSML/models/` when it first opens.
-- [ ] Copy a small triangulated OBJ model into the folder, press X to rescan, select it, and press A to load.
-- [ ] Test an OBJ using negative vertex indices and vertex normals.
-- [ ] Test a matching MTL file with a diffuse `Kd` color.
-- [ ] Confirm malformed or oversized files fail safely and the built-in cube remains available.
-- [ ] Confirm B returns to the launcher and the 3DS slider is disabled/ignored outside the viewer.
+- [ ] Set the physical 3D slider to minimum, middle, and maximum; confirm the top-screen UI separation follows the slider.
+- [ ] Check the launcher, Settings, YACM, Music, Notes, Power, Store, Help, and Updater top screens at each slider setting.
+- [ ] Confirm the top-screen background, text, status bar, transitions, and loading screens remain aligned and readable in both eyes.
+- [ ] Confirm the bottom touchscreen remains 2D and its touch targets do not shift.
+- [ ] Open and close modules repeatedly; confirm no white screen or stale 3D render state appears.
+- [ ] In List view, verify all eight apps show distinct colored glyph icons.
+- [ ] Navigate Theme settings using only Up/Down, Left/Right, and A; change the preset, layout, Grid row count, and Regular spacing.
+- [ ] Confirm switching layouts shows the loading screen and returns to the selected app.
+- [ ] Confirm the Grid row-count caption is absent in Regular and List layouts.
 
 ## Previously verified on the development Mac (before 0.4.0)
 
-The checks below describe the earlier 0.3.x code. They do not verify the new Citro3D shader, OBJ loader, or stereoscopic rendering in 0.4.0 beta 1.
+The checks below describe the earlier 0.3.x code. They do not verify the current stereoscopic interface, current UniStore parser, or hardware network behavior.
 
 
 - `make -C app clean && make -C app` completes with the installed devkitPro toolchain.
