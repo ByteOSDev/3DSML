@@ -142,7 +142,7 @@ namespace
     int storeFormat = 0; // 0 = 3DSX, 1 = CIA
     bool storeLoaded = false;
     bool storeScanned = false;
-    char storePath[192] = "sdmc:/3ds/3DSML/store/universal-db.unistore";
+    char storePath[192] = "sdmc:/3ds/3DSML/store/universal-db-current.unistore";
     int helpSection = 0;
     constexpr u16 TRANSFER_PORT = 5050;
     constexpr u32 MAX_TRANSFER_SIZE = 16 * 1024 * 1024;
@@ -603,8 +603,19 @@ namespace
         const StoreEntry& entry = storeEntries[storeSelected];
         const char* slash = std::strrchr(entry.fileUrl, '/');
         const char* filename = slash ? slash + 1 : "download.bin";
+        const char* query = std::strpbrk(filename, "?#");
+        const size_t filenameLength = query ? static_cast<size_t>(query - filename) :
+            std::strlen(filename);
+        char safeFilename[128] = {};
+        if (filenameLength == 0 || filenameLength >= sizeof(safeFilename))
+            std::snprintf(safeFilename, sizeof(safeFilename), "download.bin");
+        else
+        {
+            std::memcpy(safeFilename, filename, filenameLength);
+            safeFilename[filenameLength] = '\0';
+        }
         char output[192] = {};
-        std::snprintf(output, sizeof(output), "sdmc:/3ds/3DSML/downloads/%s", filename);
+        std::snprintf(output, sizeof(output), "sdmc:/3ds/3DSML/downloads/%.120s", safeFilename);
         mkdir("sdmc:/3ds", 0777);
         mkdir("sdmc:/3ds/3DSML", 0777);
         mkdir("sdmc:/3ds/3DSML/downloads", 0777);
@@ -618,10 +629,10 @@ namespace
         mkdir("sdmc:/3ds/3DSML", 0777);
         mkdir("sdmc:/3ds/3DSML/store", 0777);
         if (DownloadStoreFile(DEFAULT_UNISTORE_URL,
-            "sdmc:/3ds/3DSML/store/universal-db.unistore"))
+            "sdmc:/3ds/3DSML/store/universal-db-current.unistore"))
         {
             std::snprintf(storePath, sizeof(storePath),
-                "sdmc:/3ds/3DSML/store/universal-db.unistore");
+                "sdmc:/3ds/3DSML/store/universal-db-current.unistore");
             LoadStoreCatalog();
         }
     }
