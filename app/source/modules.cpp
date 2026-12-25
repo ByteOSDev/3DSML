@@ -522,8 +522,8 @@ namespace
         }
         const char* firstContent = data;
         while (firstContent < data + length &&
-            (*firstContent == ' ' || *firstContent == '\\t' ||
-             *firstContent == '\\r' || *firstContent == '\\n'))
+            (*firstContent == ' ' || *firstContent == '\t' ||
+             *firstContent == '\r' || *firstContent == '\n'))
             ++firstContent;
         if (firstContent < data + length && *firstContent == '<')
         {
