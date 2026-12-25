@@ -1,5 +1,15 @@
 # Version history
 
+## 0.4.0 Beta 6 — v0.4.0-beta.6
+
+### Fixed
+- Corrected TLS diagnostics so the built-in root count is reset for each HTTP request context instead of accumulating across repeated requests. The previous cumulative counter could misleadingly report values such as 40 or 80.
+- Store and Updater TLS errors now explicitly remind users to check the console clock and the Luma3DS CA bundle.
+
+### Validation
+- The reported `0xD8A0A03C` remains a certificate-verification failure; this change corrects the diagnostic count and adds troubleshooting guidance, but does not claim to repair the underlying certificate rejection.
+- TLS verification remains enabled. Original 3DS testing is required with the console's actual date/time and `sdmc:/config/ssl/cacert.pem`.
+
 ## 0.4.0 Beta 5 — v0.4.0-beta.5
 
 ### Fixed
