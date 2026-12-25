@@ -418,7 +418,7 @@ namespace
             if (static_cast<u32>(result) == 0xDBA0A03C ||
                 static_cast<u32>(result) == 0xD8A0A03C)
                 std::snprintf(storeMessage, sizeof(storeMessage),
-                    "TLS cert error; roots:%u Luma:%u; check clock/CA",
+                    "TLS cert error; roots:%u Luma:%u%s; check clock",
                     Network::TrustedCertificateCount(),
                     Network::LumaBundleCertificateCount(),
                     Network::LumaBundleAvailable() ? "" : " (no CA file)");
