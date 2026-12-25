@@ -117,6 +117,14 @@ namespace Network
         if (!context)
             return -1;
 
+        // Diagnostics describe this request's context, not a process-wide
+        // cumulative total. A cumulative count made repeated requests appear
+        // to load 40, 80, or more roots even though each context receives the
+        // same small built-in set.
+        trustedCertificateCount = 0;
+        lumaBundleCertificateCount = 0;
+        lumaBundleAvailable = false;
+
         // Some system SSL databases do not contain every optional root. Try
         // each available root independently so one missing certificate does
         // not prevent later certificates from being attached to the request.
