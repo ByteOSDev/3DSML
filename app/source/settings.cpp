@@ -102,7 +102,7 @@ namespace Settings
             if (disk.theme < static_cast<unsigned char>(Theme::Count))
                 state.theme = static_cast<Theme>(disk.theme);
             state.animations = disk.animations != 0;
-            state.lastApp = disk.lastApp < 9 ? disk.lastApp : 0;
+            state.lastApp = disk.lastApp < 8 ? disk.lastApp : 0;
             state.updatePrereleases = disk.updatePrereleases != 0;
             state.autoCheckUpdates = disk.autoCheckUpdates != 0;
             if (disk.layout < static_cast<unsigned char>(Layout::Count))
@@ -118,7 +118,7 @@ namespace Settings
             if (fileSize == static_cast<long>(sizeof(legacyV5)) && std::fread(&legacyV5, sizeof(legacyV5), 1, file) == 1 && legacyV5.magic == SETTINGS_MAGIC && legacyV5.version == 5)
             {
                 if (legacyV5.theme < static_cast<u8>(Theme::Count)) state.theme = static_cast<Theme>(legacyV5.theme);
-                state.animations = legacyV5.animations != 0; state.lastApp = legacyV5.lastApp < 9 ? legacyV5.lastApp : 0;
+                state.animations = legacyV5.animations != 0; state.lastApp = legacyV5.lastApp < 8 ? legacyV5.lastApp : 0;
                 state.updatePrereleases = legacyV5.updatePrereleases != 0; state.autoCheckUpdates = legacyV5.autoCheckUpdates != 0;
                 if (legacyV5.layout < static_cast<u8>(Layout::Count)) state.layout = static_cast<Layout>(legacyV5.layout);
                 state.gridRows = legacyV5.gridRows >= 1 && legacyV5.gridRows <= 3 ? legacyV5.gridRows : 3;
@@ -133,7 +133,7 @@ namespace Settings
                 if (legacyV4.theme < static_cast<unsigned char>(Theme::Count))
                     state.theme = static_cast<Theme>(legacyV4.theme);
                 state.animations = legacyV4.animations != 0;
-                state.lastApp = legacyV4.lastApp < 9 ? legacyV4.lastApp : 0;
+                state.lastApp = legacyV4.lastApp < 8 ? legacyV4.lastApp : 0;
                 state.updatePrereleases = legacyV4.updatePrereleases != 0;
                 state.autoCheckUpdates = legacyV4.autoCheckUpdates != 0;
                 if (legacyV4.layout < static_cast<unsigned char>(Layout::Count))
@@ -150,7 +150,7 @@ namespace Settings
                 if (legacyV3.theme < static_cast<unsigned char>(Theme::Count))
                     state.theme = static_cast<Theme>(legacyV3.theme);
                 state.animations = legacyV3.animations != 0;
-                state.lastApp = legacyV3.lastApp < 9 ? legacyV3.lastApp : 0;
+                state.lastApp = legacyV3.lastApp < 8 ? legacyV3.lastApp : 0;
                 state.updatePrereleases = legacyV3.updatePrereleases != 0;
                 state.autoCheckUpdates = legacyV3.autoCheckUpdates != 0;
             }
@@ -164,7 +164,7 @@ namespace Settings
                 if (legacyV2.theme < static_cast<unsigned char>(Theme::Count))
                     state.theme = static_cast<Theme>(legacyV2.theme);
                 state.animations = legacyV2.animations != 0;
-                state.lastApp = legacyV2.lastApp < 9 ? legacyV2.lastApp : 0;
+                state.lastApp = legacyV2.lastApp < 8 ? legacyV2.lastApp : 0;
                 state.updatePrereleases = legacyV2.updatePrereleases != 0;
             }
             else
@@ -177,7 +177,7 @@ namespace Settings
                 if (legacyDisk.theme < static_cast<unsigned char>(Theme::Count))
                     state.theme = static_cast<Theme>(legacyDisk.theme);
                 state.animations = legacyDisk.animations != 0;
-                state.lastApp = legacyDisk.lastApp < 9 ? legacyDisk.lastApp : 0;
+                state.lastApp = legacyDisk.lastApp < 8 ? legacyDisk.lastApp : 0;
             }
             // Read the three-byte format used by v0.2.0-dev.1/dev.2.
             else
@@ -298,7 +298,7 @@ namespace Settings
 
     void SetLastApp(u8 app)
     {
-        state.lastApp = app < 9 ? app : 0;
+        state.lastApp = app < 8 ? app : 0;
     }
 
     void SetActiveModule(u8 module) { state.activeModule = module < 9 ? module : 0; }
