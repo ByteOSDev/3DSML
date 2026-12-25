@@ -1,6 +1,19 @@
 # 3DSML testing status
 
+## Beta 6 network repair checks
+
+- [ ] Open Updater → Network repair and confirm the displayed date/time matches the console's expected local time.
+- [ ] Confirm a clearly incorrect clock is flagged and the Rosalina NTP instructions are readable.
+- [ ] Use Rosalina → Miscellaneous options → Update date and time via NTP; return to 3DSML and rescan to confirm the displayed time changed.
+- [ ] Confirm a missing `sdmc:/config/ssl/cacert.pem` is reported as missing.
+- [ ] Test a valid PEM bundle, an empty file, malformed BEGIN/END blocks, an oversized file, and a missing file; confirm the scanner reports structural status without modifying the file.
+- [ ] Confirm the CA check never overwrites or deletes the existing bundle.
+- [ ] After a trusted CA-bundle replacement performed outside 3DSML, rescan and then test Updater and Store HTTPS separately.
+- [ ] Confirm TLS verification remains enabled and the app never falls back to insecure HTTP for certificate downloads.
+- [ ] Confirm B exits the repair subpage and the Updater menu selection remains usable.
+
 ## Beta 4 regression checks
+
 
 The earlier devkitARM CI build passed on commit `ab50b6a`; the final Beta 4 follow-up build is pending. CIA packaging was skipped because `makerom` is not installed in the CI container. Physical Original 3DS validation remains pending.
 
