@@ -16,6 +16,7 @@ namespace
     bool ptmuReady = false;
     bool mcuHwcReady = false;
     int batteryPercent = -1;
+    bool batteryCharging = false;
     float stereoOffset = 0.0f;
     bool popupVisible = false;
     unsigned long long uiFrame = 0;
@@ -441,6 +442,7 @@ namespace UI
             mcuHwcReady = false;
         }
         batteryPercent = -1;
+        batteryCharging = false;
 
         C2D_Fini();
         C3D_Fini();
@@ -552,10 +554,10 @@ namespace UI
             batteryPercent = (mcuHwcReady &&
                 R_SUCCEEDED(MCUHWC_GetBatteryLevel(&measuredLevel)) &&
                 measuredLevel <= 100) ? static_cast<int>(measuredLevel) : -1;
+            u8 charging = 0;
+            batteryCharging = ptmuReady &&
+                R_SUCCEEDED(PTMU_GetBatteryChargeState(&charging)) && charging != 0;
         }
-        u8 charging = 0;
-        const bool isCharging = ptmuReady &&
-            R_SUCCEEDED(PTMU_GetBatteryChargeState(&charging)) && charging != 0;
 
         FillRect(346, 6, 38, 14, C2D_Color32(93, 98, 108, 255));
         FillRect(384, 10, 3, 6, icon);
@@ -565,7 +567,7 @@ namespace UI
             if (fillWidth > 0.0f)
                 FillRect(348, 8, fillWidth, 10, bar);
         }
-        if (isCharging)
+        if (batteryCharging)
         {
             DrawLine(378.0f, 8.0f, 374.0f, 13.0f, 1.5f, icon);
             DrawLine(374.0f, 13.0f, 377.0f, 13.0f, 1.5f, icon);
