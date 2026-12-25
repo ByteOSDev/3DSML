@@ -61,7 +61,6 @@ The clean devkitARM CI build passed on commit `ab50b6a`; the `.3dsx` and ELF out
 - [ ] Confirm the 3D slider changes stereo depth smoothly from minimum to maximum, with no visible split when disabled.
 - [ ] Load the bundled sample cube and at least one small external OBJ/MTL model.
 - [ ] Verify malformed OBJ files fail without crashing and restore the built-in cube.
-- [ ] Verify uppercase `.OBJ` files are discovered and folders ending in `.obj` are ignored.
 - [ ] Test WAV files with malformed or truncated RIFF chunks and confirm playback rejects them cleanly.
 - [ ] With a newer beta installed and Stable only selected, confirm the updater does not offer an older stable release as an update.
 
@@ -72,6 +71,7 @@ This project does not claim Nintendo 3DS hardware compatibility until the build 
 ## Stereoscopic interface and launcher settings (Beta 4 follow-up)
 
 - [ ] Set the physical 3D slider to minimum, middle, and maximum; confirm the top-screen UI separation follows the slider.
+- [ ] Verify the startup audio setup and updater download-progress screens also render in both top-screen eyes.
 - [ ] Check the launcher, Settings, YACM, Music, Notes, Power, Store, Help, and Updater top screens at each slider setting.
 - [ ] Confirm the top-screen background, text, status bar, transitions, and loading screens remain aligned and readable in both eyes.
 - [ ] Confirm the bottom touchscreen remains 2D and its touch targets do not shift.
