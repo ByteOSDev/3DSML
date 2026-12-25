@@ -6,6 +6,15 @@
 - Corrected TLS diagnostics so the built-in root count is reset for each HTTP request context instead of accumulating across repeated requests. The previous cumulative counter could misleadingly report values such as 40 or 80.
 - Store and Updater TLS errors now explicitly remind users to check the console clock and the Luma3DS CA bundle.
 
+### Added
+- Added an Updater → Network repair screen that checks the console's displayed clock and inspects the Luma3DS PEM CA bundle at `sdmc:/config/ssl/cacert.pem` for file presence, size, and basic PEM block structure.
+- Added on-device guidance for Luma3DS Rosalina's NTP clock synchronization and safe CA-bundle recovery.
+
+### Safety and limitations
+- The CA check validates PEM structure only; it does not cryptographically validate every certificate, establish that the bundle is current, or prove that a remote server's certificate chain is trusted.
+- 3DSML does not automatically replace the CA bundle. When the existing TLS trust path is failing, downloading a replacement over that same untrusted connection would not be a safe bootstrap. Back up and replace the file only from a trusted source.
+- Clock synchronization is performed through Luma3DS Rosalina's NTP feature; 3DSML provides a guided handoff rather than changing the system clock itself.
+
 ### Validation
 - The reported `0xD8A0A03C` remains a certificate-verification failure; this change corrects the diagnostic count and adds troubleshooting guidance, but does not claim to repair the underlying certificate rejection.
 - TLS verification remains enabled. Original 3DS testing is required with the console's actual date/time and `sdmc:/config/ssl/cacert.pem`.
