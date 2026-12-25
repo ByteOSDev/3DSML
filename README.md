@@ -10,12 +10,12 @@
 
 The current development build contains:
 
-- A two-screen Citro2D/Citro3D rendering foundation, including stereoscopic left/right top-screen rendering for the 3D Viewer.
-- A nine-item launcher: Settings, Yet Another CIA Manager (YACM), Music, Notes, Power, Store, Help, Updater, and 3D Viewer, with persistent last-app selection.
-- D-pad navigation and touchscreen tile selection.
+- A two-screen Citro2D/Citro3D rendering foundation, with the physical 3D slider controlling stereoscopic depth across the entire top-screen interface.
+- An eight-item launcher: Settings, Yet Another CIA Manager (YACM), Music, Notes, Power, Store, Help, and Updater, with persistent last-app selection.
+- D-pad navigation and touchscreen selection in all launcher layouts; List view displays distinct app glyphs.
 - Regular, List, and Grid launcher layouts; Grid supports one, two, or three visible rows, and Regular supports Compact, Normal, and Wide icon spacing.
 - A selected-app information area on the top screen.
-- A Settings foundation with eight built-in color presets, Regular/List/Grid launcher layouts, one-to-three-row Grid configuration, adjustable Regular-layout icon spacing, animation preference, reset, update-channel selection, and SD-backed persistence.
+- A Settings foundation with eight built-in color presets, Regular/List/Grid launcher layouts, one-to-three-row Grid configuration, adjustable Regular-layout icon spacing, D-pad theme/layout/row/spacing controls, animation preference, reset, update-channel selection, and SD-backed persistence.
 - A four-section Settings screen covering General, Themes, Console, and Apps, with a dedicated Updater app with release checks and staged CIA downloads.
 - A functional YACM foundation with bounded directory browsing, CIA filtering, sorting, storage overview, a visible install queue, and CIA context actions.
 - YACM (Yet Another CIA Manager) Installed Titles view using initialized AM title metadata, product-code labels, a 128-title display capacity, details, and a toggle to filter numeric-only entries. Localized SMDH names and per-title artwork are not extracted yet.
@@ -34,10 +34,10 @@ The current development build contains:
 - Settings displays the build version directly from `VERSION`.
 - The updater uses libctru HTTP/HTTPS with certificate validation, GitHub API status diagnostics, and release redirect handling. Additional built-in certificate roots are enabled without disabling TLS verification.
 - The top bar shows a centered clock, Wi-Fi strength, and battery percentage inside the battery icon.
-- Store parses UniStore catalogs, filters 3DSX/CIA entries, and downloads selected files into a controlled 3DSML folder.
+- Store fetches Universal-DB's raw UniStore file, parses its current `storeContent` entry/script structure, filters 3DSX/CIA entries, and downloads selected files into a controlled 3DSML folder. HTML error pages are rejected with a clear message.
 - Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety. Its topic navigation does not wrap around.
 - Power menu includes Power off, Restart, and Homebrew Launcher; Sleep was removed.
-- Added a 3D Model Viewer with a built-in cube, OBJ model loading, vertex-normal shading, basic MTL diffuse colors, and physical 3D-slider depth control.
+- The full top-screen interface uses the physical 3D slider for stereoscopic depth, including launcher screens, modules, status bar, and loading screens; the bottom touchscreen remains 2D.
 
 #### Installation
 
@@ -118,19 +118,13 @@ The CIA uses a development/homebrew packaging configuration and a fixed project 
 
 The current build includes eight built-in color presets and three launcher layouts. Anemone QR importing, bounded ZIP validation, static `body_LZ.bin` conversion, standalone PNG decoding, imported-theme previews, global/per-module assignment, RGB565 background rendering, palette derivation, and BCSTM theme music are implemented. Physical Original 3DS validation remains pending. Their package format, security requirements, and implementation checklist are documented in [docs/THEME_FORMAT.md](docs/THEME_FORMAT.md), [docs/ANEMONE_THEME_INTEGRATION.md](docs/ANEMONE_THEME_INTEGRATION.md), and [docs/LAUNCHER_ROADMAP.md](docs/LAUNCHER_ROADMAP.md). Imported themes are intended to remain inside 3DSML's own SD-card directory; the importer will not modify HOME Menu theme extdata.
 
-## 3D Model Viewer
+## Stereoscopic interface
 
-The 3D Viewer loads Wavefront `.obj` files from
-`sdmc:/3ds/3DSML/models/`. The folder is created automatically when the
-viewer first opens. A built-in cube is included for immediate testing.
-
-A sample cube pair is included in `docs/models/` (`cube.obj` and
-`cube.mtl`). Copy both files into the SD-card models folder to test custom
-loading. The loader supports polygon triangulation, positive and negative
-vertex indices, vertex normals, and basic MTL diffuse color (`Kd`). Texture
-coordinates are parsed, but texture images and MTL texture maps are not
-rendered. OBJ files are limited to 512 KiB and the vertex buffers are bounded
-for Original 3DS memory constraints.
+The physical 3D slider controls a subtle left/right image separation for the
+entire top-screen interface. This includes the launcher, module screens,
+status bar, transitions, and loading screens. The bottom touchscreen remains
+2D. The separate 3D Viewer launcher app was removed; stereoscopic rendering is
+now part of the main 3DSML interface.
 
 ## Installation and testing
 
