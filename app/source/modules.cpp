@@ -125,7 +125,7 @@ namespace
     bool wasMusicModule = false;
     bool musicPaused = false;
     constexpr const char* DEFAULT_UNISTORE_URL =
-        "https://db.universal-team.net/unistore/universal-db-beta.unistore";
+        "https://raw.githubusercontent.com/Universal-Team/db/master/docs/unistore/universal-db.unistore";
     char storeMessage[96] = "Universal-DB ready";
     struct StoreEntry
     {
@@ -464,6 +464,30 @@ namespace
         return length > 0;
     }
 
+    const char* JsonObjectEnd(const char* begin, const char* limit)
+    {
+        if (!begin || begin >= limit || *begin != '{')
+            return nullptr;
+        int depth = 0;
+        bool inString = false;
+        bool escaped = false;
+        for (const char* cursor = begin; cursor < limit; ++cursor)
+        {
+            const char value = *cursor;
+            if (inString)
+            {
+                if (escaped) escaped = false;
+                else if (value == '\\') escaped = true;
+                else if (value == '"') inString = false;
+                continue;
+            }
+            if (value == '"') inString = true;
+            else if (value == '{') ++depth;
+            else if (value == '}' && --depth == 0) return cursor + 1;
+        }
+        return nullptr;
+    }
+
     void LoadStoreCatalog()
     {
         storeEntryCount = 0;
@@ -510,49 +534,58 @@ namespace
             return;
         }
         const char* content = std::strstr(data, "\"storeContent\"");
-        if (!content)
+        const char* array = content ? std::strchr(content, '[') : nullptr;
+        if (!array)
         {
             std::free(data);
             storeLoaded = false;
             std::snprintf(storeMessage, sizeof(storeMessage),
-                "Catalog has no storeContent JSON field");
+                "Catalog has no storeContent array");
             return;
         }
-        const char* cursor = content;
+        const char* cursor = array + 1;
         const char* end = data + length;
-        while (storeEntryCount < MAX_STORE_ENTRIES)
+        while (storeEntryCount < MAX_STORE_ENTRIES && cursor < end)
         {
-            const char* info = std::strstr(cursor, "\"info\"");
-            if (!info || info >= end)
+            while (cursor < end && (*cursor == ' ' || *cursor == '\t' ||
+                *cursor == '\r' || *cursor == '\n' || *cursor == ','))
+                ++cursor;
+            if (cursor >= end || *cursor == ']')
                 break;
-            const char* next = std::strstr(info + 6, "\"info\"");
-            if (!next || next > end)
-                next = end;
-            StoreEntry entry = {};
-            JsonStringAfter(info, next, "title", entry.title, sizeof(entry.title));
-            JsonStringAfter(info, next, "author", entry.author, sizeof(entry.author));
-            JsonStringAfter(info, next, "version", entry.version, sizeof(entry.version));
-            const char* search = info;
-            while (search < next)
+            if (*cursor != '{')
             {
-                char candidate[192] = {};
-                if (!JsonStringAfter(search, next, "file", candidate, sizeof(candidate)))
+                ++cursor;
+                continue;
+            }
+            const char* objectEnd = JsonObjectEnd(cursor, end);
+            if (!objectEnd)
+                break;
+
+            StoreEntry entry = {};
+            JsonStringAfter(cursor, objectEnd, "title", entry.title, sizeof(entry.title));
+            JsonStringAfter(cursor, objectEnd, "author", entry.author, sizeof(entry.author));
+            JsonStringAfter(cursor, objectEnd, "version", entry.version, sizeof(entry.version));
+
+            const char* search = cursor;
+            while (search < objectEnd)
+            {
+                const char* fileKey = std::strstr(search, "\"file\"");
+                if (!fileKey || fileKey >= objectEnd)
                     break;
-                if (std::strncmp(candidate, "https://", 8) == 0 &&
+                char candidate[192] = {};
+                if (JsonStringAfter(fileKey, objectEnd, "file", candidate, sizeof(candidate)) &&
+                    std::strncmp(candidate, "https://", 8) == 0 &&
                     ((storeFormat == 0 && std::strstr(candidate, ".3dsx")) ||
                      (storeFormat == 1 && std::strstr(candidate, ".cia"))))
                 {
                     std::snprintf(entry.fileUrl, sizeof(entry.fileUrl), "%s", candidate);
                     break;
                 }
-                const char* found = std::strstr(search, "\"file\"");
-                if (!found || found >= next)
-                    break;
-                search = found + 6;
+                search = fileKey + 6;
             }
             if (entry.title[0] && entry.fileUrl[0])
                 storeEntries[storeEntryCount++] = entry;
-            cursor = next;
+            cursor = objectEnd;
         }
         std::free(data);
         storeLoaded = storeEntryCount > 0;
