@@ -177,6 +177,7 @@ int main(int, char**)
 
     if (!SelectAudioBackend())
     {
+        AudioBackend::Shutdown();
         UI::Shutdown();
         gfxExit();
         return 0;
@@ -349,7 +350,10 @@ int main(int, char**)
         ++animationFrame;
     }
 
+    // Stop module-owned streams before shutting down the selected DSP backend.
+    // Leaving OpenDSP/NDSP initialized while gfx exits can crash during app quit.
     Modules::Shutdown();
+    AudioBackend::Shutdown();
     UI::Shutdown();
     gfxExit();
     return 0;
