@@ -42,6 +42,7 @@ namespace UI
     void DrawSelection(float x, float y, float width, float height);
     void ShowPopup(const char* title, const char* message);
     void DrawPopup();
+    void ScrollPopup(int lines);
     void DismissPopup();
     bool PopupVisible();
 }
