@@ -235,57 +235,59 @@ namespace
 
     void DrawNetworkRepair(const UI::Palette& colors)
     {
-        UI::DrawText("Network repair", 14, 10, 0.62f, colors.ink);
+        UI::DrawText("Network repair", 14, 8, 0.72f, colors.ink);
         if (networkRepairHelp == 1)
         {
-            UI::DrawText("Clock synchronization", 14, 42, 0.46f, colors.accentDark);
-            UI::DrawText("Open Rosalina: L + DOWN + SELECT", 14, 72, 0.34f, colors.ink);
-            UI::DrawText("Miscellaneous options, then:", 14, 98, 0.34f, colors.ink);
-            UI::DrawText("Update date and time via NTP.", 14, 120, 0.34f, colors.ink);
-            UI::DrawText("Choose your current UTC offset.", 14, 146, 0.32f, colors.muted);
-            UI::DrawText("NTP updates the console clock.", 14, 169, 0.32f, colors.muted);
-            UI::DrawText("B Back", 14, 219, 0.36f, colors.accentDark);
+            UI::DrawText("Clock synchronization", 14, 40, 0.52f, colors.accentDark);
+            UI::DrawText("Open Rosalina:", 14, 73, 0.46f, colors.ink);
+            UI::DrawText("L + DOWN + SELECT", 14, 97, 0.46f, colors.ink);
+            UI::DrawText("Choose Miscellaneous options.", 14, 129, 0.39f, colors.ink);
+            UI::DrawText("Select Update date and time via NTP.", 14, 153, 0.36f, colors.ink);
+            UI::DrawText("Use your current UTC offset.", 14, 179, 0.39f, colors.muted);
+            UI::DrawText("B  Back", 14, 219, 0.44f, colors.accentDark);
             return;
         }
         if (networkRepairHelp == 2)
         {
-            UI::DrawText("CA bundle recovery", 14, 42, 0.46f, colors.accentDark);
-            UI::DrawText("Expected file:", 14, 70, 0.32f, colors.muted);
-            UI::DrawText("sdmc:/config/ssl/cacert.pem", 14, 89, 0.32f, colors.ink);
-            UI::DrawText("Use a trusted source to replace it.", 14, 119, 0.32f, colors.ink);
-            UI::DrawText("Back up the old file first.", 14, 142, 0.32f, colors.ink);
-            UI::DrawText("3DSML won't bypass TLS to fetch it.", 14, 169, 0.29f, colors.muted);
-            UI::DrawText("B Back", 14, 219, 0.36f, colors.accentDark);
+            UI::DrawText("CA bundle recovery", 14, 40, 0.52f, colors.accentDark);
+            UI::DrawText("Expected file:", 14, 72, 0.43f, colors.muted);
+            UI::DrawText("sdmc:/config/ssl/cacert.pem", 14, 97, 0.37f, colors.ink);
+            UI::DrawText("Replace only from a trusted source.", 14, 133, 0.36f, colors.ink);
+            UI::DrawText("Back up the old file first.", 14, 158, 0.40f, colors.ink);
+            UI::DrawText("TLS verification is never bypassed.", 14, 184, 0.34f, colors.muted);
+            UI::DrawText("B  Back", 14, 219, 0.44f, colors.accentDark);
             return;
         }
 
         UI::DrawText(networkRepairChecked ? networkRepairDate : "Clock: press A to scan",
-            14, 39, 0.35f, colors.ink);
+            14, 39, 0.43f, colors.ink);
         if (networkRepairChecked)
-            UI::DrawText(networkRepairClockOk ? "Clock looks plausible" :
-                "Clock looks incorrect; sync with Rosalina NTP", 14, 59, 0.29f,
+            UI::DrawText(networkRepairClockOk ? "Clock date looks correct" :
+                "Clock date looks incorrect; use Rosalina NTP", 14, 65, 0.36f,
                 networkRepairClockOk ? colors.accentDark : colors.muted);
         if (!networkRepairChecked)
-            UI::DrawText("CA bundle: not checked", 14, 91, 0.33f, colors.muted);
+            UI::DrawText("CA bundle: not checked", 14, 101, 0.42f, colors.muted);
         else if (!networkRepairCaPresent)
-            UI::DrawText("CA bundle: MISSING", 14, 91, 0.35f, colors.accentDark);
+            UI::DrawText("CA bundle: MISSING", 14, 101, 0.44f, colors.accentDark);
         else
         {
-            char caLine[64] = {};
-            std::snprintf(caLine, sizeof(caLine), "CA bundle: %s; %u PEM certs",
-                networkRepairCaMalformed ? "INVALID FORMAT" : "found",
-                networkRepairCaCount);
-            UI::DrawText(caLine, 14, 91, 0.32f,
+            char caLine[48] = {};
+            std::snprintf(caLine, sizeof(caLine), "CA bundle: %s",
+                networkRepairCaMalformed ? "INVALID FORMAT" : "found");
+            UI::DrawText(caLine, 14, 101, 0.42f,
                 networkRepairCaMalformed ? colors.accentDark : colors.ink);
+            char countLine[48] = {};
+            std::snprintf(countLine, sizeof(countLine), "%u PEM certificates",
+                networkRepairCaCount);
+            UI::DrawText(countLine, 14, 126, 0.42f, colors.ink);
             char sizeLine[48] = {};
             std::snprintf(sizeLine, sizeof(sizeLine), "File size: %lu KB",
-                static_cast<unsigned long>(networkRepairCaSize / 1024));
-            UI::DrawText(sizeLine, 14, 111, 0.30f, colors.muted);
+                static_cast<unsigned long>((networkRepairCaSize + 512) / 1024));
+            UI::DrawText(sizeLine, 14, 151, 0.42f, colors.muted);
         }
-        UI::DrawText("A  Scan clock + CA file", 14, 151, 0.34f, colors.accentDark);
-        UI::DrawText("X  Clock sync instructions", 14, 173, 0.32f, colors.ink);
-        UI::DrawText("Y  CA bundle recovery", 14, 194, 0.32f, colors.ink);
-        UI::DrawText("B  Back", 14, 219, 0.34f, colors.muted);
+        UI::DrawText("A  Scan clock + CA file", 14, 177, 0.40f, colors.accentDark);
+        UI::DrawText("X  Clock help   Y  CA help", 14, 199, 0.36f, colors.ink);
+        UI::DrawText("B  Back", 14, 221, 0.38f, colors.muted);
     }
     void LoadImportedThemes()
     {
