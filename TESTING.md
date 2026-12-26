@@ -6,7 +6,9 @@
 - [ ] Confirm long unbroken diagnostic fields hard-wrap without clipping or drawing beyond the screen.
 - [ ] Confirm popup rendering safely handles empty messages, embedded newlines, spaces, and messages longer than the available line count.
 - [ ] Repeat updater checks and close the popup; confirm no crash dump is produced when the diagnostic popup is drawn or dismissed.
-- [ ] Confirm the full diagnostic remains available when it fits; exceptionally long messages show the truncation marker.
+- [ ] Confirm the full diagnostic, including G/S priority status and F failure samples, is retained in the popup buffer.
+- [ ] Use D-pad Up/Down to scroll by several lines; verify above/below indicators, correct top/bottom bounds, and no blank pages.
+- [ ] Confirm a short diagnostic does not show scroll indicators and remains fully visible.
 
 ## Beta 8 prioritized certificate-loader diagnostics
 
