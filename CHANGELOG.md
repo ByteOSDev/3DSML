@@ -3,6 +3,9 @@
 ## 0.4.0 Beta 8 — v0.4.0-beta.8
 
 ### Improved
+- Fixed a popup string-termination bug that could cause out-of-bounds text reads and crash while displaying updater diagnostics.
+- Reworked popup text layout to wrap at spaces/newlines, hard-wrap long diagnostic fields, and keep the full message within the popup instead of drawing one overlong line.
+- Increased the popup text area and added a bounded line count with truncation indication for exceptionally long messages.
 - Prioritize the USERTrust ECC trust anchor and Sectigo Public Server Authentication Root E46 from the existing Luma3DS CA bundle before loading the remaining certificates. This targets GitHub's currently observed Sectigo certificate chain and helps preserve those entries if the 3DS SSL service has a constrained certificate store.
 - Skip the prioritized certificates during the normal bundle pass so each certificate is submitted to the SSL service only once.
 - Updater and Store TLS diagnostics now report whether the GitHub trust anchor (G) and issuing CA (S) were found and registered, including their PEM positions.
