@@ -1,5 +1,20 @@
 # Version history
 
+## 0.4.0 Beta 8 — v0.4.0-beta.8
+
+### Improved
+- Prioritize the USERTrust ECC trust anchor and Sectigo Public Server Authentication Root E46 from the existing Luma3DS CA bundle before loading the remaining certificates. This targets GitHub's currently observed Sectigo certificate chain and helps preserve those entries if the 3DS SSL service has a constrained certificate store.
+- Skip the prioritized certificates during the normal bundle pass so each certificate is submitted to the SSL service only once.
+- Updater and Store TLS diagnostics now report whether the GitHub trust anchor (G) and issuing CA (S) were found and registered, including their PEM positions.
+- Increased TLS diagnostic buffers to preserve the expanded chain status and failure samples.
+
+### Safety and limitations
+- The prioritized certificates are read only from the user's existing Luma3DS CA bundle; no new trust roots are downloaded or embedded.
+- HTTPS certificate verification remains enabled. No certificate-validation bypass was added.
+- The 3DS SSL service's exact registration limit and error `0xD8ADA001` remain undocumented; the prioritization is a targeted compatibility improvement, not a confirmed fix.
+- Physical Original 3DS testing is required to confirm whether the GitHub updater and Store now connect successfully.
+
+
 ## 0.4.0 Beta 7 — v0.4.0-beta.7
 
 ### Added
