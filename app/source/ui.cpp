@@ -23,7 +23,8 @@ namespace
     bool popupVisible = false;
     unsigned long long uiFrame = 0;
     char popupTitle[48] = {};
-    char popupMessage[128] = {};
+    char popupMessage[512] = {};
+    unsigned popupScrollLine = 0;
     UI::Palette palette = {
         C2D_Color32(241, 237, 228, 255), C2D_Color32(255, 255, 255, 255),
         C2D_Color32(37, 43, 53, 255), C2D_Color32(116, 125, 137, 255),
@@ -636,7 +637,19 @@ namespace UI
     {
         std::snprintf(popupTitle, sizeof(popupTitle), "%s", title ? title : "Notice");
         std::snprintf(popupMessage, sizeof(popupMessage), "%s", message ? message : "");
+        popupScrollLine = 0;
         popupVisible = true;
+    }
+
+    void ScrollPopup(int lines)
+    {
+        if (lines < 0)
+        {
+            const unsigned amount = static_cast<unsigned>(-lines);
+            popupScrollLine = popupScrollLine > amount ? popupScrollLine - amount : 0;
+        }
+        else
+            popupScrollLine += static_cast<unsigned>(lines);
     }
 
     void DismissPopup() { popupVisible = false; }
@@ -646,50 +659,57 @@ namespace UI
     {
         if (!popupVisible) return;
         const Palette& colors = Colors();
-        FillRect(18, 22, 284, 196, colors.line);
-        FillRect(20, 24, 280, 192, colors.panel);
-        FillRect(20, 24, 280, 25, colors.accentDark);
-        DrawText(popupTitle, 30, 29, 0.48f, colors.panel);
+        FillRect(18, 12, 284, 208, colors.line);
+        FillRect(20, 14, 280, 204, colors.panel);
+        FillRect(20, 14, 280, 25, colors.accentDark);
+        DrawText(popupTitle, 30, 19, 0.48f, colors.panel);
 
-        // Diagnostics can be a long, unbroken string. Wrap at spaces when
-        // possible and hard-wrap long fields, while always stopping at NUL.
+        // Build a bounded, scrollable view of the full diagnostic message.
+        constexpr unsigned maxLineLength = 34;
+        constexpr unsigned visibleLines = 9;
         char line[40] = {};
         unsigned lineLength = 0;
-        unsigned linesDrawn = 0;
-        float y = 58.0f;
-        constexpr unsigned maxLineLength = 34;
-        constexpr unsigned maxLines = 8;
-        const float lineScale = 0.36f;
+        unsigned logicalLine = 0;
+        unsigned totalLines = 0;
+        unsigned drawnLines = 0;
+        float y = 45.0f;
         for (const char* cursor = popupMessage; ; ++cursor)
         {
             const char ch = *cursor;
-            const bool flush = ch == ' ' || ch == '\n' || ch == '\0' ||
+            const bool flush = ch == ' ' || ch == '\\n' || ch == '\\0' ||
                 lineLength >= maxLineLength;
             if (flush)
             {
-                if (lineLength && linesDrawn < maxLines)
+                if (lineLength)
                 {
-                    line[lineLength] = '\0';
-                    DrawText(line, 30, y, lineScale, colors.ink);
-                    y += 16.5f;
-                    ++linesDrawn;
+                    line[lineLength] = '\\0';
+                    if (logicalLine >= popupScrollLine &&
+                        drawnLines < visibleLines)
+                    {
+                        DrawText(line, 30, y, 0.35f, colors.ink);
+                        y += 17.0f;
+                        ++drawnLines;
+                    }
+                    ++logicalLine;
+                    lineLength = 0;
                 }
-                lineLength = 0;
-                if (ch == '\0')
-                    break;
-                if (ch == ' ' || ch == '\n')
+                if (ch == '\\0') break;
+                if (ch == ' ' || ch == '\\n')
+                {
+                    if (ch == '\\n') ++logicalLine;
                     continue;
-                // The current character was not consumed when the line
-                // reached its width limit; add it to the next line below.
+                }
             }
-
-            if (linesDrawn >= maxLines)
-                break;
             line[lineLength++] = ch;
         }
-        if (linesDrawn == maxLines)
-            DrawText("...", 282, 184, 0.34f, colors.muted);
-        DrawText("A / B  Close", 30, 196, 0.38f, colors.accentDark);
+        totalLines = logicalLine;
+        if (popupScrollLine > totalLines)
+            popupScrollLine = totalLines;
+        if (popupScrollLine > 0)
+            DrawText("^ More above", 30, 202, 0.27f, colors.muted);
+        if (popupScrollLine + visibleLines < totalLines)
+            DrawText("v More below", 210, 202, 0.27f, colors.muted);
+        DrawText("UP/DOWN Scroll   A/B Close", 30, 211, 0.27f, colors.accentDark);
     }
 
     void DrawSelection(float x, float y, float width, float height)
