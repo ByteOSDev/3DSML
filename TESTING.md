@@ -10,6 +10,8 @@
 - [ ] Test malformed/empty PEM blocks and confirm they increment decode failures.
 - [ ] Test encoded and decoded certificate size limits and confirm they increment the oversized counter without writing beyond buffers.
 - [ ] Confirm certificate-service failures increment the registration-failure counter and preserve the first service error.
+- [ ] Confirm the first four registration failures report their 1-based PEM position, decoded DER byte length, and exact service result in the Updater/Store TLS popup.
+- [ ] Confirm the diagnostic sample list is bounded and does not overflow the message buffer when all four samples are present.
 - [ ] Confirm successful certificates continue loading after an individual PEM certificate fails.
 - [ ] Confirm HTTPS certificate verification remains enabled.
 
