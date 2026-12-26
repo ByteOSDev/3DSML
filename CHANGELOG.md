@@ -1,5 +1,17 @@
 # Version history
 
+## 0.4.0 Beta 7 — v0.4.0-beta.7
+
+### Added
+- Expanded network certificate-loader diagnostics for each HTTP request context.
+- Track built-in root additions and failures, PEM certificates encountered, decoded, and successfully registered, Base64 decode failures, encoded/DER size-limit failures, certificate-registration failures, and the first certificate-service error.
+- Store and Updater TLS error messages now include loader counters so skipped or rejected certificates can be investigated on-console.
+
+### Safety and limitations
+- HTTPS certificate verification remains enabled; this update does not bypass TLS validation or automatically replace the Luma3DS CA bundle.
+- A PEM block count is not a count of valid or trusted certificates. The new counters distinguish parsing from successful registration.
+- Physical Original 3DS testing is required to determine which service errors occur with the installed CA bundle.
+
 ## 0.4.0 Beta 6 — v0.4.0-beta.6
 
 ### Fixed
