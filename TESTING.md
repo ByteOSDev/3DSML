@@ -1,5 +1,14 @@
 # 3DSML testing status
 
+## Beta 8 prioritized certificate-loader diagnostics
+
+- [ ] Confirm USERTrust ECC and Sectigo E46 are found in the Luma bundle and added before other PEM certificates.
+- [ ] Confirm the normal pass counts all PEM blocks but does not submit either prioritized DER certificate twice.
+- [ ] Confirm G and S positions/status appear in Updater and Store TLS diagnostics.
+- [ ] With a bundle containing neither target label, confirm normal loading still works and diagnostics show G0? S0?.
+- [ ] Confirm registration failures still show the earliest four PEM positions in sorted order.
+- [ ] Test the Updater against the current GitHub certificate chain; HTTPS verification must remain enabled.
+
 ## Beta 7 certificate-loader diagnostics
 
 - [ ] Build with the current devkitPro toolchain and confirm the new CertificateLoadStats interface compiles.
