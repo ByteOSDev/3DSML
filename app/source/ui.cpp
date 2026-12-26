@@ -674,7 +674,7 @@ namespace UI
         for (const char* cursor = popupMessage; ; ++cursor)
         {
             const char ch = *cursor;
-            if (ch == ' ' || ch == \n || ch == \0 ||
+            if (ch == ' ' || ch == '\n' || ch == '\0' ||
                 lineLength >= maxLineLength)
             {
                 if (lineLength)
@@ -682,10 +682,10 @@ namespace UI
                     ++totalLines;
                     lineLength = 0;
                 }
-                if (ch == \0) break;
-                if (ch == ' ' || ch == \n)
+                if (ch == '\0') break;
+                if (ch == ' ' || ch == '\n')
                 {
-                    if (ch == \n) ++totalLines;
+                    if (ch == '\n') ++totalLines;
                     continue;
                 }
             }
@@ -703,12 +703,12 @@ namespace UI
         for (const char* cursor = popupMessage; ; ++cursor)
         {
             const char ch = *cursor;
-            if (ch == ' ' || ch == \n || ch == \0 ||
+            if (ch == ' ' || ch == '\n' || ch == '\0' ||
                 lineLength >= maxLineLength)
             {
                 if (lineLength)
                 {
-                    line[lineLength] = \0;
+                    line[lineLength] = '\0';
                     if (logicalLine >= popupScrollLine &&
                         drawnLines < visibleLines)
                     {
@@ -719,10 +719,10 @@ namespace UI
                     ++logicalLine;
                     lineLength = 0;
                 }
-                if (ch == \0) break;
-                if (ch == ' ' || ch == \n)
+                if (ch == '\0') break;
+                if (ch == ' ' || ch == '\n')
                 {
-                    if (ch == \n) ++logicalLine;
+                    if (ch == '\n') ++logicalLine;
                     continue;
                 }
             }
