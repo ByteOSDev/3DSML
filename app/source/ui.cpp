@@ -664,21 +664,47 @@ namespace UI
         FillRect(20, 14, 280, 25, colors.accentDark);
         DrawText(popupTitle, 30, 19, 0.48f, colors.panel);
 
-        // Build a bounded, scrollable view of the full diagnostic message.
         constexpr unsigned maxLineLength = 34;
         constexpr unsigned visibleLines = 9;
         char line[40] = {};
         unsigned lineLength = 0;
-        unsigned logicalLine = 0;
         unsigned totalLines = 0;
+
+        // Count wrapped lines first so scrolling always clamps to valid text.
+        for (const char* cursor = popupMessage; ; ++cursor)
+        {
+            const char ch = *cursor;
+            if (ch == ' ' || ch == '\\n' || ch == '\\0' ||
+                lineLength >= maxLineLength)
+            {
+                if (lineLength)
+                {
+                    ++totalLines;
+                    lineLength = 0;
+                }
+                if (ch == '\\0') break;
+                if (ch == ' ' || ch == '\\n')
+                {
+                    if (ch == '\\n') ++totalLines;
+                    continue;
+                }
+            }
+            ++lineLength;
+        }
+
+        const unsigned maxScroll = totalLines > visibleLines ?
+            totalLines - visibleLines : 0;
+        if (popupScrollLine > maxScroll) popupScrollLine = maxScroll;
+
+        lineLength = 0;
+        unsigned logicalLine = 0;
         unsigned drawnLines = 0;
         float y = 45.0f;
         for (const char* cursor = popupMessage; ; ++cursor)
         {
             const char ch = *cursor;
-            const bool flush = ch == ' ' || ch == '\\n' || ch == '\\0' ||
-                lineLength >= maxLineLength;
-            if (flush)
+            if (ch == ' ' || ch == '\\n' || ch == '\\0' ||
+                lineLength >= maxLineLength)
             {
                 if (lineLength)
                 {
@@ -702,12 +728,10 @@ namespace UI
             }
             line[lineLength++] = ch;
         }
-        totalLines = logicalLine;
-        if (popupScrollLine > totalLines)
-            popupScrollLine = totalLines;
+
         if (popupScrollLine > 0)
             DrawText("^ More above", 30, 202, 0.27f, colors.muted);
-        if (popupScrollLine + visibleLines < totalLines)
+        if (popupScrollLine < maxScroll)
             DrawText("v More below", 210, 202, 0.27f, colors.muted);
         DrawText("UP/DOWN Scroll   A/B Close", 30, 211, 0.27f, colors.accentDark);
     }
