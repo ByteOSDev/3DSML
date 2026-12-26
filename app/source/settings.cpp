@@ -76,7 +76,7 @@ namespace
         u8 lastApp;
     };
     Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, 12, true, 0, false, true, {255,255,255,255,255,255,255,255,255}, 0 };
-    char updateMessage[160] = "Not checked";
+    char updateMessage[256] = "Not checked";
     char latestTag[32] = {};
     bool updateAvailable = false;
 
