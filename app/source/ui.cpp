@@ -664,7 +664,7 @@ namespace UI
         FillRect(20, 14, 280, 25, colors.accentDark);
         DrawText(popupTitle, 30, 19, 0.48f, colors.panel);
 
-        constexpr unsigned maxLineLength = 34;
+        constexpr unsigned maxLineLength = 30;
         constexpr unsigned visibleLines = 9;
         char line[40] = {};
         unsigned lineLength = 0;
@@ -712,7 +712,7 @@ namespace UI
                     if (logicalLine >= popupScrollLine &&
                         drawnLines < visibleLines)
                     {
-                        DrawText(line, 30, y, 0.35f, colors.ink);
+                        DrawText(line, 30, y, 0.42f, colors.ink);
                         y += 17.0f;
                         ++drawnLines;
                     }
@@ -730,10 +730,10 @@ namespace UI
         }
 
         if (popupScrollLine > 0)
-            DrawText("^ More above", 30, 202, 0.27f, colors.muted);
+            DrawText("^ More above", 30, 202, 0.34f, colors.muted);
         if (popupScrollLine < maxScroll)
-            DrawText("v More below", 210, 202, 0.27f, colors.muted);
-        DrawText("UP/DOWN Scroll   A/B Close", 30, 211, 0.27f, colors.accentDark);
+            DrawText("v More below", 210, 202, 0.34f, colors.muted);
+        DrawText("UP/DOWN Scroll   A/B Close", 30, 211, 0.33f, colors.accentDark);
     }
 
     void DrawSelection(float x, float y, float width, float height)
