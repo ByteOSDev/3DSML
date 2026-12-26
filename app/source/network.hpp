@@ -27,6 +27,12 @@ namespace Network
         Result firstServiceError = 0;
         unsigned failureSampleCount = 0;
         CertificateFailureSample failureSamples[4] = {};
+        unsigned githubRootPosition = 0;
+        unsigned githubIntermediatePosition = 0;
+        bool githubRootFound = false;
+        bool githubRootAdded = false;
+        bool githubIntermediateFound = false;
+        bool githubIntermediateAdded = false;
         bool bundleAvailable = false;
     };
 
