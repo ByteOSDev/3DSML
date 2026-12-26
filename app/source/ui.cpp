@@ -646,35 +646,50 @@ namespace UI
     {
         if (!popupVisible) return;
         const Palette& colors = Colors();
-        FillRect(18, 42, 284, 156, colors.line);
-        FillRect(20, 44, 280, 152, colors.panel);
-        FillRect(20, 44, 280, 25, colors.accentDark);
-        DrawText(popupTitle, 30, 49, 0.48f, colors.panel);
+        FillRect(18, 22, 284, 196, colors.line);
+        FillRect(20, 24, 280, 192, colors.panel);
+        FillRect(20, 24, 280, 25, colors.accentDark);
+        DrawText(popupTitle, 30, 29, 0.48f, colors.panel);
 
-        // Wrap popup details into readable lines instead of squeezing long
-        // updater/TLS diagnostics into one tiny line.
-        char line[48] = {};
+        // Diagnostics can be a long, unbroken string. Wrap at spaces when
+        // possible and hard-wrap long fields, while always stopping at NUL.
+        char line[40] = {};
         unsigned lineLength = 0;
-        float y = 82.0f;
-        const float lineScale = 0.42f;
+        unsigned linesDrawn = 0;
+        float y = 58.0f;
+        constexpr unsigned maxLineLength = 34;
+        constexpr unsigned maxLines = 8;
+        const float lineScale = 0.36f;
         for (const char* cursor = popupMessage; ; ++cursor)
         {
             const char ch = *cursor;
-            if (ch == ' ' || ch == '\\0' || lineLength >= 31)
+            const bool flush = ch == ' ' || ch == '\n' || ch == '\0' ||
+                lineLength >= maxLineLength;
+            if (flush)
             {
-                line[lineLength] = '\\0';
-                if (lineLength)
+                if (lineLength && linesDrawn < maxLines)
                 {
+                    line[lineLength] = '\0';
                     DrawText(line, 30, y, lineScale, colors.ink);
-                    y += 19.0f;
+                    y += 16.5f;
+                    ++linesDrawn;
                 }
                 lineLength = 0;
-                if (ch == '\\0') break;
-                if (ch == ' ') continue;
+                if (ch == '\0')
+                    break;
+                if (ch == ' ' || ch == '\n')
+                    continue;
+                // The current character was not consumed when the line
+                // reached its width limit; add it to the next line below.
             }
+
+            if (linesDrawn >= maxLines)
+                break;
             line[lineLength++] = ch;
         }
-        DrawText("A / B  Close", 30, 174, 0.40f, colors.accentDark);
+        if (linesDrawn == maxLines)
+            DrawText("...", 282, 184, 0.34f, colors.muted);
+        DrawText("A / B  Close", 30, 196, 0.38f, colors.accentDark);
     }
 
     void DrawSelection(float x, float y, float width, float height)
