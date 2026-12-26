@@ -2,9 +2,17 @@
 
 #include <3ds.h>
 #include <3ds/services/httpc.h>
+#include <cstddef>
 
 namespace Network
 {
+    struct CertificateFailureSample
+    {
+        unsigned pemIndex = 0; // 1-based position in cacert.pem
+        unsigned derSize = 0;
+        Result result = 0;
+    };
+
     struct CertificateLoadStats
     {
         unsigned builtInCertificatesAdded = 0;
@@ -17,6 +25,8 @@ namespace Network
         unsigned derTooLarge = 0;
         unsigned serviceAddFailures = 0;
         Result firstServiceError = 0;
+        unsigned failureSampleCount = 0;
+        CertificateFailureSample failureSamples[4] = {};
         bool bundleAvailable = false;
     };
 
@@ -24,6 +34,10 @@ namespace Network
     // optional PEM bundle. TLS verification remains enabled.
     Result AddTrustedCertificates(httpcContext* context);
     const CertificateLoadStats& GetCertificateLoadStats();
+    // Formats the most recent context's certificate-loader counters and the
+    // first four PEM registration failures for a user-visible TLS diagnostic.
+    void FormatCertificateLoadDiagnostics(char* output, std::size_t capacity,
+        Result requestResult);
     unsigned TrustedCertificateCount();
     unsigned LumaBundleCertificateCount();
     bool LumaBundleAvailable();
