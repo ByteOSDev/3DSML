@@ -76,7 +76,7 @@ namespace
         u8 lastApp;
     };
     Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, 12, true, 0, false, true, {255,255,255,255,255,255,255,255,255}, 0 };
-    char updateMessage[96] = "Not checked";
+    char updateMessage[160] = "Not checked";
     char latestTag[32] = {};
     bool updateAvailable = false;
 
@@ -448,12 +448,19 @@ namespace Settings
         {
             if (static_cast<u32>(result) == 0xDBA0A03C ||
                 static_cast<u32>(result) == 0xD8A0A03C)
-                std::snprintf(updateMessage, sizeof(updateMessage),
-                    "TLS 0x%08lX; roots:%u Luma:%u%s; check clock/CA",
-                    static_cast<unsigned long>(result),
-                    Network::TrustedCertificateCount(),
-                    Network::LumaBundleCertificateCount(),
-                    Network::LumaBundleAvailable() ? "" : " (no CA file)");
+                {
+                    const Network::CertificateLoadStats& stats = Network::GetCertificateLoadStats();
+                    std::snprintf(updateMessage, sizeof(updateMessage),
+                        "TLS %08lX B%u-%u P%u/%u/%u D%u O%u A%u E%08lX%s",
+                        static_cast<unsigned long>(result),
+                        stats.builtInCertificatesAdded, stats.builtInAddFailures,
+                        stats.pemCertificatesAdded, stats.pemCertificatesDecoded,
+                        stats.pemCertificatesSeen, stats.decodeFailures,
+                        stats.encodedTooLarge + stats.derTooLarge,
+                        stats.serviceAddFailures,
+                        static_cast<unsigned long>(stats.firstServiceError),
+                        stats.bundleAvailable ? "" : " NOFILE");
+                }
             else
                 std::snprintf(updateMessage, sizeof(updateMessage),
                     "GitHub request failed: 0x%08lX", static_cast<unsigned long>(result));
