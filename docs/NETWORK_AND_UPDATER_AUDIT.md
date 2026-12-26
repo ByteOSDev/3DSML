@@ -32,6 +32,25 @@
 - The simple UniStore parser is not a full JSON parser. Escaped strings, unusual formatting, nested metadata, and some archive-based app entries may be skipped or misread.
 - Store entries still use a fixed in-memory limit of 24. Catalog pagination/search and app-specific metadata are not implemented.
 
+### Certificate registration investigation (Beta 7)
+
+- The reported outer result `0xD8A0A03C` is documented by 3dbrew as an HTTPS server-certificate verification failure. It does not identify which local CA-bundle entry failed.
+- HTTPC's `AddTrustedRootCA` command is documented as forwarding to SSLC's `AddTrustedRootCA`. The documented SSLC root-chain command accepts DER data and adds it to a chain; the documentation does not identify a 35-certificate global limit.
+- 3dbrew's Internet Browser notes a request that adds 48 root certificates. This is evidence against assuming that 35 is a universal API limit, but it does not establish the capacity of every Old 3DS system-software version or every application context.
+- The documented maximum of two RootCertChain objects is a limit on chain objects, not a stated limit of two certificates per HTTP context.
+- The public references reviewed do not document the reported service result `0xD8ADA001`. 3DSML therefore must not label it as a duplicate, malformed-certificate, or capacity error without further evidence.
+- The current report (5 built-in roots added, 118 PEM blocks decoded, 35 PEM roots added, 83 registration failures, no decode/size failures) shows that Base64 decoding and the app's size guards are not accounting for the 83 failures. It does not, by itself, prove why the system service rejected them.
+- Beta 7 now records the first four failed PEM positions (1-based), decoded DER lengths, and individual service result codes. The Updater and Store TLS popups display these samples so the next console report can distinguish an early capacity cutoff from scattered per-certificate failures.
+- Do not discard certificates, replace the bundle automatically, or weaken TLS verification based on the current counters. First inspect the failure positions and compare their DER lengths/results. A repeated failure beginning at one position would support investigating a resource/capacity limit; failures scattered throughout the file would point toward per-entry behavior. These are diagnostic hypotheses, not confirmed causes.
+- The SSL Services reference also notes that certificate not-before/not-after timestamps are not validated against the System Settings clock by the documented SSL path. Therefore the Network Repair clock check is useful as general device information, but correcting the clock is not currently an evidence-backed fix for this particular `0xD8A0A03C` report.
+
+References:
+- [3dbrew: HTTPC:AddTrustedRootCA](https://www.3dbrew.org/wiki/HTTPC%3AAddTrustedRootCA)
+- [3dbrew: SSLC:AddTrustedRootCA](https://www.3dbrew.org/wiki/SSLC%3AAddTrustedRootCA)
+- [3dbrew: HTTP Services](https://www.3dbrew.org/wiki/HTTP_Services)
+- [3dbrew: Internet Browser](https://www.3dbrew.org/wiki/Internet_Browser)
+- [3dbrew: SSL Services](https://www.3dbrew.org/wiki/SSL_Services)
+
 ### Download and install behavior
 
 - Store downloads are staged under sdmc:/3ds/3DSML/downloads/. They are not automatically installed or copied into an app-specific Homebrew Launcher folder. CIA files still require a CIA installer; 3DSX files must be placed in a location the Homebrew Launcher can browse.
