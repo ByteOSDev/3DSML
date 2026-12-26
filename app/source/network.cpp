@@ -125,6 +125,15 @@ namespace
                         else
                         {
                             ++loadStats.serviceAddFailures;
+                            if (loadStats.failureSampleCount <
+                                sizeof(loadStats.failureSamples) / sizeof(loadStats.failureSamples[0]))
+                            {
+                                Network::CertificateFailureSample& sample =
+                                    loadStats.failureSamples[loadStats.failureSampleCount++];
+                                sample.pemIndex = loadStats.pemCertificatesSeen;
+                                sample.derSize = derSize;
+                                sample.result = result;
+                            }
                             RecordServiceError(result);
                         }
                     }
@@ -169,6 +178,38 @@ namespace Network
     const CertificateLoadStats& GetCertificateLoadStats()
     {
         return loadStats;
+    }
+
+    void FormatCertificateLoadDiagnostics(char* output, std::size_t capacity,
+        Result requestResult)
+    {
+        if (!output || capacity == 0)
+            return;
+
+        const int written = std::snprintf(output, capacity,
+            "TLS %08lX B%u-%u P%u/%u/%u D%u O%u A%u E%08lX%s",
+            static_cast<unsigned long>(requestResult),
+            loadStats.builtInCertificatesAdded, loadStats.builtInAddFailures,
+            loadStats.pemCertificatesAdded, loadStats.pemCertificatesDecoded,
+            loadStats.pemCertificatesSeen, loadStats.decodeFailures,
+            loadStats.encodedTooLarge + loadStats.derTooLarge,
+            loadStats.serviceAddFailures,
+            static_cast<unsigned long>(loadStats.firstServiceError),
+            loadStats.bundleAvailable ? "" : " NOFILE");
+        if (written < 0 || static_cast<std::size_t>(written) >= capacity)
+            return;
+
+        std::size_t used = static_cast<std::size_t>(written);
+        for (unsigned i = 0; i < loadStats.failureSampleCount; ++i)
+        {
+            const CertificateFailureSample& sample = loadStats.failureSamples[i];
+            const int extra = std::snprintf(output + used, capacity - used,
+                " F%u:%u:%08lX", sample.pemIndex, sample.derSize,
+                static_cast<unsigned long>(sample.result));
+            if (extra < 0 || static_cast<std::size_t>(extra) >= capacity - used)
+                break;
+            used += static_cast<std::size_t>(extra);
+        }
     }
 
     unsigned TrustedCertificateCount()
