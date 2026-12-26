@@ -136,7 +136,7 @@ namespace
     bool musicPaused = false;
     constexpr const char* DEFAULT_UNISTORE_URL =
         "https://raw.githubusercontent.com/Universal-Team/db/master/docs/unistore/universal-db.unistore";
-    char storeMessage[96] = "Universal-DB ready";
+    char storeMessage[160] = "Universal-DB ready";
     struct StoreEntry
     {
         char title[40];
@@ -543,11 +543,19 @@ namespace
         {
             if (static_cast<u32>(result) == 0xDBA0A03C ||
                 static_cast<u32>(result) == 0xD8A0A03C)
-                std::snprintf(storeMessage, sizeof(storeMessage),
-                    "TLS cert error; roots:%u Luma:%u%s; check clock/CA",
-                    Network::TrustedCertificateCount(),
-                    Network::LumaBundleCertificateCount(),
-                    Network::LumaBundleAvailable() ? "" : " (no CA file)");
+                {
+                    const Network::CertificateLoadStats& stats = Network::GetCertificateLoadStats();
+                    std::snprintf(storeMessage, sizeof(storeMessage),
+                        "TLS %08lX B%u-%u P%u/%u/%u D%u O%u A%u E%08lX%s",
+                        static_cast<unsigned long>(result),
+                        stats.builtInCertificatesAdded, stats.builtInAddFailures,
+                        stats.pemCertificatesAdded, stats.pemCertificatesDecoded,
+                        stats.pemCertificatesSeen, stats.decodeFailures,
+                        stats.encodedTooLarge + stats.derTooLarge,
+                        stats.serviceAddFailures,
+                        static_cast<unsigned long>(stats.firstServiceError),
+                        stats.bundleAvailable ? "" : " NOFILE");
+                }
             else
                 std::snprintf(storeMessage, sizeof(storeMessage), "Request failed: 0x%08lX",
                     static_cast<unsigned long>(result));
