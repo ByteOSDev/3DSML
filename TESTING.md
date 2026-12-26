@@ -1,5 +1,13 @@
 # 3DSML testing status
 
+## Beta 8 popup and updater regression checks
+
+- [ ] Trigger an updater failure with a long TLS diagnostic; confirm the message wraps across multiple readable lines and stays inside the popup.
+- [ ] Confirm long unbroken diagnostic fields hard-wrap without clipping or drawing beyond the screen.
+- [ ] Confirm popup rendering safely handles empty messages, embedded newlines, spaces, and messages longer than the available line count.
+- [ ] Repeat updater checks and close the popup; confirm no crash dump is produced when the diagnostic popup is drawn or dismissed.
+- [ ] Confirm the full diagnostic remains available when it fits; exceptionally long messages show the truncation marker.
+
 ## Beta 8 prioritized certificate-loader diagnostics
 
 - [ ] Confirm USERTrust ECC and Sectigo E46 are found in the Luma bundle and added before other PEM certificates.
