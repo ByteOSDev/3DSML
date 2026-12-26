@@ -33,18 +33,30 @@ namespace
 
     DecodeStatus DecodeBase64(const char* input, u8* output, size_t capacity, u32* decodedSize)
     {
+        const size_t length = std::strlen(input);
+        if (length == 0 || (length % 4) != 0)
+            return DecodeStatus::InvalidOrEmpty;
+
+        size_t padding = 0;
+        if (length && input[length - 1] == '=') ++padding;
+        if (length > 1 && input[length - 2] == '=') ++padding;
+        if (padding > 2)
+            return DecodeStatus::InvalidOrEmpty;
+
         unsigned accumulator = 0;
         unsigned bits = 0;
         size_t written = 0;
-        bool sawValue = false;
-        for (const char* cursor = input; *cursor; ++cursor)
+        for (size_t i = 0; i < length; ++i)
         {
-            if (*cursor == '=')
-                break;
-            const int value = Base64Value(*cursor);
-            if (value < 0)
+            if (input[i] == '=')
+            {
+                if (i < length - padding)
+                    return DecodeStatus::InvalidOrEmpty;
                 continue;
-            sawValue = true;
+            }
+            const int value = Base64Value(input[i]);
+            if (value < 0 || i >= length - padding)
+                return DecodeStatus::InvalidOrEmpty;
             accumulator = (accumulator << 6) | static_cast<unsigned>(value);
             bits += 6;
             if (bits >= 8)
@@ -57,7 +69,7 @@ namespace
         }
         if (decodedSize)
             *decodedSize = static_cast<u32>(written);
-        return sawValue && written > 0 ? DecodeStatus::Success : DecodeStatus::InvalidOrEmpty;
+        return written > 0 ? DecodeStatus::Success : DecodeStatus::InvalidOrEmpty;
     }
 
     void AddLumaPemBundle(httpcContext* context)
