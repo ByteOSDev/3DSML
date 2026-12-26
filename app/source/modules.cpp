@@ -136,7 +136,7 @@ namespace
     bool musicPaused = false;
     constexpr const char* DEFAULT_UNISTORE_URL =
         "https://raw.githubusercontent.com/Universal-Team/db/master/docs/unistore/universal-db.unistore";
-    char storeMessage[160] = "Universal-DB ready";
+    char storeMessage[256] = "Universal-DB ready";
     struct StoreEntry
     {
         char title[40];
