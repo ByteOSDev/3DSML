@@ -646,12 +646,35 @@ namespace UI
     {
         if (!popupVisible) return;
         const Palette& colors = Colors();
-        FillRect(24, 66, 272, 108, colors.line);
-        FillRect(26, 68, 268, 104, colors.panel);
-        FillRect(26, 68, 268, 22, colors.accentDark);
-        DrawText(popupTitle, 36, 73, 0.43f, colors.panel);
-        DrawText(popupMessage, 36, 101, 0.34f, colors.ink);
-        DrawText("A / B  Close", 36, 151, 0.36f, colors.accentDark);
+        FillRect(18, 42, 284, 156, colors.line);
+        FillRect(20, 44, 280, 152, colors.panel);
+        FillRect(20, 44, 280, 25, colors.accentDark);
+        DrawText(popupTitle, 30, 49, 0.48f, colors.panel);
+
+        // Wrap popup details into readable lines instead of squeezing long
+        // updater/TLS diagnostics into one tiny line.
+        char line[48] = {};
+        unsigned lineLength = 0;
+        float y = 82.0f;
+        const float lineScale = 0.42f;
+        for (const char* cursor = popupMessage; ; ++cursor)
+        {
+            const char ch = *cursor;
+            if (ch == ' ' || ch == '\\0' || lineLength >= 31)
+            {
+                line[lineLength] = '\\0';
+                if (lineLength)
+                {
+                    DrawText(line, 30, y, lineScale, colors.ink);
+                    y += 19.0f;
+                }
+                lineLength = 0;
+                if (ch == '\\0') break;
+                if (ch == ' ') continue;
+            }
+            line[lineLength++] = ch;
+        }
+        DrawText("A / B  Close", 30, 174, 0.40f, colors.accentDark);
     }
 
     void DrawSelection(float x, float y, float width, float height)
