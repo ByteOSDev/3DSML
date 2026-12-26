@@ -51,6 +51,22 @@ References:
 - [3dbrew: Internet Browser](https://www.3dbrew.org/wiki/Internet_Browser)
 - [3dbrew: SSL Services](https://www.3dbrew.org/wiki/SSL_Services)
 
+### Beta 8 GitHub certificate-chain follow-up
+
+- A live certificate-chain lookup on 2026-12-26 reported GitHub's chain as `github.com → Sectigo Public Server Authentication CA DV E36 → Sectigo Public Server Authentication Root E46 → USERTrust ECC Certification Authority`.
+- The user's reported bundle shape (118 PEM blocks, approximately 195 KB) matches the Mozilla-derived bundle dated 2026-10-20: 118 blocks, 200,112 bytes. In that bundle, USERTrust ECC is PEM certificate 31 and Sectigo E46 is certificate 93.
+- This makes USERTrust ECC the critical trust-anchor candidate for the current GitHub chain. E46 is also prioritized as a fallback chain anchor/intermediate candidate, because the 3DS SSL service may have limited path-building behavior.
+- Beta 8 scans the existing Luma bundle's human-readable CA labels, registers USERTrust ECC and Sectigo E46 before the remaining roots, and skips them during the ordinary pass to avoid duplicate registration. It reports their positions and registration status as `G` and `S`.
+- The 3dbrew SSLC documentation says `AddTrustedRootCA` adds the supplied DER data to the root-CA chain without parsing it. The documented maximum of two applies to RootCertChain objects, not the number of certificates in a chain. The exact service registration error `0xD8ADA001` and any per-chain certificate limit remain undocumented.
+- This change is deliberately limited to certificates already present in the user's trusted Mozilla/Luma bundle. It does not download roots, alter the bundle, or disable TLS verification. It is a targeted compatibility workaround and still requires console testing.
+
+External references:
+- [Current GitHub certificate chain](https://who.is/certificates/github.com)
+- [Mozilla CA bundle revision history](https://curl.se/docs/caextract.html)
+- [Mozilla-derived bundle with certificate labels](https://github.com/composer/ca-bundle/blob/2c99cf2e92516985dea4914812b93d9daf01cdd6/res/cacert.pem)
+- [3dbrew: SSLC AddTrustedRootCA](https://www.3dbrew.org/wiki/SSLC%3AAddTrustedRootCA)
+- [3dbrew: HTTP Services and TLS root chains](https://www.3dbrew.org/wiki/HTTP_Services)
+
 ### Download and install behavior
 
 - Store downloads are staged under sdmc:/3ds/3DSML/downloads/. They are not automatically installed or copied into an app-specific Homebrew Launcher folder. CIA files still require a CIA installer; 3DSX files must be placed in a location the Homebrew Launcher can browse.
