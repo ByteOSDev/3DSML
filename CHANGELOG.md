@@ -5,7 +5,7 @@
 ### Added
 - Expanded network certificate-loader diagnostics for each HTTP request context.
 - Track built-in root additions and failures, PEM certificates encountered, decoded, and successfully registered, Base64 decode failures, encoded/DER size-limit failures, certificate-registration failures, and the first certificate-service error.
-- Store and Updater TLS error messages now include loader counters so skipped or rejected certificates can be investigated on-console.
+- Store and Updater TLS diagnostics now include the first four PEM registration failures, with each certificate's 1-based file position, decoded DER size, and exact service result code.
 
 ### Safety and limitations
 - HTTPS certificate verification remains enabled; this update does not bypass TLS validation or automatically replace the Luma3DS CA bundle.
