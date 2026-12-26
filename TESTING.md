@@ -1,16 +1,17 @@
 # 3DSML testing status
 
-## Beta 6 network repair checks
+## Beta 7 certificate-loader diagnostics
 
-- [ ] Open Updater → Network repair and confirm the displayed date/time matches the console's expected local time.
-- [ ] Confirm a clearly incorrect clock is flagged and the Rosalina NTP instructions are readable.
-- [ ] Use Rosalina → Miscellaneous options → Update date and time via NTP; return to 3DSML and rescan to confirm the displayed time changed.
-- [ ] Confirm a missing `sdmc:/config/ssl/cacert.pem` is reported as missing.
-- [ ] Test a valid PEM bundle, an empty file, malformed BEGIN/END blocks, an oversized file, and a missing file; confirm the scanner reports structural status without modifying the file.
-- [ ] Confirm the CA check never overwrites or deletes the existing bundle.
-- [ ] After a trusted CA-bundle replacement performed outside 3DSML, rescan and then test Updater and Store HTTPS separately.
-- [ ] Confirm TLS verification remains enabled and the app never falls back to insecure HTTP for certificate downloads.
-- [ ] Confirm B exits the repair subpage and the Updater menu selection remains usable.
+- [ ] Build with the current devkitPro toolchain and confirm the new CertificateLoadStats interface compiles.
+- [ ] Trigger an Updater TLS failure and record the full diagnostic string.
+- [ ] Trigger a Store catalogue TLS failure and record the full diagnostic string.
+- [ ] Confirm built-in added/failed counts are per HTTP context and do not accumulate between requests.
+- [ ] Confirm PEM seen, decoded, and added counts are internally consistent.
+- [ ] Test malformed/empty PEM blocks and confirm they increment decode failures.
+- [ ] Test encoded and decoded certificate size limits and confirm they increment the oversized counter without writing beyond buffers.
+- [ ] Confirm certificate-service failures increment the registration-failure counter and preserve the first service error.
+- [ ] Confirm successful certificates continue loading after an individual PEM certificate fails.
+- [ ] Confirm HTTPS certificate verification remains enabled.
 
 ## Beta 4 regression checks
 
