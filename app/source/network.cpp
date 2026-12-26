@@ -8,6 +8,26 @@ namespace
     constexpr const char* LUMA_CA_BUNDLE = "sdmc:/config/ssl/cacert.pem";
     Network::CertificateLoadStats loadStats = {};
 
+    // GitHub's currently observed chain uses Sectigo E36 -> E46 ->
+    // USERTrust ECC. Prioritize the two CA certificates already present in
+    // Mozilla/Luma's trusted bundle so a constrained SSLC store can receive
+    // the relevant chain before less relevant roots.
+    struct PriorityCertificate
+    {
+        const char* label;
+        unsigned pemIndex = 0;
+        u32 derSize = 0;
+        Result result = 0;
+        bool found = false;
+        bool added = false;
+        u8 der[6144] = {};
+    };
+
+    PriorityCertificate priorityCertificates[] = {
+        { "USERTrust ECC Certification Authority" },
+        { "Sectigo Public Server Authentication Root E46" }
+    };
+
     enum class DecodeStatus
     {
         Success,
@@ -72,6 +92,159 @@ namespace
         return written > 0 ? DecodeStatus::Success : DecodeStatus::InvalidOrEmpty;
     }
 
+    void RecordPemServiceFailure(unsigned pemIndex, u32 derSize, Result result)
+    {
+        ++loadStats.serviceAddFailures;
+        if (loadStats.failureSampleCount <
+            sizeof(loadStats.failureSamples) / sizeof(loadStats.failureSamples[0]))
+        {
+            Network::CertificateFailureSample& sample =
+                loadStats.failureSamples[loadStats.failureSampleCount++];
+            sample.pemIndex = pemIndex;
+            sample.derSize = derSize;
+            sample.result = result;
+        }
+        RecordServiceError(result);
+    }
+
+    void FindPriorityCertificates(FILE* file)
+    {
+        for (PriorityCertificate& priority : priorityCertificates)
+        {
+            priority.pemIndex = 0;
+            priority.derSize = 0;
+            priority.result = 0;
+            priority.found = false;
+            priority.added = false;
+        }
+
+        std::rewind(file);
+        char line[512] = {};
+        char encoded[8192] = {};
+        size_t encodedSize = 0;
+        unsigned pemIndex = 0;
+        int pendingPriority = -1;
+        int activePriority = -1;
+        bool encodedTooLarge = false;
+
+        while (std::fgets(line, sizeof(line), file))
+        {
+            if (activePriority < 0)
+            {
+                for (unsigned i = 0; i < sizeof(priorityCertificates) / sizeof(priorityCertificates[0]); ++i)
+                {
+                    if (std::strstr(line, priorityCertificates[i].label))
+                    {
+                        pendingPriority = static_cast<int>(i);
+                        break;
+                    }
+                }
+
+                if (std::strstr(line, "-----BEGIN CERTIFICATE-----"))
+                {
+                    ++pemIndex;
+                    if (pendingPriority >= 0)
+                    {
+                        activePriority = pendingPriority;
+                        priorityCertificates[activePriority].pemIndex = pemIndex;
+                        pendingPriority = -1;
+                        encodedSize = 0;
+                        encoded[0] = '\0';
+                        encodedTooLarge = false;
+                    }
+                }
+                continue;
+            }
+
+            if (std::strstr(line, "-----END CERTIFICATE-----"))
+            {
+                PriorityCertificate& priority = priorityCertificates[activePriority];
+                if (!encodedTooLarge)
+                {
+                    u32 derSize = 0;
+                    const DecodeStatus decoded = DecodeBase64(encoded, priority.der,
+                        sizeof(priority.der), &derSize);
+                    if (decoded == DecodeStatus::Success)
+                    {
+                        priority.derSize = derSize;
+                        priority.found = true;
+                    }
+                }
+                activePriority = -1;
+                encodedSize = 0;
+                encodedTooLarge = false;
+                continue;
+            }
+
+            if (encodedTooLarge)
+                continue;
+            for (const char* cursor = line; *cursor; ++cursor)
+            {
+                if (*cursor == '\r' || *cursor == '\n' || *cursor == ' ' || *cursor == '\t')
+                    continue;
+                if (encodedSize + 1 >= sizeof(encoded))
+                {
+                    encodedTooLarge = true;
+                    encoded[0] = '\0';
+                    encodedSize = 0;
+                    break;
+                }
+                encoded[encodedSize++] = *cursor;
+                encoded[encodedSize] = '\0';
+            }
+        }
+        std::rewind(file);
+    }
+
+    bool IsPriorityCertificate(const u8* der, u32 derSize)
+    {
+        for (const PriorityCertificate& priority : priorityCertificates)
+        {
+            if (priority.found && priority.derSize == derSize &&
+                std::memcmp(priority.der, der, derSize) == 0)
+                return true;
+        }
+        return false;
+    }
+
+    void AddPriorityCertificates(httpcContext* context)
+    {
+        for (PriorityCertificate& priority : priorityCertificates)
+        {
+            if (!priority.found)
+                continue;
+
+            priority.result = httpcAddTrustedRootCA(context, priority.der, priority.derSize);
+            priority.added = R_SUCCEEDED(priority.result);
+            if (priority.added)
+                ++loadStats.pemCertificatesAdded;
+            else
+                RecordPemServiceFailure(priority.pemIndex, priority.derSize, priority.result);
+        }
+
+        loadStats.githubRootPosition = priorityCertificates[0].pemIndex;
+        loadStats.githubRootFound = priorityCertificates[0].found;
+        loadStats.githubRootAdded = priorityCertificates[0].added;
+        loadStats.githubIntermediatePosition = priorityCertificates[1].pemIndex;
+        loadStats.githubIntermediateFound = priorityCertificates[1].found;
+        loadStats.githubIntermediateAdded = priorityCertificates[1].added;
+    }
+
+    void SortFailureSamples()
+    {
+        for (unsigned i = 1; i < loadStats.failureSampleCount; ++i)
+        {
+            const Network::CertificateFailureSample current = loadStats.failureSamples[i];
+            unsigned j = i;
+            while (j > 0 && loadStats.failureSamples[j - 1].pemIndex > current.pemIndex)
+            {
+                loadStats.failureSamples[j] = loadStats.failureSamples[j - 1];
+                --j;
+            }
+            loadStats.failureSamples[j] = current;
+        }
+    }
+
     void AddLumaPemBundle(httpcContext* context)
     {
         FILE* file = std::fopen(LUMA_CA_BUNDLE, "rb");
@@ -81,6 +254,11 @@ namespace
             return;
         }
         loadStats.bundleAvailable = true;
+
+        // Add the GitHub chain's trust anchor and its issuing CA first. The
+        // remaining bundle is still loaded afterward, with duplicates skipped.
+        FindPriorityCertificates(file);
+        AddPriorityCertificates(context);
 
         char line[512] = {};
         char encoded[8192] = {};
@@ -119,22 +297,13 @@ namespace
                     else
                     {
                         ++loadStats.pemCertificatesDecoded;
-                        const Result result = httpcAddTrustedRootCA(context, der, derSize);
-                        if (R_SUCCEEDED(result))
-                            ++loadStats.pemCertificatesAdded;
-                        else
+                        if (!IsPriorityCertificate(der, derSize))
                         {
-                            ++loadStats.serviceAddFailures;
-                            if (loadStats.failureSampleCount <
-                                sizeof(loadStats.failureSamples) / sizeof(loadStats.failureSamples[0]))
-                            {
-                                Network::CertificateFailureSample& sample =
-                                    loadStats.failureSamples[loadStats.failureSampleCount++];
-                                sample.pemIndex = loadStats.pemCertificatesSeen;
-                                sample.derSize = derSize;
-                                sample.result = result;
-                            }
-                            RecordServiceError(result);
+                            const Result result = httpcAddTrustedRootCA(context, der, derSize);
+                            if (R_SUCCEEDED(result))
+                                ++loadStats.pemCertificatesAdded;
+                            else
+                                RecordPemServiceFailure(loadStats.pemCertificatesSeen, derSize, result);
                         }
                     }
                 }
@@ -170,6 +339,7 @@ namespace
                 ++loadStats.decodeFailures;
         }
         std::fclose(file);
+        SortFailureSamples();
     }
 }
 
@@ -187,7 +357,7 @@ namespace Network
             return;
 
         const int written = std::snprintf(output, capacity,
-            "TLS %08lX B%u-%u P%u/%u/%u D%u O%u A%u E%08lX%s",
+            "TLS %08lX B%u-%u P%u/%u/%u D%u O%u A%u E%08lX G%u%c S%u%c%s",
             static_cast<unsigned long>(requestResult),
             loadStats.builtInCertificatesAdded, loadStats.builtInAddFailures,
             loadStats.pemCertificatesAdded, loadStats.pemCertificatesDecoded,
@@ -195,6 +365,11 @@ namespace Network
             loadStats.encodedTooLarge + loadStats.derTooLarge,
             loadStats.serviceAddFailures,
             static_cast<unsigned long>(loadStats.firstServiceError),
+            loadStats.githubRootPosition,
+            !loadStats.githubRootFound ? '?' : (loadStats.githubRootAdded ? '+' : '-'),
+            loadStats.githubIntermediatePosition,
+            !loadStats.githubIntermediateFound ? '?' :
+                (loadStats.githubIntermediateAdded ? '+' : '-'),
             loadStats.bundleAvailable ? "" : " NOFILE");
         if (written < 0 || static_cast<std::size_t>(written) >= capacity)
             return;
