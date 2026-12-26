@@ -544,17 +544,8 @@ namespace
             if (static_cast<u32>(result) == 0xDBA0A03C ||
                 static_cast<u32>(result) == 0xD8A0A03C)
                 {
-                    const Network::CertificateLoadStats& stats = Network::GetCertificateLoadStats();
-                    std::snprintf(storeMessage, sizeof(storeMessage),
-                        "TLS %08lX B%u-%u P%u/%u/%u D%u O%u A%u E%08lX%s",
-                        static_cast<unsigned long>(result),
-                        stats.builtInCertificatesAdded, stats.builtInAddFailures,
-                        stats.pemCertificatesAdded, stats.pemCertificatesDecoded,
-                        stats.pemCertificatesSeen, stats.decodeFailures,
-                        stats.encodedTooLarge + stats.derTooLarge,
-                        stats.serviceAddFailures,
-                        static_cast<unsigned long>(stats.firstServiceError),
-                        stats.bundleAvailable ? "" : " NOFILE");
+                    Network::FormatCertificateLoadDiagnostics(storeMessage,
+                        sizeof(storeMessage), result);
                 }
             else
                 std::snprintf(storeMessage, sizeof(storeMessage), "Request failed: 0x%08lX",
