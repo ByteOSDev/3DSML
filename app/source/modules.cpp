@@ -2872,8 +2872,8 @@ namespace Modules
         // this gate, Up/Down are consumed by each module's own list controls.
         if (UI::PopupVisible())
         {
-            if (pressed & KEY_UP) UI::ScrollPopup(-3);
-            if (pressed & KEY_DOWN) UI::ScrollPopup(3);
+            if (pressed & (KEY_UP | KEY_CPAD_UP)) UI::ScrollPopup(-3);
+            if (pressed & (KEY_DOWN | KEY_CPAD_DOWN)) UI::ScrollPopup(3);
             if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
             return app;
         }
