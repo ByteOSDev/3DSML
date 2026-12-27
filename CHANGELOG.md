@@ -1,5 +1,27 @@
 # Version history
 
+## 0.5.0 Beta 2 — v0.5.0-beta.2
+
+### Added
+- Added a configurable Store download-size limit in Settings > General. The value is entered in MiB, and a separate No limit control disables the size cap and grays out the size field. No limit is the default; actual SD-card capacity and the 3DS file-size/address-space limits still apply.
+- Added timestamped Luma3DS boot.firm backups at sdmc:/3ds/3DSML/luma_backups/{YYYY-MM-DD_HH-MM-SS}/boot.firm.
+- Added an Updater action to restore the newest timestamped Luma3DS backup. The selected backup is checked for a FIRM header and copied to a temporary file before replacing the current SD root boot.firm.
+- Added held-button repeat scrolling in Store lists. D-pad repeat is slower; Circle Pad repeat is faster.
+- Replaced the Help question-mark font glyph with a vector-drawn mark to improve sharpness and vertical centering.
+
+### Fixed
+- Removed the fixed 32 MiB Store download ceiling and the fixed 4 MiB catalogue file-size ceiling. Store downloads now use the configurable limit; catalogue parsing allocates for the actual file size and remains subject to available memory and the 512-entry display capacity.
+- Configured libcurl to prefer IPv4, disable stale DNS caching, and retry temporary host-resolution failures up to three times. HTTPS certificate and hostname verification remain enabled.
+- Improved Luma updater safety: it verifies the downloaded FIRM header, creates and verifies a timestamped copy of the existing boot.firm before replacement, avoids overwriting an existing timestamped backup, and keeps the original file available for rollback if replacement fails.
+
+### Important limitations
+- A persistent CURL=6 still means the console cannot resolve the requested hostname; retries cannot correct a disconnected Wi-Fi network or broken DNS configuration.
+- The No limit option removes the configured transfer-size ceiling, not physical SD-card, filesystem, 32-bit address-space, or available-memory limits.
+- Catalogue parsing still stores at most 512 matching entries in the Store list and needs enough free memory to load the catalogue.
+- Restore currently selects the newest timestamped backup automatically; it does not provide a picker for older backups.
+- The Luma updater changes only sdmc:/boot.firm; it does not update CTRNAND or other Luma files. Keep a separate SD-card backup and physically test on a spare/test SD card first.
+- Beta 2 requires a clean CI build and physical Original 3DS testing. Compilation alone does not validate network DNS, backup/restore behavior, or button-repeat timing.
+
 ## 0.5.0 Beta 1 — v0.5.0-beta.1
 
 ### Added
