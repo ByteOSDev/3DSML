@@ -14,7 +14,7 @@ namespace
 {
     constexpr const char* SETTINGS_PATH = "sdmc:/3ds/3DSML/settings.cfg";
     constexpr u32 SETTINGS_MAGIC = 0x334D4C53;
-    constexpr u8 SETTINGS_VERSION = 10;
+    constexpr u8 SETTINGS_VERSION = 11;
     constexpr const char* RELEASES_URL =
         "https://api.github.com/repos/ByteOSDev/3DSML/releases?per_page=10";
     constexpr const char* LATEST_STABLE_URL =
@@ -36,6 +36,14 @@ namespace
         u8 extensiveErrors;
         u32 storeDownloadLimitMiB;
         u32 storePreviousLimitMiB;
+        u32 yacmListingLimit;
+    };
+    struct LegacyDiskStateV10
+    {
+        u32 magic; u8 version; u8 theme; u8 animations; u8 lastApp;
+        u8 updatePrereleases; u8 autoCheckUpdates; u8 layout; u8 gridRows;
+        u8 iconSpacing; u8 moduleThemes[9]; u8 extensiveErrors;
+        u32 storeDownloadLimitMiB; u32 storePreviousLimitMiB;
         u32 yacmListingLimit;
     };
     struct LegacyDiskStateV9
@@ -152,6 +160,26 @@ namespace Settings
         else
         {
             std::rewind(file);
+            LegacyDiskStateV10 legacyV10 = {};
+            if (fileSize == static_cast<long>(sizeof(legacyV10)) &&
+                std::fread(&legacyV10, sizeof(legacyV10), 1, file) == 1 &&
+                legacyV10.magic == SETTINGS_MAGIC && legacyV10.version == 10)
+            {
+                if (legacyV10.theme < static_cast<u8>(Theme::Count)) state.theme = static_cast<Theme>(legacyV10.theme);
+                state.animations = legacyV10.animations != 0;
+                state.lastApp = legacyV10.lastApp < 8 ? legacyV10.lastApp : 0;
+                state.updatePrereleases = legacyV10.updatePrereleases != 0;
+                state.autoCheckUpdates = legacyV10.autoCheckUpdates != 0;
+                if (legacyV10.layout < static_cast<u8>(Layout::Count)) state.layout = static_cast<Layout>(legacyV10.layout);
+                state.gridRows = legacyV10.gridRows >= 1 && legacyV10.gridRows <= 3 ? legacyV10.gridRows : 3;
+                state.iconSpacing = legacyV10.iconSpacing == 8 || legacyV10.iconSpacing == 16 ? legacyV10.iconSpacing : 12;
+                for (unsigned i = 0; i < 9; ++i) state.moduleThemes[i] = legacyV10.moduleThemes[i] < static_cast<u8>(Theme::Count) || legacyV10.moduleThemes[i] == 255 ? legacyV10.moduleThemes[i] : 255;
+                state.extensiveErrors = false;
+                state.storeDownloadLimitMiB = legacyV10.storeDownloadLimitMiB <= 4096 ? legacyV10.storeDownloadLimitMiB : 0;
+                state.storePreviousLimitMiB = legacyV10.storePreviousLimitMiB >= 1 && legacyV10.storePreviousLimitMiB <= 4096 ? legacyV10.storePreviousLimitMiB : 32;
+                state.yacmListingLimit = legacyV10.yacmListingLimit <= 100000 ? legacyV10.yacmListingLimit : 0;
+            }
+            else std::rewind(file);
             LegacyDiskStateV9 legacyV9 = {};
             if (fileSize == static_cast<long>(sizeof(legacyV9)) &&
                 std::fread(&legacyV9, sizeof(legacyV9), 1, file) == 1 &&
@@ -166,7 +194,7 @@ namespace Settings
                 state.gridRows = legacyV9.gridRows >= 1 && legacyV9.gridRows <= 3 ? legacyV9.gridRows : 3;
                 state.iconSpacing = legacyV9.iconSpacing == 8 || legacyV9.iconSpacing == 16 ? legacyV9.iconSpacing : 12;
                 for (unsigned i = 0; i < 9; ++i) state.moduleThemes[i] = legacyV9.moduleThemes[i] < static_cast<u8>(Theme::Count) || legacyV9.moduleThemes[i] == 255 ? legacyV9.moduleThemes[i] : 255;
-                state.extensiveErrors = legacyV9.extensiveErrors != 0;
+                state.extensiveErrors = false;
                 state.storeDownloadLimitMiB = legacyV9.storeDownloadLimitMiB <= 4096 ? legacyV9.storeDownloadLimitMiB : 0;
                 state.storePreviousLimitMiB = legacyV9.storePreviousLimitMiB >= 1 && legacyV9.storePreviousLimitMiB <= 4096 ? legacyV9.storePreviousLimitMiB : 32;
             }
@@ -185,7 +213,7 @@ namespace Settings
                 state.gridRows = legacyV8.gridRows >= 1 && legacyV8.gridRows <= 3 ? legacyV8.gridRows : 3;
                 state.iconSpacing = legacyV8.iconSpacing == 8 || legacyV8.iconSpacing == 16 ? legacyV8.iconSpacing : 12;
                 for (unsigned i = 0; i < 9; ++i) state.moduleThemes[i] = legacyV8.moduleThemes[i] < static_cast<u8>(Theme::Count) || legacyV8.moduleThemes[i] == 255 ? legacyV8.moduleThemes[i] : 255;
-                state.extensiveErrors = legacyV8.extensiveErrors != 0;
+                state.extensiveErrors = false;
                 state.storeDownloadLimitMiB = legacyV8.storeDownloadLimitMiB <= 4096 ? legacyV8.storeDownloadLimitMiB : 0;
                 state.storePreviousLimitMiB = legacyV8.storeDownloadLimitMiB >= 1 && legacyV8.storeDownloadLimitMiB <= 4096 ? legacyV8.storeDownloadLimitMiB : 32;
             }
@@ -204,7 +232,7 @@ namespace Settings
                 state.gridRows = legacyV7.gridRows >= 1 && legacyV7.gridRows <= 3 ? legacyV7.gridRows : 3;
                 state.iconSpacing = legacyV7.iconSpacing == 8 || legacyV7.iconSpacing == 16 ? legacyV7.iconSpacing : 12;
                 for (unsigned i = 0; i < 9; ++i) state.moduleThemes[i] = legacyV7.moduleThemes[i] < static_cast<u8>(Theme::Count) || legacyV7.moduleThemes[i] == 255 ? legacyV7.moduleThemes[i] : 255;
-                state.extensiveErrors = legacyV7.extensiveErrors != 0;
+                state.extensiveErrors = false;
                 state.storeDownloadLimitMiB = 0;
             }
             else std::rewind(file);
