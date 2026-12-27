@@ -1,5 +1,19 @@
 # 3DSML testing status
 
+## Beta 1 Store, transfer, updater, and Luma3DS work
+
+- [ ] Confirm Universal-DB catalogue displays more than 24 entries and can navigate the full parsed list.
+- [ ] Confirm Store A queues entries, L downloads them in order, and changing 3DSX/CIA clears the queue.
+- [ ] Confirm content length, transfer rate, and approximate remaining time update during Store and updater downloads.
+- [ ] Confirm hold B cancels Store/updater downloads and removes the partial file.
+- [ ] Confirm a slow 26 MB download completes without the previous 120-second timeout.
+- [ ] Confirm closing the lid during Store/updater downloads, YACM CIA installation, and nearby transfer does not suspend the operation; reopen and verify completion.
+- [ ] Confirm hold B cancels YACM CIA installation and nearby transfers cleanly.
+- [ ] On a test SD card, verify Luma updater downloads a valid FIRM file, creates a backup of the existing SD root boot.firm, replaces it, and restores the backup if replacement fails.
+- [ ] Confirm Luma updater does not modify CTRNAND and does not overwrite an existing backup.
+- [ ] Physical Original 3DS testing is required; CI compilation alone does not verify sleep/lid behavior, AM install behavior, or boot.firm compatibility.
+
+
 ## Beta 10 libcurl/mbedTLS networking
 
 - [x] CI build with devkitPro packages 3ds-curl, 3ds-mbedtls, and 3ds-zlib; 3DSX and ELF compiled and linked successfully (run 52158290641). CIA packaging was skipped because makerom is unavailable in the CI image.
