@@ -7,6 +7,7 @@
 #include "theme_assets.hpp"
 #include "imported_theme_prefs.hpp"
 #include "theme_qr.hpp"
+#include "title_database.hpp"
 
 #include <dirent.h>
 #include <3ds/applets/swkbd.h>
@@ -2329,6 +2330,12 @@ namespace
         }
     }
 
+    const char* TitleDisplayName(const InstalledTitle& title)
+    {
+        const char* name = TitleDatabase::FindTitleName(title.titleId, title.productCode);
+        return name ? name : TitleCategoryName(title.titleId);
+    }
+
     void DrawTitles()
     {
         const UI::Palette& colors = UI::Colors();
@@ -2343,7 +2350,7 @@ namespace
             FormatSize(title.size, size, sizeof(size));
             std::snprintf(version, sizeof(version), "%u", title.version);
             UI::DrawText("Title details", 16, 51, 0.60f, colors.ink);
-            UI::DrawText(TitleCategoryName(title.titleId), 18, 82, 0.52f, colors.accentDark);
+            UI::DrawText(TitleDisplayName(title), 18, 82, 0.45f, colors.accentDark);
             UI::DrawText("Product code", 18, 108, 0.38f, colors.muted);
             UI::DrawText(title.productCode, 130, 108, 0.38f, colors.ink);
             UI::DrawText("Title ID", 18, 137, 0.40f, colors.muted);
@@ -2377,7 +2384,7 @@ namespace
             UI::FillRect(12, rowTop + 1, 12, 12, tint);
             UI::DrawCenteredText("?", 18, rowTop + 1, 0.34f, colors.panel);
 
-            const char* titleLabel = TitleCategoryName(title.titleId);
+            const char* titleLabel = TitleDisplayName(title);
             char version[24] = {};
             std::snprintf(version, sizeof(version), "v%u", title.version);
             UI::DrawText(titleLabel, 31, textY, 0.38f,
