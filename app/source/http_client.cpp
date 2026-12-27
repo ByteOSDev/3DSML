@@ -8,7 +8,9 @@ constexpr const char* CA_BUNDLE_PATH = "sdmc:/config/ssl/cacert.pem";
 struct Transfer { CURL* curl=nullptr; HttpClient::DataCallback callback=nullptr; void* user=nullptr; unsigned long maximum=0; unsigned long received=0; bool aborted=false; };
 size_t WriteData(char* data,size_t size,size_t count,void* opaque) {
  Transfer* t=static_cast<Transfer*>(opaque); const size_t bytes=size*count; long status=0;
- if(!bytes) return 0; curl_easy_getinfo(t->curl,CURLINFO_RESPONSE_CODE,&status); if(status!=200) return bytes;
+ if(!bytes) return 0;
+ curl_easy_getinfo(t->curl,CURLINFO_RESPONSE_CODE,&status);
+ if(status!=200) return bytes;
  if(bytes>t->maximum || t->received>t->maximum-bytes) { t->aborted=true; return 0; }
  if(t->callback && !t->callback(t->user,reinterpret_cast<const u8*>(data),bytes)) { t->aborted=true; return 0; }
  t->received+=static_cast<unsigned long>(bytes); return bytes;
@@ -29,7 +31,7 @@ bool Get(const char* url,const char* agent,unsigned long maxBytes,DataCallback c
  Transfer t={}; t.curl=curl; t.callback=cb; t.user=user; t.maximum=maxBytes; char errorBuffer[CURL_ERROR_SIZE]={};
  curl_easy_setopt(curl,CURLOPT_URL,url); curl_easy_setopt(curl,CURLOPT_USERAGENT,agent?agent:"3DSML");
  curl_easy_setopt(curl,CURLOPT_FOLLOWLOCATION,1L); curl_easy_setopt(curl,CURLOPT_MAXREDIRS,5L);
- curl_easy_setopt(curl,CURLOPT_PROTOCOLS,CURLPROTO_HTTPS); curl_easy_setopt(curl,CURLOPT_REDIR_PROTOCOLS,CURLPROTO_HTTPS);
+ curl_easy_setopt(curl,CURLOPT_PROTOCOLS_STR,"https"); curl_easy_setopt(curl,CURLOPT_REDIR_PROTOCOLS_STR,"https");
  curl_easy_setopt(curl,CURLOPT_SSLVERSION,CURL_SSLVERSION_TLSv1_2); curl_easy_setopt(curl,CURLOPT_SSL_VERIFYPEER,1L);
  curl_easy_setopt(curl,CURLOPT_SSL_VERIFYHOST,2L); curl_easy_setopt(curl,CURLOPT_CAINFO,CA_BUNDLE_PATH);
  curl_easy_setopt(curl,CURLOPT_CONNECTTIMEOUT,20L); curl_easy_setopt(curl,CURLOPT_TIMEOUT,120L);
@@ -38,7 +40,7 @@ bool Get(const char* url,const char* agent,unsigned long maxBytes,DataCallback c
  curl_easy_setopt(curl,CURLOPT_ERRORBUFFER,errorBuffer); curl_easy_setopt(curl,CURLOPT_WRITEFUNCTION,WriteData); curl_easy_setopt(curl,CURLOPT_WRITEDATA,&t);
  CURLcode code=curl_easy_perform(curl); info.curlCode=(int)code; info.downloaded=t.received; info.callbackAborted=t.aborted;
  curl_easy_getinfo(curl,CURLINFO_RESPONSE_CODE,&info.httpStatus); curl_easy_getinfo(curl,CURLINFO_SSL_VERIFYRESULT,&info.tlsVerifyResult);
- curl_easy_getinfo(curl,CURLINFO_REDIRECT_COUNT,&info.redirectCount); curl_easy_getinfo(curl,CURLINFO_CONTENT_LENGTH_DOWNLOAD,&info.contentLength);
+ curl_easy_getinfo(curl,CURLINFO_REDIRECT_COUNT,&info.redirectCount); curl_off_t contentLength=-1; curl_easy_getinfo(curl,CURLINFO_CONTENT_LENGTH_DOWNLOAD_T,&contentLength); info.contentLength=static_cast<long long>(contentLength);
  char* effective=nullptr; if(curl_easy_getinfo(curl,CURLINFO_EFFECTIVE_URL,&effective)==CURLE_OK && effective) std::snprintf(info.effectiveUrl,sizeof(info.effectiveUrl),"%s",effective);
  if(errorBuffer[0]) std::snprintf(info.error,sizeof(info.error),"%s",errorBuffer);
  else if(t.aborted) std::snprintf(info.error,sizeof(info.error),"Response exceeded limit or callback failed");
@@ -48,6 +50,6 @@ bool Get(const char* url,const char* agent,unsigned long maxBytes,DataCallback c
 void FormatError(char* out,std::size_t cap,const Diagnostics& d,bool extensive) {
  if(!out || !cap) return;
  if(!extensive) { if(d.httpStatus && d.curlCode==0) std::snprintf(out,cap,"HTTPS server returned HTTP %ld",d.httpStatus); else if(d.error[0]) std::snprintf(out,cap,"HTTPS request failed: %.100s",d.error); else std::snprintf(out,cap,"HTTPS request failed (curl %d)",d.curlCode); return; }
- std::snprintf(out,cap,"CURL=%d HTTP=%ld TLS_VERIFY=%ld REDIRECTS=%ld\nBYTES=%lu CONTENT_LENGTH=%.0f ABORTED=%u\nERROR=%.150s\nURL=%.240s",d.curlCode,d.httpStatus,d.tlsVerifyResult,d.redirectCount,d.downloaded,d.contentLength,d.callbackAborted?1u:0u,d.error[0]?d.error:"(none)",d.effectiveUrl[0]?d.effectiveUrl:"(unavailable)");
+ std::snprintf(out,cap,"CURL=%d HTTP=%ld TLS_VERIFY=%ld REDIRECTS=%ld\nBYTES=%lu CONTENT_LENGTH=%lld ABORTED=%u\nERROR=%.150s\nURL=%.240s",d.curlCode,d.httpStatus,d.tlsVerifyResult,d.redirectCount,d.downloaded,d.contentLength,d.callbackAborted?1u:0u,d.error[0]?d.error:"(none)",d.effectiveUrl[0]?d.effectiveUrl:"(unavailable)");
 }
 }
