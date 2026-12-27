@@ -1,7 +1,7 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.6.0-beta.1`
-**Status:** Beta 0.6-1 development build; expanded YACM directory browsing and rounded shared UI; physical hardware validation pending
+**Current version:** `0.6.0-beta.2`
+**Status:** Beta 0.6-2 development build; dynamic YACM directory listings with configurable limits; rounded shared UI; physical hardware validation pending
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
 3DS Multipurpose Loader is a planned collection of utilities for Nintendo 3DS. It is designed around a two-screen interface inspired by the Nintendo 3DS and DSi menus. It is not intended to replace the system HOME Menu.
