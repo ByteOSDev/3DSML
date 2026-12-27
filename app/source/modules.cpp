@@ -2505,7 +2505,13 @@ namespace
     void DrawBrowser(const char* path)
     {
         const UI::Palette& colors = UI::Colors();
-        UI::DrawText(path, 16, 51, 0.40f, colors.accentDark);
+        char displayPath[40] = {};
+        const size_t pathLength = std::strlen(path);
+        if (pathLength > 35)
+            std::snprintf(displayPath, sizeof(displayPath), "...%s", path + pathLength - 32);
+        else
+            std::snprintf(displayPath, sizeof(displayPath), "%s", path);
+        UI::DrawText(displayPath, 16, 51, 0.40f, colors.accentDark);
         UI::DrawText(ciaOnly ? "CIA only" : "All files", 224, 51, 0.38f, colors.muted);
         for (int i = entryScroll; i < entryCount && i < entryScroll + 10; ++i)
         {
@@ -2513,14 +2519,26 @@ namespace
             if (i == selectedEntry)
                 UI::FillRect(14, y - 2, 292, 15, colors.accent);
             char size[20] = {};
+            char displayName[40] = {};
             FormatSize(entries[i].size, size, sizeof(size));
+            std::snprintf(displayName, sizeof(displayName), "%.34s", entries[i].name);
             UI::DrawText(entries[i].directory ? ">" : " ", 18, y - 1, 0.38f,
                 i == selectedEntry ? colors.panel : colors.muted);
-            UI::DrawText(entries[i].name, 30, y - 1, 0.38f,
+            UI::DrawText(displayName, 30, y - 1, 0.38f,
                 i == selectedEntry ? colors.panel : colors.ink);
             if (!entries[i].directory)
                 UI::DrawText(size, 246, y - 1, 0.34f,
                     i == selectedEntry ? colors.panel : colors.muted);
+        }
+        if (entryCount > 10)
+        {
+            UI::FillRect(309, 70, 3, 140, colors.line);
+            const int thumbHeight = entryCount > 140 ? 12 : 1400 / entryCount;
+            const int scrollRange = entryCount - 10;
+            const int thumbY = 70 + (scrollRange > 0 ?
+                (140 - thumbHeight) * entryScroll / scrollRange : 0);
+            UI::FillRect(309, static_cast<float>(thumbY), 3,
+                static_cast<float>(thumbHeight), colors.accent);
         }
         if (entryCount == 0)
             UI::DrawText(ciaOnly ? "No CIA files here" : "No readable entries", 22, 78,
