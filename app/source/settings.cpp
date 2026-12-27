@@ -108,7 +108,7 @@ namespace
         u8 animations;
         u8 lastApp;
     };
-    Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0, 0, 32, 0 };
+    Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, 12, true, 0, false, true, false, {255,255,255,255,255,255,255,255,255}, 0, 0, 32, 0 };
     char updateMessage[1024] = "Not checked";
     char latestTag[32] = {};
     char latestUpdatePath[192] = {};
@@ -120,7 +120,7 @@ namespace Settings
 {
     void Load()
     {
-        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0, 0, 32 };
+        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, false, {255,255,255,255,255,255,255,255,255}, 0, 0, 32 };
         FILE* file = std::fopen(SETTINGS_PATH, "rb");
         if (!file)
             return;
