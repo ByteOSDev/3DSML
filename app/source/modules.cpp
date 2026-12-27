@@ -485,7 +485,7 @@ namespace
         constexpr u32 MAX_STORE_DOWNLOAD = 32 * 1024 * 1024;
         u32 contentSize = 0;
         if (R_SUCCEEDED(result) && status == 200)
-            httpcGetDownloadSizeState(&context, nullptr, &contentSize);
+            result = httpcGetDownloadSizeState(&context, nullptr, &contentSize);
         if (contentSize > MAX_STORE_DOWNLOAD)
         {
             std::snprintf(storeMessage, sizeof(storeMessage), "Download exceeds 32 MB safety limit");
@@ -526,7 +526,7 @@ namespace
             {
                 if (read == 0)
                 {
-                    if (++emptyReads > 300)
+                    if (++emptyReads > 2000)
                         break;
                     svcSleepThread(10000000);
                 }
