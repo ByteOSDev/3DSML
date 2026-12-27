@@ -454,12 +454,22 @@ namespace Settings
 
     static bool FindRelease(const char* response, char* tag, unsigned tagCapacity)
     {
+        if (!response || !tag || tagCapacity < 2)
+            return false;
+
+        char bestTag[48] = {};
+        char bestVersion[48] = {};
+        bool haveBest = false;
         const char* cursor = response;
+
+        // GitHub's releases endpoint is not guaranteed to return releases in
+        // semantic-version order. Inspect every returned release and select
+        // the newest eligible version instead of trusting the first entry.
         while ((cursor = std::strstr(cursor, "\"tag_name\"")) != nullptr)
         {
             const char* colon = std::strchr(cursor, ':');
             if (!colon)
-                return false;
+                break;
             const char* value = colon + 1;
             while (*value == ' ' || *value == '\t' || *value == '\r' || *value == '\n')
                 ++value;
@@ -468,16 +478,17 @@ namespace Settings
                 cursor = colon + 1;
                 continue;
             }
+
             const char* end = std::strchr(value + 1, '"');
             if (!end)
-                return false;
-
-            const char* prereleaseKey = std::strstr(end, "\"prerelease\"");
+                break;
+            const char* nextTag = std::strstr(end + 1, "\"tag_name\"");
+            const char* prereleaseKey = std::strstr(end + 1, "\"prerelease\"");
             bool prerelease = false;
-            if (prereleaseKey)
+            if (prereleaseKey && (!nextTag || prereleaseKey < nextTag))
             {
                 const char* prereleaseColon = std::strchr(prereleaseKey, ':');
-                if (prereleaseColon)
+                if (prereleaseColon && (!nextTag || prereleaseColon < nextTag))
                 {
                     const char* prereleaseValue = prereleaseColon + 1;
                     while (*prereleaseValue == ' ' || *prereleaseValue == '\t' ||
@@ -489,15 +500,37 @@ namespace Settings
 
             if (state.updatePrereleases || !prerelease)
             {
+                char candidateTag[48] = {};
                 const size_t length = static_cast<size_t>(end - (value + 1));
-                const size_t copy = length < tagCapacity - 1 ? length : tagCapacity - 1;
-                std::memcpy(tag, value + 1, copy);
-                tag[copy] = '\0';
-                return copy > 0;
+                const size_t copy = length < sizeof(candidateTag) - 1 ?
+                    length : sizeof(candidateTag) - 1;
+                std::memcpy(candidateTag, value + 1, copy);
+                candidateTag[copy] = '\0';
+
+                char candidateVersion[48] = {};
+                const bool candidateParsed = NormalizeVersion(candidateTag,
+                    candidateVersion, sizeof(candidateVersion));
+                if (!haveBest)
+                {
+                    std::snprintf(bestTag, sizeof(bestTag), "%s", candidateTag);
+                    if (candidateParsed)
+                        std::snprintf(bestVersion, sizeof(bestVersion), "%s", candidateVersion);
+                    haveBest = true;
+                }
+                else if (candidateParsed &&
+                    (!bestVersion[0] || CompareVersions(candidateVersion, bestVersion) > 0))
+                {
+                    std::snprintf(bestTag, sizeof(bestTag), "%s", candidateTag);
+                    std::snprintf(bestVersion, sizeof(bestVersion), "%s", candidateVersion);
+                }
             }
             cursor = end + 1;
         }
-        return false;
+
+        if (!haveBest)
+            return false;
+        std::snprintf(tag, tagCapacity, "%s", bestTag);
+        return tag[0] != '\0';
     }
 
     // Accept both the conventional SemVer-style tags (v0.3.0-beta.2)

@@ -666,67 +666,80 @@ namespace UI
 
         constexpr unsigned maxLineLength = 30;
         constexpr unsigned visibleLines = 9;
-        char line[40] = {};
-        unsigned lineLength = 0;
+        constexpr unsigned maxWrappedLines = 128;
+        char wrapped[maxWrappedLines][40] = {};
         unsigned totalLines = 0;
+        unsigned lineLength = 0;
+        char line[40] = {};
 
-        // Count wrapped lines first so scrolling always clamps to valid text.
-        for (const char* cursor = popupMessage; ; ++cursor)
+        // Wrap at word boundaries. Only split a word when it is itself longer
+        // than the available line, as with long URLs or diagnostic tokens.
+        const char* cursor = popupMessage;
+        while (*cursor && totalLines < maxWrappedLines)
         {
-            const char ch = *cursor;
-            if (ch == ' ' || ch == '\n' || ch == '\0' ||
-                lineLength >= maxLineLength)
+            if (*cursor == '\n')
             {
                 if (lineLength)
                 {
-                    ++totalLines;
+                    line[lineLength] = '\0';
+                    std::snprintf(wrapped[totalLines++], sizeof(wrapped[0]), "%s", line);
                     lineLength = 0;
                 }
-                if (ch == '\0') break;
-                if (ch == ' ' || ch == '\n')
-                {
-                    if (ch == '\n') ++totalLines;
-                    continue;
-                }
+                else
+                    wrapped[totalLines++][0] = '\0';
+                ++cursor;
+                continue;
             }
-            ++lineLength;
+            if (*cursor == ' ' || *cursor == '\t' || *cursor == '\r')
+            {
+                while (*cursor == ' ' || *cursor == '\t' || *cursor == '\r')
+                    ++cursor;
+                if (!lineLength)
+                    continue;
+
+                const char* wordEnd = cursor;
+                while (*wordEnd && *wordEnd != ' ' && *wordEnd != '\t' &&
+                    *wordEnd != '\r' && *wordEnd != '\n')
+                    ++wordEnd;
+                const unsigned wordLength = static_cast<unsigned>(wordEnd - cursor);
+                if (lineLength + 1 + wordLength > maxLineLength)
+                {
+                    line[lineLength] = '\0';
+                    std::snprintf(wrapped[totalLines++], sizeof(wrapped[0]), "%s", line);
+                    lineLength = 0;
+                }
+                else
+                    line[lineLength++] = ' ';
+                continue;
+            }
+
+            line[lineLength++] = *cursor++;
+            if (lineLength >= maxLineLength)
+            {
+                line[lineLength] = '\0';
+                std::snprintf(wrapped[totalLines++], sizeof(wrapped[0]), "%s", line);
+                lineLength = 0;
+            }
+        }
+        if (lineLength && totalLines < maxWrappedLines)
+        {
+            line[lineLength] = '\0';
+            std::snprintf(wrapped[totalLines++], sizeof(wrapped[0]), "%s", line);
         }
 
         const unsigned maxScroll = totalLines > visibleLines ?
             totalLines - visibleLines : 0;
         if (popupScrollLine > maxScroll) popupScrollLine = maxScroll;
 
-        lineLength = 0;
-        unsigned logicalLine = 0;
-        unsigned drawnLines = 0;
         float y = 45.0f;
-        for (const char* cursor = popupMessage; ; ++cursor)
+        unsigned drawnLines = 0;
+        for (unsigned i = popupScrollLine; i < totalLines &&
+            drawnLines < visibleLines; ++i)
         {
-            const char ch = *cursor;
-            if (ch == ' ' || ch == '\n' || ch == '\0' ||
-                lineLength >= maxLineLength)
-            {
-                if (lineLength)
-                {
-                    line[lineLength] = '\0';
-                    if (logicalLine >= popupScrollLine &&
-                        drawnLines < visibleLines)
-                    {
-                        DrawText(line, 30, y, 0.42f, colors.ink);
-                        y += 17.0f;
-                        ++drawnLines;
-                    }
-                    ++logicalLine;
-                    lineLength = 0;
-                }
-                if (ch == '\0') break;
-                if (ch == ' ' || ch == '\n')
-                {
-                    if (ch == '\n') ++logicalLine;
-                    continue;
-                }
-            }
-            line[lineLength++] = ch;
+            if (wrapped[i][0])
+                DrawText(wrapped[i], 30, y, 0.42f, colors.ink);
+            y += 17.0f;
+            ++drawnLines;
         }
 
         if (popupScrollLine > 0)
