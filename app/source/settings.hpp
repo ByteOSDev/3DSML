@@ -64,6 +64,7 @@ namespace Settings
     bool UpdateAvailable();
     bool DownloadLatestUpdate();
     const char* UpdateFilePath();
+    const char* LatestTag();
     bool DownloadLumaUpdate();
     bool RestoreLumaBackup();
     void SetStoreDownloadLimitMiB(u32 limit);
