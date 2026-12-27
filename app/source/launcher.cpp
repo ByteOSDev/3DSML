@@ -94,7 +94,13 @@ namespace
             UI::DrawLine(centerX + 2, centerY - 5, centerX + 3, centerY - 2, 1.5f, ink);
         }
         else if (appIndex == 6)
-            UI::DrawCenteredText("?", centerX, centerY - 3, 0.52f, ink);
+        {
+            UI::DrawLine(centerX - 4, centerY - 4, centerX - 3, centerY - 7, 1.8f, ink);
+            UI::DrawLine(centerX - 3, centerY - 7, centerX + 3, centerY - 7, 1.8f, ink);
+            UI::DrawLine(centerX + 3, centerY - 7, centerX + 4, centerY - 3, 1.8f, ink);
+            UI::DrawLine(centerX + 4, centerY - 3, centerX, centerY + 1, 1.8f, ink);
+            UI::FillRect(centerX - 1, centerY + 4, 2, 2, ink);
+        }
         else
         {
             UI::FillRect(centerX - 1, centerY - 6, 2, 8, ink);
@@ -365,9 +371,13 @@ namespace Launcher
                 UI::DrawLine(iconX + 6, iconY - 12, iconX + 8, iconY - 5, 3.0f, iconInk);
                 UI::FillRect(iconX - 2, iconY + 1, 4, 8, colors[appIndex]);
             }
-            else if (appIndex == 6) // help question mark
+            else if (appIndex == 6) // crisp, geometrically centered help mark
             {
-                UI::DrawCenteredText("?", iconX, iconY - 12, 1.55f, iconInk);
+                UI::DrawLine(iconX - 10, iconY - 7, iconX - 8, iconY - 13, 3.4f, iconInk);
+                UI::DrawLine(iconX - 8, iconY - 13, iconX + 8, iconY - 13, 3.4f, iconInk);
+                UI::DrawLine(iconX + 8, iconY - 13, iconX + 10, iconY - 6, 3.4f, iconInk);
+                UI::DrawLine(iconX + 10, iconY - 6, iconX, iconY + 3, 3.4f, iconInk);
+                UI::FillRect(iconX - 2, iconY + 9, 4, 4, iconInk);
             }
             else if (appIndex == 7) // updater icon
             {
