@@ -376,7 +376,10 @@ namespace Settings
         Save();
     }
 
-    static void DrawUpdateProgress(u32 downloaded, u32 total)
+    struct UpdateProgressState { unsigned long long lastBytes=0; u64 lastTime=0; double bytesPerSecond=0.0; };
+    struct UpdateScreenOffGuard { UpdateScreenOffGuard() { aptSetSleepAllowed(false); } ~UpdateScreenOffGuard() { aptSetSleepAllowed(true); } };
+
+    static void DrawUpdateProgress(u32 downloaded, u32 total, unsigned etaSeconds)
     {
         const UI::Palette& colors = UI::Colors();
         const float stereoDepth = osGet3DSliderState() * 1.5f;
@@ -412,7 +415,11 @@ namespace Settings
             std::snprintf(progressText, sizeof(progressText), "%lu KB",
                 static_cast<unsigned long>(downloaded / 1024));
         UI::DrawCenteredText(progressText, 160, 116, 0.46f, colors.ink);
-        UI::DrawText("Please keep the system awake.", 18, 158, 0.38f, colors.muted);
+        char etaText[64] = {};
+        if (total && etaSeconds < 86400) std::snprintf(etaText, sizeof(etaText), "Approx. %u:%02u remaining", etaSeconds / 60, etaSeconds % 60);
+        else std::snprintf(etaText, sizeof(etaText), total ? "Estimating remaining time..." : "Waiting for server size...");
+        UI::DrawText(etaText, 18, 154, 0.40f, colors.muted);
+        UI::DrawText("Close lid to turn screens off | Hold B to cancel", 18, 180, 0.34f, colors.accentDark);
         UI::SetStereoOffset(0.0f);
         UI::EndFrame();
     }
@@ -652,6 +659,8 @@ namespace Settings
         FILE* file;
         u32 downloaded;
         bool writeFailed;
+        bool cancelled;
+        UpdateProgressState progress;
     };
 
     static bool WriteUpdateFile(void* opaque, const u8* data, std::size_t size)
@@ -663,7 +672,28 @@ namespace Settings
             return false;
         }
         sink->downloaded += static_cast<u32>(size);
-        DrawUpdateProgress(sink->downloaded, 0);
+        return true;
+    }
+
+    static bool UpdateTransferProgress(void* opaque, unsigned long long downloaded, unsigned long long total)
+    {
+        UpdateFileSink* sink = static_cast<UpdateFileSink*>(opaque);
+        if (!sink) return false;
+        hidScanInput();
+        if (hidKeysHeld() & KEY_B) { sink->cancelled = true; return false; }
+        const u64 now = osGetTime();
+        if (now - sink->progress.lastTime >= 500 || (total && downloaded >= total))
+        {
+            if (sink->progress.lastTime && now > sink->progress.lastTime && downloaded > sink->progress.lastBytes)
+            {
+                const double instant = static_cast<double>(downloaded - sink->progress.lastBytes) * 1000.0 / static_cast<double>(now - sink->progress.lastTime);
+                sink->progress.bytesPerSecond = sink->progress.bytesPerSecond > 0.0 ? sink->progress.bytesPerSecond * 0.65 + instant * 0.35 : instant;
+            }
+            sink->progress.lastBytes = downloaded; sink->progress.lastTime = now;
+            unsigned eta = 86400;
+            if (total > downloaded && sink->progress.bytesPerSecond > 1.0) eta = static_cast<unsigned>((total - downloaded) / sink->progress.bytesPerSecond);
+            DrawUpdateProgress(static_cast<u32>(downloaded), total > 0 ? static_cast<u32>(total) : 0, eta);
+        }
         return true;
     }
 
@@ -693,10 +723,17 @@ namespace Settings
             std::snprintf(updateMessage, sizeof(updateMessage), "Cannot create update file on SD");
             return false;
         }
-        UpdateFileSink sink = { file, 0, false };
+        UpdateFileSink sink = { file, 0, false, false, {} };
         HttpClient::Diagnostics diagnostics = {};
-        const bool requestOk = HttpClient::Get(url, "3DSML updater",
-            8UL * 1024UL * 1024UL, WriteUpdateFile, &sink, &diagnostics);
+        bool requestOk = false;
+        {
+            UpdateScreenOffGuard screenOff;
+            aptSetHomeAllowed(false);
+            requestOk = HttpClient::Get(url, "3DSML updater",
+                16UL * 1024UL * 1024UL, WriteUpdateFile, &sink, &diagnostics,
+                UpdateTransferProgress, &sink);
+            aptSetHomeAllowed(true);
+        }
         if (std::fclose(file) != 0)
             sink.writeFailed = true;
 
@@ -711,6 +748,8 @@ namespace Settings
 
         if (success)
             std::snprintf(updateMessage, sizeof(updateMessage), "CIA downloaded to updates folder");
+        else if (sink.cancelled)
+            std::snprintf(updateMessage, sizeof(updateMessage), "Update download cancelled; partial file removed");
         else if (sink.writeFailed)
             std::snprintf(updateMessage, sizeof(updateMessage), "SD card write failed; partial file removed");
         else
