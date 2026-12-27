@@ -136,7 +136,7 @@ namespace Settings
             state.iconSpacing = disk.iconSpacing == 8 || disk.iconSpacing == 16 ? disk.iconSpacing : 12;
             for (unsigned i = 0; i < 9; ++i) state.moduleThemes[i] = disk.moduleThemes[i] < static_cast<u8>(Theme::Count) || disk.moduleThemes[i] == 255 ? disk.moduleThemes[i] : 255;
             state.extensiveErrors = disk.extensiveErrors != 0;
-            state.storeDownloadLimitMiB = disk.storeDownloadLimitMiB;
+            state.storeDownloadLimitMiB = disk.storeDownloadLimitMiB <= 4096 ? disk.storeDownloadLimitMiB : 0;
             state.storePreviousLimitMiB = disk.storePreviousLimitMiB >= 1 && disk.storePreviousLimitMiB <= 4096 ? disk.storePreviousLimitMiB : 32;
         }
         else
@@ -157,7 +157,7 @@ namespace Settings
                 state.iconSpacing = legacyV8.iconSpacing == 8 || legacyV8.iconSpacing == 16 ? legacyV8.iconSpacing : 12;
                 for (unsigned i = 0; i < 9; ++i) state.moduleThemes[i] = legacyV8.moduleThemes[i] < static_cast<u8>(Theme::Count) || legacyV8.moduleThemes[i] == 255 ? legacyV8.moduleThemes[i] : 255;
                 state.extensiveErrors = legacyV8.extensiveErrors != 0;
-                state.storeDownloadLimitMiB = legacyV8.storeDownloadLimitMiB;
+                state.storeDownloadLimitMiB = legacyV8.storeDownloadLimitMiB <= 4096 ? legacyV8.storeDownloadLimitMiB : 0;
                 state.storePreviousLimitMiB = legacyV8.storeDownloadLimitMiB >= 1 && legacyV8.storeDownloadLimitMiB <= 4096 ? legacyV8.storeDownloadLimitMiB : 32;
             }
             else std::rewind(file);
