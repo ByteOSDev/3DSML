@@ -238,8 +238,8 @@ int main(int, char**)
             const bool popupWasVisible = UI::PopupVisible();
             if (popupWasVisible)
             {
-                if (pressed & KEY_UP) UI::ScrollPopup(-4);
-                if (pressed & KEY_DOWN) UI::ScrollPopup(4);
+                if (pressed & (KEY_UP | KEY_CPAD_UP)) UI::ScrollPopup(-4);
+                if (pressed & (KEY_DOWN | KEY_CPAD_DOWN)) UI::ScrollPopup(4);
                 if (pressed & (KEY_A | KEY_B))
                     UI::DismissPopup();
             }
