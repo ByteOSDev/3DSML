@@ -1,5 +1,16 @@
 # 3DSML testing status
 
+## Beta 9 networking and Store crash regression
+
+- [ ] Confirm the diagnostic includes `G` (USERTrust ECC), `S` (Sectigo E46), and `I` (Sectigo DV E36) positions/statuses.
+- [ ] Confirm all three priority certificates are read from the existing Luma3DS CA bundle and submitted before the remaining PEM entries.
+- [ ] Confirm the normal PEM pass does not register any of the three priority certificates a second time.
+- [ ] Re-run the Updater request. Record the complete TLS diagnostic and confirm whether HTTPS verification succeeds; do not infer success from certificate registration counters alone.
+- [ ] Download the default Universal-DB catalogue in Store; confirm the transfer completes, the catalogue parses, and no crash dump is produced.
+- [ ] Repeat a Store download and an Updater download to check that the static scratch buffers are reset correctly between requests.
+- [ ] Confirm the Store and Updater download paths remain stable with a large transfer and with an interrupted/failed transfer.
+- [ ] Confirm HTTPS certificate verification remains enabled.
+
 ## Beta 9 YACM and popup checks
 
 - [ ] Confirm known installed titles resolve to readable names from the bundled title-ID database, including Majora's Mask 3D Update, Sonic the Hedgehog 2, and Captain Toad: Treasure Tracker where installed.
@@ -20,7 +31,7 @@
 - [ ] Confirm long unbroken diagnostic fields hard-wrap without clipping or drawing beyond the screen.
 - [ ] Confirm popup rendering safely handles empty messages, embedded newlines, spaces, and messages longer than the available line count.
 - [ ] Repeat updater checks and close the popup; confirm no crash dump is produced when the diagnostic popup is drawn or dismissed.
-- [ ] Confirm the full diagnostic, including G/S priority status and F failure samples, is retained in the popup buffer.
+- [ ] Confirm the full diagnostic, including G/S/I priority status and F failure samples, is retained in the popup buffer.
 - [ ] Use D-pad Up/Down to scroll by several lines; verify above/below indicators, correct top/bottom bounds, and no blank pages.
 - [ ] Confirm a short diagnostic does not show scroll indicators and remains fully visible.
 
@@ -28,8 +39,8 @@
 
 - [ ] Confirm USERTrust ECC and Sectigo E46 are found in the Luma bundle and added before other PEM certificates.
 - [ ] Confirm the normal pass counts all PEM blocks but does not submit either prioritized DER certificate twice.
-- [ ] Confirm G and S positions/status appear in Updater and Store TLS diagnostics.
-- [ ] With a bundle containing neither target label, confirm normal loading still works and diagnostics show G0? S0?.
+- [ ] Confirm G, S, and I positions/status appear in Updater and Store TLS diagnostics.
+- [ ] With a bundle containing neither target label, confirm normal loading still works and diagnostics show G0? S0? I0?.
 - [ ] Confirm registration failures still show the earliest four PEM positions in sorted order.
 - [ ] Test the Updater against the current GitHub certificate chain; HTTPS verification must remain enabled.
 
