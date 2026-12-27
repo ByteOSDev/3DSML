@@ -1,3 +1,19 @@
+## 0.6.0 Beta 1 — v0.6.0-beta.1
+
+### Improved
+- Expanded YACM's directory listing capacity from 9 entries to 256, allowing the existing 10-row viewport and D-pad scrolling to browse much larger folders instead of silently truncating almost every directory.
+- Increased the stored filename buffer used by YACM so longer names are less likely to be cut off in the file list.
+- Added consistent rounded corners to shared UI rectangles, including buttons, panels, and selection surfaces. Full-screen backgrounds and thin separators remain square.
+
+### Existing Store installation flow
+- The Beta 0.5-3 Store follow-up already added post-download handling: CIA downloads are installed through the system title service, while 3DSX downloads are placed in their own Homebrew Launcher folder. This release retains that flow.
+
+### Validation and limitations
+- The source changes have not been compiled or tested on physical Original 3DS hardware in this session. Build with the project's .command script and verify YACM navigation in folders with more than 9 entries, long filenames, and the rounded UI on both screens.
+- The Updater still stages its downloaded CIA in sdmc:/3ds/3DSML/updates/; automatic installation and application restart are not implemented in this release.
+- The startup update notification still uses the existing popup behavior. The requested Update now / Remind me later / Ignore this update choices are not implemented yet.
+- YACM's dedicated initial file-type selection screen and broader scaling/layout pass remain outstanding.
+
 # Version history
 
 ## 0.5.0 Beta 2 — v0.5.0-beta.2
