@@ -29,13 +29,10 @@ namespace Network
         CertificateFailureSample failureSamples[4] = {};
         unsigned githubRootPosition = 0;
         unsigned githubIntermediatePosition = 0;
-        unsigned githubIssuingPosition = 0;
         bool githubRootFound = false;
         bool githubRootAdded = false;
         bool githubIntermediateFound = false;
         bool githubIntermediateAdded = false;
-        bool githubIssuingFound = false;
-        bool githubIssuingAdded = false;
         bool bundleAvailable = false;
     };
 
