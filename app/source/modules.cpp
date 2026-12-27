@@ -488,8 +488,8 @@ namespace
     bool DownloadStoreFile(const char* url, const char* outputPath)
     {
         const unsigned long configuredLimit = Settings::Current().storeDownloadLimitMiB;
-        const unsigned long maxStoreDownload = configuredLimit == 0 ? 0xFFFFFFFFUL :
-            configuredLimit * 1024UL * 1024UL;
+        const unsigned long maxStoreDownload = configuredLimit == 0 || configuredLimit >= 4096 ?
+            0xFFFFFFFFUL : configuredLimit * 1024UL * 1024UL;
         char temporaryPath[224] = {};
         std::snprintf(temporaryPath, sizeof(temporaryPath), "%s.part", outputPath);
         FILE* file = std::fopen(temporaryPath, "wb");
