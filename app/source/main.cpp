@@ -254,7 +254,7 @@ int main(int, char**)
         else if (updateRestartPrompt)
         {
             if (pressed & KEY_A)
-                aptReturnToMenu();
+                break; // Exit cleanly to the HOME Menu; the installed title will use the new files on relaunch.
             else if (pressed & KEY_B)
                 updateRestartPrompt = false;
         }
