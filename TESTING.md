@@ -2,6 +2,8 @@
 
 ## Beta 9 networking and Store crash regression
 
+- [ ] Confirm Store and Updater download calls use the full 16 KiB backing-buffer capacity (not `sizeof` a pointer) and complete multi-megabyte downloads in bounded chunks.
+
 - [ ] Confirm the diagnostic includes `G` (USERTrust ECC), `S` (Sectigo E46), and `I` (Sectigo DV E36) positions/statuses.
 - [ ] Confirm all three priority certificates are read from the existing Luma3DS CA bundle and submitted before the remaining PEM entries.
 - [ ] Confirm the normal PEM pass does not register any of the three priority certificates a second time.
