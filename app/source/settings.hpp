@@ -33,6 +33,7 @@ namespace Settings
         u8 moduleThemes[9];
         u8 activeModule;
         u32 storeDownloadLimitMiB;
+        u32 storePreviousLimitMiB;
     };
 
     void Load();
