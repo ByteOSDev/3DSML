@@ -1,5 +1,24 @@
 # 3DSML testing status
 
+## Beta 2 Store, DNS, Luma backup, and navigation checks
+
+- [ ] Confirm Settings > General displays the Store size field and adjacent No limit control.
+- [ ] Confirm No limit is selected by default, the size field is grayed out while enabled, and selecting it again restores the previous finite value (32 MiB).
+- [ ] Enter finite limits in MiB and verify downloads below the limit complete while downloads exceeding it fail cleanly and remove their partial files.
+- [ ] Enable No limit and test a large legitimate homebrew repository/file download; confirm the transfer is constrained only by available SD space and platform limits.
+- [ ] Load a catalogue larger than 4 MiB and confirm parsing succeeds when memory is available; confirm the UI still reports the 512-entry display cap when reached.
+- [ ] Test Store scrolling by holding D-pad Down and Circle Pad Down. Confirm both repeat and Circle Pad scrolling is faster; confirm selection and scroll bounds remain correct.
+- [ ] Test updater and Store DNS requests with working Wi-Fi. Confirm IPv4 preference and retry handling do not interfere with HTTPS certificate/hostname verification.
+- [ ] With Wi-Fi disabled or DNS unavailable, confirm a failed request reports CURL 6 with a clear DNS diagnostic and leaves no partial download.
+- [ ] On a test SD card, update Luma3DS and verify the prior root boot.firm is copied to sdmc:/3ds/3DSML/luma_backups/{timestamp}/boot.firm before replacement.
+- [ ] Confirm a second update creates a different timestamped backup and never overwrites the first.
+- [ ] Confirm updater refuses to replace the current boot file if backup creation, copying, or FIRM-header validation fails.
+- [ ] Confirm Restore Luma backup validates and restores the newest timestamped backup, preserves the current file if staging fails, and leaves backup folders intact.
+- [ ] Test restore when no backup exists, when the latest backup is missing/corrupt, and when a previous restore-recovery file is present.
+- [ ] Confirm the Help launcher icon is centered and visually sharp in Regular, List, and Grid layouts.
+- [ ] Confirm finite Store limits and No limit state persist after closing and reopening 3DSML.
+- [ ] Physical Original 3DS testing is required; CI compilation alone cannot validate Wi-Fi DNS, SD-card rename semantics, or boot behavior.
+
 ## Beta 1 build verification
 
 - [x] GitHub Actions build run 52162981974 completed successfully for commit `d2edd5812e857f6cc03122c22515f39308207f71`.
