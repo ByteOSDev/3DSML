@@ -691,3 +691,13 @@ This section records the initial development history; it is not a list of separa
 ## Beta 8 popup navigation follow-up
 
 - Diagnostic popups can now be scrolled with either the D-pad or Circle Pad, in the launcher and inside modules.
+
+
+## 0.5.0 Beta 3
+
+- Added a post-download installation step in the Store instead of stopping at a generic download-complete status.
+- CIA downloads can be installed immediately through the system AM title-install service, with the existing cancellation and result handling.
+- 3DSX downloads can be placed into a title-named folder under `sdmc:/3ds/` for Homebrew Launcher discovery.
+- Added a choice to install the downloaded item now or keep the downloaded file without installing.
+- The Store continues to let users switch between CIA and 3DSX catalogue entries with the format control.
+- This release does not yet install arbitrary companion assets or optional add-ons from catalogue metadata; only the selected CIA or 3DSX file is processed. Physical console validation is still required.
