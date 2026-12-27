@@ -11,6 +11,11 @@
 - Diagnostic popups can scroll with either the D-pad or Circle Pad in the launcher, Settings, Updater, and Store. A/B dismisses the popup.
 - Improved diagnostic popup text sizing, wrapping, scroll indicators, and control hints for the 3DS bottom screen.
 
+### Beta 9 follow-up fixes
+- Prioritize Sectigo Public Server Authentication CA DV E36 in addition to Sectigo E46 and USERTrust ECC. The earlier `G+`/`S+` diagnostic did not confirm that the E36 issuing CA was registered; the new `I` field reports it separately.
+- Move large certificate-loader scratch buffers and Store/Updater 16 KiB transfer buffers out of the limited 3DS stack to address a likely stack-exhaustion cause of the Store catalogue-download crash.
+- Keep HTTPS certificate verification enabled. These changes require on-console verification and do not claim the TLS issue is fixed until the updater request succeeds.
+
 ### Networking status
 - Added the latest TLS diagnostic interpretation to the network audit. USERTrust ECC (G32) and Sectigo E46 (S94) both register successfully, but updater/Store HTTPS verification still fails with `0xD8A0A03C`.
 - The SSL service continues to reject additional certificate registrations with `0xD8A0A001`. The observed 40 accepted certificates suggest a possible service-side capacity/state constraint, but do not establish a documented hard limit.
@@ -28,7 +33,7 @@
 ### Improved
 - Fixed a popup string-termination bug that could cause out-of-bounds text reads and crash while displaying updater diagnostics.
 - Reworked popup text layout to wrap at spaces/newlines, hard-wrap long diagnostic fields, and keep the full message within the popup instead of drawing one overlong line.
-- Expanded popup message storage so the complete TLS diagnostic, including G/S priority status and certificate failure samples, is retained.
+- Expanded popup message storage so the complete TLS diagnostic, including G/S/I priority status and certificate failure samples, is retained.
 - Added D-pad scrolling to diagnostic popups, with visible above/below indicators and scroll bounds that prevent blank pages.
 - Routed popup input ahead of module-specific navigation so Up/Down scroll diagnostics in Settings, Updater, and Store instead of moving the underlying screen selection.
 - Increased diagnostic popup text size and adjusted wrapping to keep lines readable on the 3DS bottom screen; the larger font uses shorter lines and retains nine visible lines.
@@ -41,7 +46,7 @@
 ### Safety and limitations
 - The prioritized certificates are read only from the user's existing Luma3DS CA bundle; no new trust roots are downloaded or embedded.
 - HTTPS certificate verification remains enabled. No certificate-validation bypass was added.
-- The 3DS SSL service's exact registration limit and error `0xD8ADA001` remain undocumented; the prioritization is a targeted compatibility improvement, not a confirmed fix.
+- The 3DS SSL service's exact registration limit and error `0xD8A0A001` remain undocumented; the prioritization is a targeted compatibility improvement, not a confirmed fix.
 - Physical Original 3DS testing is required to confirm whether the GitHub updater and Store now connect successfully.
 
 
