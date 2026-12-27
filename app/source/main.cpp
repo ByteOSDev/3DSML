@@ -191,6 +191,9 @@ int main(int, char**)
     int animationFrame = 0;
     int transitionFrame = 0;
     u64 nextAutoCheckTime = 0;
+    bool updatePromptActive = false;
+    bool updateRestartPrompt = false;
+    bool updateIgnoredThisSession = false;
     char yacmPath[192] = "sdmc:/";
 
     while (aptMainLoop())
@@ -209,8 +212,9 @@ int main(int, char**)
             now >= nextAutoCheckTime)
         {
             nextAutoCheckTime = now + 5ULL * 60ULL * 1000ULL;
-            if (Settings::CheckForUpdates() && Settings::UpdateAvailable())
-                UI::ShowPopup("3DSML update available", Settings::UpdateMessage());
+            if (Settings::CheckForUpdates() && Settings::UpdateAvailable() &&
+                !updateIgnoredThisSession)
+                updatePromptActive = true;
         }
 
         touchPosition touch = {};
@@ -219,7 +223,40 @@ int main(int, char**)
         if (touchDown)
             hidTouchRead(&touch);
 
-        if (inModule)
+        if (updatePromptActive)
+        {
+            if (pressed & KEY_B)
+                updatePromptActive = false;
+            else if (pressed & KEY_X)
+            {
+                updatePromptActive = false;
+                updateIgnoredThisSession = true;
+            }
+            else if (pressed & KEY_A)
+            {
+                updatePromptActive = false;
+                UI::DrawLoadingScreen("3DSML updater", "Downloading the latest CIA");
+                if (!Settings::DownloadLatestUpdate())
+                    UI::ShowPopup("Update download failed", Settings::UpdateMessage());
+                else
+                {
+                    UI::DrawLoadingScreen("3DSML updater", "Installing the downloaded CIA");
+                    if (!Modules::InstallDownloadedUpdate())
+                        UI::ShowPopup("Update installation failed",
+                            "The update CIA was downloaded but could not be installed. Open Updater for details.");
+                    else
+                        updateRestartPrompt = true;
+                }
+            }
+        }
+        else if (updateRestartPrompt)
+        {
+            if (pressed & KEY_A)
+                aptReturnToMenu();
+            else if (pressed & KEY_B)
+                updateRestartPrompt = false;
+        }
+        else if (inModule)
         {
             const bool touchedBack = touchPressed &&
                 touch.py >= 220 && touch.py <= 240 && touch.px <= 160;
@@ -326,6 +363,35 @@ int main(int, char**)
 
         if (!inModule)
             UI::DrawPopup();
+        if (updatePromptActive || updateRestartPrompt)
+        {
+            const UI::Palette& popupColors = UI::Colors();
+            UI::FillRect(8, 58, 304, updateRestartPrompt ? 96.0f : 126.0f,
+                popupColors.line);
+            UI::FillRect(10, 60, 300, updateRestartPrompt ? 92.0f : 122.0f,
+                popupColors.panel);
+            if (updateRestartPrompt)
+            {
+                UI::DrawText("Update installed", 22, 72, 0.60f, popupColors.ink);
+                UI::DrawText("Close and reopen 3DSML to apply it.", 22, 101,
+                    0.37f, popupColors.muted);
+                UI::DrawText("A Restart now   B Later", 22, 129,
+                    0.40f, popupColors.accentDark);
+            }
+            else
+            {
+                UI::DrawText("3DSML update available", 22, 69, 0.58f,
+                    popupColors.ink);
+                UI::DrawText(Settings::UpdateMessage(), 22, 95, 0.34f,
+                    popupColors.muted);
+                UI::DrawText("A Update now", 22, 119, 0.40f,
+                    popupColors.accentDark);
+                UI::DrawText("B Remind me later", 22, 139, 0.40f,
+                    popupColors.ink);
+                UI::DrawText("X Ignore this update", 22, 159, 0.40f,
+                    popupColors.ink);
+            }
+        }
 
         if (Settings::Current().animations &&
             (inModule != wasInModule || (inModule && selected != wasSelected)))
