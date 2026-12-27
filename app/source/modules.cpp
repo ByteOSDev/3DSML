@@ -11,6 +11,7 @@
 #include "title_database.hpp"
 
 #include <dirent.h>
+#include <algorithm>
 #include <3ds/applets/swkbd.h>
 #include <arpa/inet.h>
 #include <fcntl.h>
@@ -28,7 +29,6 @@
 
 namespace
 {
-    constexpr int MAX_ENTRIES = 0; // Dynamic allocation; optional user limit is enforced while scanning.
     constexpr int MAX_QUEUE = 4;
     constexpr int VIEW_BROWSER = 0;
     constexpr int VIEW_TITLES = 1;
@@ -2359,17 +2359,10 @@ namespace
 
     void SortEntries()
     {
-        for (int i = 1; i < entryCount; ++i)
-        {
-            Entry current = entries[i];
-            int position = i;
-            while (position > 0 && ComesBefore(current, entries[position - 1]))
-            {
-                entries[position] = entries[position - 1];
-                --position;
-            }
-            entries[position] = current;
-        }
+        // Directory listings can now be large; use O(n log n) sorting rather
+        // than the old insertion sort, which became unusably slow on big SD folders.
+        if (entries && entryCount > 1)
+            std::sort(entries, entries + entryCount, ComesBefore);
     }
 
     void LoadDirectory(const char* path)
