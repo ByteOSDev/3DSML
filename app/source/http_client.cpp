@@ -67,7 +67,34 @@ bool Get(const char* url,const char* agent,unsigned long maxBytes,DataCallback c
 }
 void FormatError(char* out,std::size_t cap,const Diagnostics& d,bool extensive) {
  if(!out || !cap) return;
- if(!extensive) { if(d.httpStatus && d.curlCode==0) std::snprintf(out,cap,"HTTPS server returned HTTP %ld",d.httpStatus); else if(d.error[0]) std::snprintf(out,cap,"HTTPS request failed: %.100s",d.error); else std::snprintf(out,cap,"HTTPS request failed (curl %d)",d.curlCode); return; }
+ // Common transport failures usually mean Wi-Fi is disabled/disconnected,
+ // DNS is unavailable, or the connected network has no internet access.
+ // Keep these messages actionable instead of exposing curl diagnostics.
+ const bool connectivityFailure =
+  d.curlCode==CURLE_COULDNT_RESOLVE_HOST ||
+  d.curlCode==CURLE_COULDNT_RESOLVE_PROXY ||
+  d.curlCode==CURLE_COULDNT_CONNECT ||
+  d.curlCode==CURLE_OPERATION_TIMEDOUT ||
+  d.curlCode==CURLE_SEND_ERROR ||
+  d.curlCode==CURLE_RECV_ERROR ||
+  d.curlCode==CURLE_GOT_NOTHING ||
+  d.curlCode==CURLE_INTERFACE_FAILED ||
+  d.curlCode==CURLE_AGAIN ||
+  (d.curlCode==0 && d.error[0] &&
+   std::strstr(d.error,"SOC/libcurl initialization failed")!=nullptr);
+ if(!d.httpStatus && connectivityFailure) {
+  std::snprintf(out,cap,"No internet connection. Turn Wi-Fi on and connect to a network with internet access, then try again.");
+  return;
+ }
+ if(!extensive) {
+  if(d.httpStatus && d.curlCode==0)
+   std::snprintf(out,cap,"HTTPS server returned HTTP %ld",d.httpStatus);
+  else if(d.error[0])
+   std::snprintf(out,cap,"HTTPS request failed: %.100s",d.error);
+  else
+   std::snprintf(out,cap,"HTTPS request failed (curl %d)",d.curlCode);
+  return;
+ }
  std::snprintf(out,cap,"CURL=%d HTTP=%ld TLS_VERIFY=%ld REDIRECTS=%ld\nBYTES=%lu CONTENT_LENGTH=%lld ABORTED=%u\nERROR=%.150s\nURL=%.240s",d.curlCode,d.httpStatus,d.tlsVerifyResult,d.redirectCount,d.downloaded,d.contentLength,d.callbackAborted?1u:0u,d.error[0]?d.error:"(none)",d.effectiveUrl[0]?d.effectiveUrl:"(unavailable)");
 }
 }
