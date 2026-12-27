@@ -6,13 +6,15 @@
 #include <cstdlib>
 #include <cstring>
 #include <sys/stat.h>
+#include <dirent.h>
+#include <ctime>
 
 
 namespace
 {
     constexpr const char* SETTINGS_PATH = "sdmc:/3ds/3DSML/settings.cfg";
     constexpr u32 SETTINGS_MAGIC = 0x334D4C53;
-    constexpr u8 SETTINGS_VERSION = 7;
+    constexpr u8 SETTINGS_VERSION = 8;
     constexpr const char* RELEASES_URL =
         "https://api.github.com/repos/ByteOSDev/3DSML/releases?per_page=10";
     constexpr const char* LATEST_STABLE_URL =
@@ -32,6 +34,13 @@ namespace
         u8 iconSpacing;
         u8 moduleThemes[9];
         u8 extensiveErrors;
+        u32 storeDownloadLimitMiB;
+    };
+    struct LegacyDiskStateV7
+    {
+        u32 magic; u8 version; u8 theme; u8 animations; u8 lastApp;
+        u8 updatePrereleases; u8 autoCheckUpdates; u8 layout; u8 gridRows;
+        u8 iconSpacing; u8 moduleThemes[9]; u8 extensiveErrors;
     };
     struct LegacyDiskStateV6
     {
@@ -83,7 +92,7 @@ namespace
         u8 animations;
         u8 lastApp;
     };
-    Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0 };
+    Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0, 0 };
     char updateMessage[1024] = "Not checked";
     char latestTag[32] = {};
     bool updateAvailable = false;
@@ -94,7 +103,7 @@ namespace Settings
 {
     void Load()
     {
-        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0 };
+        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0, 0 };
         FILE* file = std::fopen(SETTINGS_PATH, "rb");
         if (!file)
             return;
@@ -119,10 +128,29 @@ namespace Settings
             state.iconSpacing = disk.iconSpacing == 8 || disk.iconSpacing == 16 ? disk.iconSpacing : 12;
             for (unsigned i = 0; i < 9; ++i) state.moduleThemes[i] = disk.moduleThemes[i] < static_cast<u8>(Theme::Count) || disk.moduleThemes[i] == 255 ? disk.moduleThemes[i] : 255;
             state.extensiveErrors = disk.extensiveErrors != 0;
+            state.storeDownloadLimitMiB = disk.storeDownloadLimitMiB;
         }
         else
         {
             std::rewind(file);
+            LegacyDiskStateV7 legacyV7 = {};
+            if (fileSize == static_cast<long>(sizeof(legacyV7)) &&
+                std::fread(&legacyV7, sizeof(legacyV7), 1, file) == 1 &&
+                legacyV7.magic == SETTINGS_MAGIC && legacyV7.version == 7)
+            {
+                if (legacyV7.theme < static_cast<u8>(Theme::Count)) state.theme = static_cast<Theme>(legacyV7.theme);
+                state.animations = legacyV7.animations != 0;
+                state.lastApp = legacyV7.lastApp < 8 ? legacyV7.lastApp : 0;
+                state.updatePrereleases = legacyV7.updatePrereleases != 0;
+                state.autoCheckUpdates = legacyV7.autoCheckUpdates != 0;
+                if (legacyV7.layout < static_cast<u8>(Layout::Count)) state.layout = static_cast<Layout>(legacyV7.layout);
+                state.gridRows = legacyV7.gridRows >= 1 && legacyV7.gridRows <= 3 ? legacyV7.gridRows : 3;
+                state.iconSpacing = legacyV7.iconSpacing == 8 || legacyV7.iconSpacing == 16 ? legacyV7.iconSpacing : 12;
+                for (unsigned i = 0; i < 9; ++i) state.moduleThemes[i] = legacyV7.moduleThemes[i] < static_cast<u8>(Theme::Count) || legacyV7.moduleThemes[i] == 255 ? legacyV7.moduleThemes[i] : 255;
+                state.extensiveErrors = legacyV7.extensiveErrors != 0;
+                state.storeDownloadLimitMiB = 0;
+            }
+            else std::rewind(file);
             LegacyDiskStateV6 legacyV6 = {};
             if (fileSize == static_cast<long>(sizeof(legacyV6)) &&
                 std::fread(&legacyV6, sizeof(legacyV6), 1, file) == 1 &&
@@ -243,7 +271,8 @@ namespace Settings
             state.gridRows,
             state.iconSpacing,
             { state.moduleThemes[0], state.moduleThemes[1], state.moduleThemes[2], state.moduleThemes[3], state.moduleThemes[4], state.moduleThemes[5], state.moduleThemes[6], state.moduleThemes[7], state.moduleThemes[8] },
-            static_cast<unsigned char>(state.extensiveErrors ? 1 : 0)
+            static_cast<unsigned char>(state.extensiveErrors ? 1 : 0),
+            state.storeDownloadLimitMiB
         };
         if (std::fwrite(&disk, sizeof(disk), 1, file) != 1)
         {
@@ -349,7 +378,7 @@ namespace Settings
 
     void Reset()
     {
-        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0 };
+        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0, 0 };
         Save();
     }
 
@@ -759,15 +788,54 @@ namespace Settings
         return success;
     }
 
+    void SetStoreDownloadLimitMiB(u32 limit)
+    {
+        // Zero means unlimited. A finite value is stored in MiB.
+        state.storeDownloadLimitMiB = limit > 4096 ? 4096 : limit;
+        Save();
+    }
+
+    static bool CopyFileChecked(const char* source, const char* destination)
+    {
+        FILE* input = std::fopen(source, "rb");
+        if (!input) return false;
+        FILE* output = std::fopen(destination, "wb");
+        if (!output) { std::fclose(input); return false; }
+        unsigned char buffer[16384];
+        bool ok = true;
+        size_t count = 0;
+        while ((count = std::fread(buffer, 1, sizeof(buffer), input)) > 0)
+            if (std::fwrite(buffer, 1, count, output) != count) { ok = false; break; }
+        if (std::ferror(input)) ok = false;
+        if (std::fclose(input) != 0) ok = false;
+        if (std::fclose(output) != 0) ok = false;
+        if (!ok) std::remove(destination);
+        return ok;
+    }
+
+    static bool HasFirmHeader(const char* path)
+    {
+        FILE* file = std::fopen(path, "rb");
+        if (!file) return false;
+        char magic[4] = {};
+        const bool valid = std::fread(magic, 1, sizeof(magic), file) == sizeof(magic) &&
+            std::memcmp(magic, "FIRM", 4) == 0;
+        std::fclose(file);
+        return valid;
+    }
+
     bool DownloadLumaUpdate()
     {
         constexpr const char* url = "https://github.com/LumaTeam/Luma3DS/releases/latest/download/boot.firm";
         mkdir("sdmc:/3ds", 0777);
         mkdir("sdmc:/3ds/3DSML", 0777);
         mkdir("sdmc:/3ds/3DSML/updates", 0777);
+        mkdir("sdmc:/3ds/3DSML/luma_backups", 0777);
         const char* temporary = "sdmc:/boot.firm.3dsml-part";
         const char* target = "sdmc:/boot.firm";
-        char backup[64] = {};
+        char backupDirectory[192] = {};
+        char backupPath[224] = {};
+        char rollbackPath[96] = "sdmc:/boot.firm.3dsml-rollback";
         FILE* file = std::fopen(temporary, "wb");
         if (!file) { std::snprintf(updateMessage, sizeof(updateMessage), "Cannot create Luma update file"); return false; }
         UpdateFileSink sink = { file, 0, false, false, {} };
@@ -782,15 +850,8 @@ namespace Settings
             aptSetHomeAllowed(previousHome);
         }
         if (std::fclose(file) != 0) sink.writeFailed = true;
-        bool valid = requestOk && !sink.writeFailed && sink.downloaded >= 256;
-        if (valid)
-        {
-            FILE* check = std::fopen(temporary, "rb");
-            char magic[4] = {};
-            valid = check && std::fread(magic, 1, sizeof(magic), check) == sizeof(magic) &&
-                std::memcmp(magic, "FIRM", 4) == 0;
-            if (check) std::fclose(check);
-        }
+        const bool valid = requestOk && !sink.writeFailed && sink.downloaded >= 256 &&
+            HasFirmHeader(temporary);
         if (!valid)
         {
             std::remove(temporary);
@@ -800,32 +861,142 @@ namespace Settings
             else HttpClient::FormatError(updateMessage, sizeof(updateMessage), diagnostics, state.extensiveErrors);
             return false;
         }
+
         struct stat existing = {};
         if (stat(target, &existing) == 0)
         {
-            bool backupReady = false;
-            for (unsigned index = 0; index < 10; ++index)
-            {
-                if (index == 0) std::snprintf(backup, sizeof(backup), "sdmc:/boot.firm.3dsml-backup");
-                else std::snprintf(backup, sizeof(backup), "sdmc:/boot.firm.3dsml-backup%u", index);
-                struct stat backupInfo = {};
-                if (stat(backup, &backupInfo) != 0) { backupReady = true; break; }
-            }
-            if (!backupReady || std::rename(target, backup) != 0)
+            std::time_t now = std::time(nullptr);
+            std::tm* local = std::localtime(&now);
+            char timestamp[32] = {};
+            if (!local || !std::strftime(timestamp, sizeof(timestamp), "%Y-%m-%d_%H-%M-%S", local))
             {
                 std::remove(temporary);
-                std::snprintf(updateMessage, sizeof(updateMessage), "Could not preserve current boot.firm; update not installed");
+                std::snprintf(updateMessage, sizeof(updateMessage), "Could not read system date; backup not created");
                 return false;
             }
+            std::snprintf(backupDirectory, sizeof(backupDirectory),
+                "sdmc:/3ds/3DSML/luma_backups/%s", timestamp);
+            // Avoid overwriting a backup if two updates happen in the same second.
+            struct stat backupInfo = {};
+            if (stat(backupDirectory, &backupInfo) == 0)
+            {
+                std::remove(temporary);
+                std::snprintf(updateMessage, sizeof(updateMessage), "A backup already exists for this timestamp; try again in a moment");
+                return false;
+            }
+            if (mkdir(backupDirectory, 0777) != 0)
+            {
+                std::remove(temporary);
+                std::snprintf(updateMessage, sizeof(updateMessage), "Could not create Luma backup folder; update not installed");
+                return false;
+            }
+            std::snprintf(backupPath, sizeof(backupPath), "%s/boot.firm", backupDirectory);
+            if (!CopyFileChecked(target, backupPath) || !HasFirmHeader(backupPath))
+            {
+                std::remove(backupPath);
+                std::remove(temporary);
+                std::snprintf(updateMessage, sizeof(updateMessage), "Could not verify boot.firm backup; update not installed");
+                return false;
+            }
+            struct stat rollbackInfo = {};
+            if (stat(rollbackPath, &rollbackInfo) == 0)
+            {
+                std::remove(temporary);
+                std::snprintf(updateMessage, sizeof(updateMessage), "A previous recovery file exists; move it before updating");
+                return false;
+            }
+            if (std::rename(target, rollbackPath) != 0)
+            {
+                std::remove(temporary);
+                std::snprintf(updateMessage, sizeof(updateMessage), "Could not stage current boot.firm; update not installed");
+                return false;
+            }
+            if (std::rename(temporary, target) != 0)
+            {
+                std::rename(rollbackPath, target);
+                std::remove(temporary);
+                std::snprintf(updateMessage, sizeof(updateMessage), "Could not install new boot.firm; original restored");
+                return false;
+            }
+            std::remove(rollbackPath);
+            std::snprintf(updateMessage, sizeof(updateMessage), "Luma updated. Backup saved in luma_backups/%s", timestamp);
+            return true;
         }
         if (std::rename(temporary, target) != 0)
         {
-            if (backup[0]) std::rename(backup, target);
             std::remove(temporary);
-            std::snprintf(updateMessage, sizeof(updateMessage), "Could not install new boot.firm; previous file restored if available");
+            std::snprintf(updateMessage, sizeof(updateMessage), "Could not install new boot.firm");
             return false;
         }
-        std::snprintf(updateMessage, sizeof(updateMessage), "Luma3DS boot.firm updated; backup: %s", backup[0] ? backup : "none (no previous SD file)");
+        std::snprintf(updateMessage, sizeof(updateMessage), "Luma updated; no previous SD boot.firm existed to back up");
+        return true;
+    }
+
+    bool RestoreLumaBackup()
+    {
+        const char* root = "sdmc:/3ds/3DSML/luma_backups";
+        DIR* directory = opendir(root);
+        if (!directory)
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage), "No Luma backup folders found");
+            return false;
+        }
+        char newest[32] = {};
+        struct dirent* item = nullptr;
+        while ((item = readdir(directory)) != nullptr)
+        {
+            if (std::strlen(item->d_name) != 19) continue;
+            if (item->d_name[4] != '-' || item->d_name[7] != '-' ||
+                item->d_name[10] != '_' || item->d_name[13] != '-' ||
+                item->d_name[16] != '-') continue;
+            if (std::strcmp(item->d_name, newest) > 0)
+                std::snprintf(newest, sizeof(newest), "%s", item->d_name);
+        }
+        closedir(directory);
+        if (!newest[0])
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage), "No timestamped Luma backups found");
+            return false;
+        }
+        char backupPath[224] = {};
+        std::snprintf(backupPath, sizeof(backupPath), "%s/%s/boot.firm", root, newest);
+        if (!HasFirmHeader(backupPath))
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage), "Latest backup is missing or failed FIRM validation");
+            return false;
+        }
+        const char* temporary = "sdmc:/boot.firm.3dsml-restore";
+        const char* target = "sdmc:/boot.firm";
+        const char* oldPath = "sdmc:/boot.firm.3dsml-restore-old";
+        struct stat oldInfo = {};
+        if (stat(oldPath, &oldInfo) == 0)
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage), "A previous restore recovery file exists; resolve it first");
+            return false;
+        }
+        if (!CopyFileChecked(backupPath, temporary) || !HasFirmHeader(temporary))
+        {
+            std::remove(temporary);
+            std::snprintf(updateMessage, sizeof(updateMessage), "Could not copy or validate selected backup");
+            return false;
+        }
+        struct stat targetInfo = {};
+        const bool hadTarget = stat(target, &targetInfo) == 0;
+        if (hadTarget && std::rename(target, oldPath) != 0)
+        {
+            std::remove(temporary);
+            std::snprintf(updateMessage, sizeof(updateMessage), "Could not preserve current boot.firm; restore cancelled");
+            return false;
+        }
+        if (std::rename(temporary, target) != 0)
+        {
+            if (hadTarget) std::rename(oldPath, target);
+            std::remove(temporary);
+            std::snprintf(updateMessage, sizeof(updateMessage), "Restore failed; previous boot.firm restored");
+            return false;
+        }
+        if (hadTarget) std::remove(oldPath);
+        std::snprintf(updateMessage, sizeof(updateMessage), "Restored boot.firm from %s", newest);
         return true;
     }
 
