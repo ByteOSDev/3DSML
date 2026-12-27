@@ -142,6 +142,7 @@ namespace
     constexpr const char* DEFAULT_UNISTORE_URL =
         "https://raw.githubusercontent.com/Universal-Team/db/master/docs/unistore/universal-db.unistore";
     char storeMessage[256] = "Universal-DB ready";
+    bool storeErrorPending = false;
     // The HTTP request path also loads the CA bundle; keep its 16 KiB chunk
     // buffer out of the small application stack.
     static u8 storeDownloadBuffer[16 * 1024] = {};
@@ -431,11 +432,14 @@ namespace
         {
             std::snprintf(storeMessage, sizeof(storeMessage), "Network init failed: 0x%08lX",
                 static_cast<unsigned long>(initResult));
+            storeErrorPending = true;
             return false;
         }
 
         httpcContext context = {};
+        bool contextOpen = false;
         Result result = httpcOpenContext(&context, HTTPC_METHOD_GET, url, 1);
+        contextOpen = R_SUCCEEDED(result);
         if (R_SUCCEEDED(result))
             result = Network::AddTrustedCertificates(&context);
         if (R_SUCCEEDED(result))
@@ -457,9 +461,12 @@ namespace
                 redirect, sizeof(redirect))) &&
                 std::strncmp(redirect, "https://", 8) == 0)
             {
-                httpcCloseContext(&context);
+                if (contextOpen)
+                    httpcCloseContext(&context);
                 context = {};
+                contextOpen = false;
                 result = httpcOpenContext(&context, HTTPC_METHOD_GET, redirect, 1);
+                contextOpen = R_SUCCEEDED(result);
                 if (R_SUCCEEDED(result))
                     result = Network::AddTrustedCertificates(&context);
                 if (R_SUCCEEDED(result))
@@ -482,8 +489,10 @@ namespace
         if (contentSize > MAX_STORE_DOWNLOAD)
         {
             std::snprintf(storeMessage, sizeof(storeMessage), "Download exceeds 32 MB safety limit");
-            httpcCloseContext(&context);
+            if (contextOpen)
+                httpcCloseContext(&context);
             httpcExit();
+            storeErrorPending = true;
             return false;
         }
 
@@ -491,6 +500,8 @@ namespace
         std::snprintf(temporaryPath, sizeof(temporaryPath), "%s.part", outputPath);
         FILE* file = (R_SUCCEEDED(result) && status == 200) ?
             std::fopen(temporaryPath, "wb") : nullptr;
+        if (R_SUCCEEDED(result) && status == 200 && !file)
+            writeFailed = true;
         u8* buffer = storeDownloadBuffer;
         u32 total = 0;
         bool writeFailed = false;
@@ -529,7 +540,8 @@ namespace
 
         if (file && std::fclose(file) != 0)
             writeFailed = true;
-        httpcCloseContext(&context);
+        if (contextOpen)
+            httpcCloseContext(&context);
         httpcExit();
 
         bool success = !writeFailed && total > 0 && total < MAX_STORE_DOWNLOAD &&
@@ -566,6 +578,8 @@ namespace
             std::snprintf(storeMessage, sizeof(storeMessage), "Download exceeds 32 MB safety limit");
         else
             std::snprintf(storeMessage, sizeof(storeMessage), "Incomplete download; temporary file removed");
+        if (!success)
+            storeErrorPending = true;
         return success;
     }
 
@@ -707,6 +721,7 @@ namespace
             std::fclose(file);
             storeLoaded = false;
             std::snprintf(storeMessage, sizeof(storeMessage), "Not enough memory for catalog");
+            storeErrorPending = true;
             return;
         }
         const size_t length = std::fread(data, 1, CATALOG_LIMIT, file);
@@ -717,6 +732,7 @@ namespace
             std::free(data);
             storeLoaded = false;
             std::snprintf(storeMessage, sizeof(storeMessage), "Catalog is too large");
+            storeErrorPending = true;
             return;
         }
         const char* firstContent = data;
@@ -730,6 +746,7 @@ namespace
             storeLoaded = false;
             std::snprintf(storeMessage, sizeof(storeMessage),
                 "Server returned HTML, not a UniStore catalog");
+            storeErrorPending = true;
             return;
         }
         const char* content = std::strstr(data, "\"storeContent\"");
@@ -740,6 +757,7 @@ namespace
             storeLoaded = false;
             std::snprintf(storeMessage, sizeof(storeMessage),
                 "Catalog has no storeContent array");
+            storeErrorPending = true;
             return;
         }
         const char* cursor = array + 1;
@@ -790,6 +808,8 @@ namespace
         storeLoaded = storeEntryCount > 0;
         std::snprintf(storeMessage, sizeof(storeMessage), storeLoaded ?
             "%d homebrew entries" : "No matching downloads", storeEntryCount);
+        if (!storeLoaded)
+            storeErrorPending = true;
     }
 
     void DownloadSelectedStoreEntry()
@@ -797,6 +817,7 @@ namespace
         if (!storeLoaded || storeSelected >= storeEntryCount)
         {
             std::snprintf(storeMessage, sizeof(storeMessage), "Select a catalog entry first");
+            storeErrorPending = true;
             return;
         }
         const StoreEntry& entry = storeEntries[storeSelected];
@@ -819,7 +840,8 @@ namespace
         mkdir("sdmc:/3ds/3DSML", 0777);
         mkdir("sdmc:/3ds/3DSML/downloads", 0777);
         std::snprintf(storeMessage, sizeof(storeMessage), "Downloading %s", entry.title);
-        DownloadStoreFile(entry.fileUrl, output);
+        if (!DownloadStoreFile(entry.fileUrl, output))
+            storeErrorPending = true;
     }
 
     void DownloadDefaultStore()
@@ -3719,8 +3741,16 @@ namespace Modules
         {
             if (!storeScanned)
             {
+                storeErrorPending = false;
                 UI::DrawLoadingScreen("Store", "Reading the saved catalog");
                 LoadStoreCatalog();
+                if (storeErrorPending)
+                    UI::ShowPopup("Store catalog error", storeMessage);
+            }
+            if (UI::PopupVisible())
+            {
+                if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
+                return app;
             }
             if (pressed & KEY_UP && storeSelected > 0)
             {
@@ -3735,35 +3765,29 @@ namespace Modules
             if (pressed & KEY_Y)
             {
                 storeFormat = storeFormat == 0 ? 1 : 0;
+                storeErrorPending = false;
                 UI::DrawLoadingScreen("Store", "Refreshing catalog entries");
                 LoadStoreCatalog();
-            }
-            if (UI::PopupVisible())
-            {
-                if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
+                if (storeErrorPending)
+                    UI::ShowPopup("Store catalog error", storeMessage);
             }
             else if (pressed & KEY_A)
             {
+                storeErrorPending = false;
                 UI::DrawLoadingScreen("Store", storeLoaded ?
                     "Preparing the selected download" : "Downloading the catalog");
                 if (storeLoaded) DownloadSelectedStoreEntry();
                 else DownloadDefaultStore();
-                if (std::strstr(storeMessage, "failed") || std::strstr(storeMessage, "unavailable") ||
-                    std::strstr(storeMessage, "status") || std::strstr(storeMessage, "No data") ||
-                    std::strstr(storeMessage, "Invalid") || std::strstr(storeMessage, "too large") ||
-                    std::strstr(storeMessage, "Not enough") || std::strstr(storeMessage, "Incomplete") ||
-                    std::strstr(storeMessage, "exceeds") || std::strstr(storeMessage, "write failed"))
-                    UI::ShowPopup("Store download failed", storeMessage);
+                if (storeErrorPending)
+                    UI::ShowPopup("Store operation failed", storeMessage);
             }
             else if (pressed & KEY_X)
             {
+                storeErrorPending = false;
                 UI::DrawLoadingScreen("Store", "Preparing catalog address");
                 AddStoreUrl();
-                if (std::strstr(storeMessage, "failed") || std::strstr(storeMessage, "unavailable") ||
-                    std::strstr(storeMessage, "status") || std::strstr(storeMessage, "No data") ||
-                    std::strstr(storeMessage, "Invalid") || std::strstr(storeMessage, "too large") ||
-                    std::strstr(storeMessage, "Not enough"))
-                    UI::ShowPopup("Catalog download failed", storeMessage);
+                if (storeErrorPending)
+                    UI::ShowPopup("Catalog operation failed", storeMessage);
             }
             if (touchPressed && touch.py >= 62 && touch.py < 205)
             {
