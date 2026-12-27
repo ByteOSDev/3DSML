@@ -111,7 +111,7 @@ namespace Settings
 {
     void Load()
     {
-        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0, 0 };
+        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0, 0, 32 };
         FILE* file = std::fopen(SETTINGS_PATH, "rb");
         if (!file)
             return;
