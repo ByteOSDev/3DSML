@@ -8,6 +8,7 @@
 #include "audio_backend.hpp"
 
 #include <sys/stat.h>
+#include <cstring>
 
 namespace
 {
