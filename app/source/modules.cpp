@@ -33,6 +33,7 @@ namespace
     constexpr int VIEW_STORAGE = 2;
     constexpr int VIEW_QUEUE = 3;
     constexpr int VIEW_TRANSFER = 4;
+    constexpr int VIEW_QR = 5;
 
     struct Entry
     {
@@ -67,6 +68,9 @@ namespace
     int selectedTitle = 0;
     int titleScroll = 0;
     bool titlesLoaded = false;
+    char qrResult[241] = {};
+    bool qrHasResult = false;
+    char qrStatus[64] = "Ready to scan";
     bool titleDetails = false;
     bool installConfirm = false;
     bool installActive = false;
@@ -2251,11 +2255,12 @@ namespace
 
     void DrawTabs(const UI::Palette& colors, int active)
     {
-        UI::DrawButton("FILES", 8, 16, 58, active == VIEW_BROWSER);
-        UI::DrawButton("TITLES", 70, 16, 58, active == VIEW_TITLES);
-        UI::DrawButton("SD", 132, 16, 58, active == VIEW_STORAGE);
-        UI::DrawButton("QUEUE", 194, 16, 58, active == VIEW_QUEUE);
-        UI::DrawButton("RECEIVE", 250, 16, 62, active == VIEW_TRANSFER);
+        UI::DrawButton("FILES", 6, 16, 48, active == VIEW_BROWSER);
+        UI::DrawButton("TITLES", 56, 16, 52, active == VIEW_TITLES);
+        UI::DrawButton("SD", 110, 16, 36, active == VIEW_STORAGE);
+        UI::DrawButton("QUEUE", 148, 16, 48, active == VIEW_QUEUE);
+        UI::DrawButton("RECV", 198, 16, 48, active == VIEW_TRANSFER);
+        UI::DrawButton("QR", 248, 16, 64, active == VIEW_QR);
         UI::FillRect(8, 44, 304, 1, colors.line);
     }
 
@@ -2310,6 +2315,20 @@ namespace
             0.38f, colors.muted);
     }
 
+    const char* TitleCategoryName(u64 titleId)
+    {
+        switch (static_cast<u32>(titleId >> 32))
+        {
+            case 0x00040000: return "Application";
+            case 0x0004000E: return "Update data";
+            case 0x0004008C: return "DLC / add-on";
+            case 0x00040010: return "System app";
+            case 0x00040130: return "System module";
+            case 0x00040138: return "Firmware";
+            default: return "Other title";
+        }
+    }
+
     void DrawTitles()
     {
         const UI::Palette& colors = UI::Colors();
@@ -2324,14 +2343,16 @@ namespace
             FormatSize(title.size, size, sizeof(size));
             std::snprintf(version, sizeof(version), "%u", title.version);
             UI::DrawText("Title details", 16, 51, 0.60f, colors.ink);
-            UI::DrawText(title.productCode, 18, 84, 0.58f, colors.accentDark);
-            UI::DrawText("Title ID", 18, 119, 0.40f, colors.muted);
-            UI::DrawText(id, 18, 139, 0.42f, colors.ink);
-            UI::DrawText("Version", 18, 165, 0.40f, colors.muted);
-            UI::DrawText(version, 110, 165, 0.42f, colors.ink);
-            UI::DrawText("Size", 18, 190, 0.40f, colors.muted);
-            UI::DrawText(size, 110, 190, 0.42f, colors.ink);
-            UI::DrawText("B back", 16, 219, 0.38f, colors.accentDark);
+            UI::DrawText(TitleCategoryName(title.titleId), 18, 82, 0.52f, colors.accentDark);
+            UI::DrawText("Product code", 18, 108, 0.38f, colors.muted);
+            UI::DrawText(title.productCode, 130, 108, 0.38f, colors.ink);
+            UI::DrawText("Title ID", 18, 137, 0.40f, colors.muted);
+            UI::DrawText(id, 18, 156, 0.42f, colors.ink);
+            UI::DrawText("Version", 18, 181, 0.40f, colors.muted);
+            UI::DrawText(version, 110, 181, 0.42f, colors.ink);
+            UI::DrawText("Size", 18, 201, 0.40f, colors.muted);
+            UI::DrawText(size, 110, 201, 0.42f, colors.ink);
+            UI::DrawText("B back", 16, 224, 0.34f, colors.accentDark);
             return;
         }
         char titleHeading[48] = {};
@@ -2356,8 +2377,7 @@ namespace
             UI::FillRect(12, rowTop + 1, 12, 12, tint);
             UI::DrawCenteredText("?", 18, rowTop + 1, 0.34f, colors.panel);
 
-            char titleLabel[24] = {};
-            std::snprintf(titleLabel, sizeof(titleLabel), "%.22s", title.productCode);
+            const char* titleLabel = TitleCategoryName(title.titleId);
             char version[24] = {};
             std::snprintf(version, sizeof(version), "v%u", title.version);
             UI::DrawText(titleLabel, 31, textY, 0.38f,
@@ -2387,6 +2407,32 @@ namespace
         UI::DrawText("that is not available in this libctru target.", 16, 179,
             0.34f, colors.muted);
         UI::DrawText("A start   B back", 16, 219, 0.38f, colors.accentDark);
+    }
+
+    void DrawQrScanner()
+    {
+        const UI::Palette& colors = UI::Colors();
+        UI::DrawText("QR code scanner", 16, 54, 0.58f, colors.ink);
+        UI::DrawText(qrStatus, 16, 83, 0.40f, colors.accentDark);
+        if (qrHasResult)
+        {
+            UI::DrawText("Decoded text:", 16, 110, 0.38f, colors.muted);
+            const unsigned length = static_cast<unsigned>(std::strlen(qrResult));
+            for (unsigned line = 0; line < 5; ++line)
+            {
+                const unsigned offset = line * 48;
+                if (offset >= length) break;
+                char chunk[49] = {};
+                const unsigned count = length - offset < 48 ? length - offset : 48;
+                std::memcpy(chunk, qrResult + offset, count);
+                UI::DrawText(chunk, 16, 132 + line * 15, 0.34f, colors.ink);
+            }
+            if (length > 240)
+                UI::DrawText("Payload truncated", 16, 208, 0.32f, colors.muted);
+        }
+        else
+            UI::DrawText("No QR payload scanned yet.", 16, 118, 0.40f, colors.muted);
+        UI::DrawText("A Scan with the outer camera", 16, 219, 0.36f, colors.accentDark);
     }
 
     void DrawQueue()
@@ -2786,8 +2832,10 @@ namespace Modules
                 DrawStorage();
             else if (yacmView == VIEW_QUEUE)
                 DrawQueue();
-            else
+            else if (yacmView == VIEW_TRANSFER)
                 DrawTransfer();
+            else
+                DrawQrScanner();
             if (actionMenu == ActionMenu::Cia || actionMenu == ActionMenu::File ||
                 actionMenu == ActionMenu::Title)
                 DrawActionMenu(colors);
@@ -2937,15 +2985,16 @@ namespace Modules
                 }
                 return app;
             }
-            if (pressed & (KEY_LEFT | KEY_L)) yacmView = (yacmView + 4) % 5;
-            if (pressed & (KEY_RIGHT | KEY_R)) yacmView = (yacmView + 1) % 5;
+            if (pressed & (KEY_LEFT | KEY_L)) yacmView = (yacmView + 5) % 6;
+            if (pressed & (KEY_RIGHT | KEY_R)) yacmView = (yacmView + 1) % 6;
             if (touchPressed && touch.py >= 16 && touch.py < 45)
             {
-                if (touch.px < 70) yacmView = VIEW_BROWSER;
-                else if (touch.px < 132) yacmView = VIEW_TITLES;
-                else if (touch.px < 194) yacmView = VIEW_STORAGE;
-                else if (touch.px < 250) yacmView = VIEW_QUEUE;
-                else yacmView = VIEW_TRANSFER;
+                if (touch.px < 55) yacmView = VIEW_BROWSER;
+                else if (touch.px < 109) yacmView = VIEW_TITLES;
+                else if (touch.px < 147) yacmView = VIEW_STORAGE;
+                else if (touch.px < 197) yacmView = VIEW_QUEUE;
+                else if (touch.px < 247) yacmView = VIEW_TRANSFER;
+                else yacmView = VIEW_QR;
             }
             if (yacmView == VIEW_BROWSER)
             {
@@ -3073,6 +3122,29 @@ namespace Modules
             {
                 if (pressed & KEY_A)
                     ReceiveNearbyCia();
+            }
+            else if (yacmView == VIEW_QR)
+            {
+                if (pressed & KEY_A)
+                {
+                    char error[64] = {};
+                    qrResult[0] = '\0';
+                    qrHasResult = false;
+                    SetStatus("Scanning QR code");
+                    UI::DrawLoadingScreen("YACM QR scanner", "Capturing with outer camera");
+                    if (ThemeQR::ScanText(qrResult, sizeof(qrResult), error, sizeof(error)))
+                    {
+                        qrHasResult = true;
+                        std::snprintf(qrStatus, sizeof(qrStatus), "Scan complete (%u characters)",
+                            static_cast<unsigned>(std::strlen(qrResult)));
+                        SetStatus("QR code scanned");
+                    }
+                    else
+                    {
+                        std::snprintf(qrStatus, sizeof(qrStatus), "%.63s", error);
+                        SetStatus("QR scan failed");
+                    }
+                }
             }
             if (touchPressed && touch.py >= 220 && touch.px < 160)
                 return Launcher::App::Count;
