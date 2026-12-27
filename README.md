@@ -1,7 +1,7 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.5.0-beta.2`
-**Status:** Beta 2 development build; configurable Store download limits; DNS retry handling; timestamped Luma3DS backups and restore; physical hardware validation pending
+**Current version:** `0.5.0-beta.3`
+**Status:** Beta 3 development build; Store post-download installation flow; configurable download limits; physical hardware validation pending
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
 3DS Multipurpose Loader is a planned collection of utilities for Nintendo 3DS. It is designed around a two-screen interface inspired by the Nintendo 3DS and DSi menus. It is not intended to replace the system HOME Menu.
@@ -36,7 +36,7 @@ The current development build contains:
 - Settings > General includes an Extensive errors toggle for detailed curl, HTTP, TLS verification, redirect, and transfer diagnostics.
 - Beta 9 moves large certificate-loader and Store/Updater transfer buffers out of the limited application stack to address a catalogue-download crash path. UniStore JSON escape handling is also corrected.
 - The top bar shows a centered clock, Wi-Fi strength, and battery percentage inside the battery icon.
-- Store fetches Universal-DB's raw UniStore file, parses up to 512 matching entries from the full catalogue file subject to available memory, filters 3DSX/CIA entries, and queues selected downloads. Progress includes transfer size and approximate remaining time when available; hold B cancels a download. HTML error pages are rejected with a clear message.
+- Store fetches Universal-DB's raw UniStore file, parses up to 512 matching entries from the full catalogue file subject to available memory, filters 3DSX/CIA entries, and queues selected downloads. Progress includes transfer size and approximate remaining time when available; hold B cancels a download. After a completed download, the Store now offers a follow-up step: install a CIA through the system title service, or place a 3DSX in its own `/3ds/` Homebrew Launcher folder. Users can keep the downloaded file without installing. HTML error pages are rejected with a clear message.
 - Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety. Its topic navigation does not wrap around.
 - Power menu includes Power off, Restart, and Homebrew Launcher; Sleep was removed.
 - The full top-screen interface uses the physical 3D slider for stereoscopic depth, including startup audio setup, launcher screens, modules, updater progress, status bar, and loading screens; the bottom touchscreen remains 2D.
@@ -142,7 +142,7 @@ Updater → Network repair displays the console clock and checks the Luma3DS CA 
 
 ## Installation and testing
 
-Version 0.5.0-beta.2 is intended for development testing only. Physical-console testing has not yet been completed. The Store's No limit option removes the configured transfer-size ceiling, but available SD-card space, addressable file size, and memory needed to parse a catalogue still apply. DNS retries cannot repair a console that has no working Wi-Fi/DNS connection. The Luma backup restore action selects the newest timestamped backup; keep a separate SD-card backup before system-file changes. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
+Version 0.5.0-beta.3 is intended for development testing only. Physical-console testing has not yet been completed. The Store's No limit option removes the configured transfer-size ceiling, but available SD-card space, addressable file size, and memory needed to parse a catalogue still apply. DNS retries cannot repair a console that has no working Wi-Fi/DNS connection. The Luma backup restore action selects the newest timestamped backup; keep a separate SD-card backup before system-file changes. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
 
 Do not install an unverified CIA or assume that a successful compile proves runtime compatibility. See [TESTING.md](TESTING.md) for the explicit physical-test checklist and remaining claims.
 
