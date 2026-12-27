@@ -516,7 +516,7 @@ namespace
             sink.writeFailed = true;
 
         bool success = requestOk && !sink.writeFailed && sink.downloaded > 0 &&
-            sink.downloaded < MAX_STORE_DOWNLOAD;
+            sink.downloaded > 0;
         if (success)
         {
             std::remove(outputPath);
