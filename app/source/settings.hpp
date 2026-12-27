@@ -29,6 +29,7 @@ namespace Settings
         u8 lastApp;
         bool updatePrereleases;
         bool autoCheckUpdates;
+        bool extensiveErrors;
         u8 moduleThemes[9];
         u8 activeModule;
     };
@@ -55,6 +56,7 @@ namespace Settings
     const char* UpdateChannelName();
     void ToggleUpdateChannel();
     void ToggleAutoCheckUpdates();
+    void ToggleExtensiveErrors();
     bool CheckForUpdates();
     bool UpdateAvailable();
     bool DownloadLatestUpdate();

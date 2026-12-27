@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: 3dsml-beta4-build
+  group: 3dsml-main-build
   cancel-in-progress: true
 
 jobs:
@@ -17,6 +17,9 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Install HTTPS client ports
+        run: dkp-pacman -S --needed --noconfirm 3ds-curl 3ds-mbedtls 3ds-zlib
 
       - name: Clean build
         run: make -C app clean
@@ -46,7 +49,7 @@ jobs:
       - name: Upload development artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: 3DSML-beta4-build
+          name: 3DSML-beta10-build
           path: |
             app/3DSML.3dsx
             app/3DSML.elf

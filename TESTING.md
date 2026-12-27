@@ -1,5 +1,22 @@
 # 3DSML testing status
 
+## Beta 10 libcurl/mbedTLS networking
+
+- [ ] Build with devkitPro packages 3ds-curl, 3ds-mbedtls, and 3ds-zlib; confirm the 3DSX and ELF link successfully.
+- [ ] Confirm Settings > General contains Extensive errors, defaults to On for migrated/new settings, toggles with A, and persists after restarting 3DSML.
+- [ ] With Extensive errors On, force a network failure and confirm the scrollable popup includes CURL, HTTP, TLS_VERIFY, REDIRECTS, BYTES, CONTENT_LENGTH, ABORTED, ERROR, and URL fields.
+- [ ] Turn Extensive errors Off and repeat; confirm the popup shows a concise error without the expanded diagnostic block.
+- [ ] Confirm Updater release discovery reaches the GitHub Releases API using libcurl and reports the selected release tag correctly.
+- [ ] Confirm a release CIA download follows GitHub's HTTPS redirect to release-assets.githubusercontent.com and completes with the expected byte count.
+- [ ] Confirm the default Universal-DB catalogue downloads from raw.githubusercontent.com and parses in Store.
+- [ ] Confirm Store CIA/3DSX downloads follow HTTPS redirects and reject non-HTTPS redirects.
+- [ ] Confirm missing or unreadable sdmc:/config/ssl/cacert.pem produces a clear failure and never falls back to disabled certificate verification.
+- [ ] Confirm certificate validation and hostname validation remain enabled in all Updater and Store requests; no verification-disabled curl option exists.
+- [ ] Test an invalid certificate/hostname and confirm the request fails with curl/TLS diagnostics.
+- [ ] Test HTTP 404/403, redirect limit, timeout, interrupted download, SD write failure, and size-limit failure; confirm .part files are removed.
+- [ ] After a curl request, test YACM nearby send and receive to confirm the shared SOC service remains usable and sockets close cleanly.
+- [ ] Test on an Original 3DS. CI compilation alone does not validate mbedTLS memory use, certificate parsing, or the TLS handshake.
+
 ## Beta 9 networking and Store crash regression
 
 - [ ] Confirm Store and Updater download calls use the full 16 KiB backing-buffer capacity (not `sizeof` a pointer) and complete multi-megabyte downloads in bounded chunks.

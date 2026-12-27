@@ -2,11 +2,16 @@
 
 #include <cstdio>
 #include <cstring>
+#include <3ds/services/soc.h>
 
 namespace
 {
     constexpr const char* LUMA_CA_BUNDLE = "sdmc:/config/ssl/cacert.pem";
     Network::CertificateLoadStats loadStats = {};
+    static u32 socketBuffer[0x100000 / sizeof(u32)] __attribute__((aligned(0x1000))) = {};
+    static LightLock socketLock = 1;
+    static unsigned socketReferences = 0;
+    static bool socketServiceReady = false;
 
     // Prioritize the two trust anchors present in the Luma/Mozilla bundle.
     // Sectigo DV E36 is an intermediate CA, not a root; the server must send
@@ -349,6 +354,32 @@ namespace
 
 namespace Network
 {
+    bool AcquireSockets()
+    {
+        LightLock_Lock(&socketLock);
+        if (!socketServiceReady)
+        {
+            const Result result = socInit(socketBuffer, sizeof(socketBuffer));
+            if (R_FAILED(result))
+            {
+                LightLock_Unlock(&socketLock);
+                return false;
+            }
+            socketServiceReady = true;
+        }
+        ++socketReferences;
+        LightLock_Unlock(&socketLock);
+        return true;
+    }
+
+    void ReleaseSockets()
+    {
+        // Keep SOC initialized until process exit; individual sockets close at their call sites.
+        LightLock_Lock(&socketLock);
+        if (socketReferences) --socketReferences;
+        LightLock_Unlock(&socketLock);
+    }
+
     const CertificateLoadStats& GetCertificateLoadStats()
     {
         return loadStats;

@@ -3,6 +3,7 @@
 #include "audio_backend.hpp"
 #include "settings.hpp"
 #include "network.hpp"
+#include "http_client.hpp"
 #include "ui.hpp"
 #include "theme_assets.hpp"
 #include "imported_theme_prefs.hpp"
@@ -11,8 +12,6 @@
 
 #include <dirent.h>
 #include <3ds/applets/swkbd.h>
-#include <3ds/services/httpc.h>
-#include <3ds/services/soc.h>
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <netinet/in.h>
@@ -21,6 +20,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 #include <ctime>
+#include <cstddef>
 #include <cstdlib>
 #include <cstdio>
 #include <cstring>
@@ -141,11 +141,8 @@ namespace
     bool musicPaused = false;
     constexpr const char* DEFAULT_UNISTORE_URL =
         "https://raw.githubusercontent.com/Universal-Team/db/master/docs/unistore/universal-db.unistore";
-    char storeMessage[256] = "Universal-DB ready";
+    char storeMessage[1024] = "Universal-DB ready";
     bool storeErrorPending = false;
-    // The HTTP request path also loads the CA bundle; keep its 16 KiB chunk
-    // buffer out of the small application stack.
-    static u8 storeDownloadBuffer[16 * 1024] = {};
     struct StoreEntry
     {
         char title[40];
@@ -165,385 +162,52 @@ namespace
     int helpSection = 0;
     constexpr u16 TRANSFER_PORT = 5050;
     constexpr u32 MAX_TRANSFER_SIZE = 16 * 1024 * 1024;
-    static u32 socBuffer[0x10000 / sizeof(u32)] __attribute__((aligned(0x1000))) = {};
 
     void BuildChildPath(char* output, unsigned outputSize, const char* path, const char* name);
     bool IsCia(const char* name);
-    bool DownloadStoreFile(const char* url, const char* outputPath);
-
-    void CopyString(char* destination, unsigned capacity, const char* source)
+    struct StoreFileSink
     {
-        if (!destination || capacity == 0)
-            return;
-        std::snprintf(destination, capacity, "%s", source ? source : "");
-    }
+        FILE* file;
+        u32 downloaded;
+        bool writeFailed;
+        const char* outputPath;
+    };
 
-    void SetStatus(const char* value)
+    bool WriteStoreFile(void* opaque, const u8* data, std::size_t size)
     {
-        std::snprintf(statusMessage, sizeof(statusMessage), "%.63s", value);
-    }
-
-    void ScanNetworkRepair()
-    {
-        const std::time_t now = std::time(nullptr);
-        const std::tm* local = std::localtime(&now);
-        networkRepairClockOk = local && local->tm_year + 1900 >= 2024 &&
-            local->tm_year + 1900 <= 2037;
-        if (local)
-            std::strftime(networkRepairDate, sizeof(networkRepairDate),
-                "%Y-%m-%d %H:%M:%S", local);
-        else
-            std::snprintf(networkRepairDate, sizeof(networkRepairDate), "Unavailable");
-
-        constexpr const char* caPath = "sdmc:/config/ssl/cacert.pem";
-        struct stat info = {};
-        networkRepairCaPresent = stat(caPath, &info) == 0 &&
-            S_ISREG(info.st_mode) && info.st_size > 0;
-        networkRepairCaSize = networkRepairCaPresent ?
-            static_cast<u64>(info.st_size) : 0;
-        networkRepairCaCount = 0;
-        networkRepairCaMalformed = false;
-
-        if (networkRepairCaPresent && networkRepairCaSize <= 4ULL * 1024ULL * 1024ULL)
+        StoreFileSink* sink = static_cast<StoreFileSink*>(opaque);
+        if (!sink || !sink->file || std::fwrite(data, 1, size, sink->file) != size)
         {
-            FILE* file = std::fopen(caPath, "rb");
-            if (!file)
-                networkRepairCaMalformed = true;
-            else
-            {
-                char line[512] = {};
-                bool inside = false;
-                unsigned blocks = 0;
-                while (std::fgets(line, sizeof(line), file))
-                {
-                    if (std::strstr(line, "-----BEGIN CERTIFICATE-----"))
-                    {
-                        if (inside) networkRepairCaMalformed = true;
-                        inside = true;
-                    }
-                    else if (std::strstr(line, "-----END CERTIFICATE-----"))
-                    {
-                        if (!inside) networkRepairCaMalformed = true;
-                        else
-                        {
-                            ++blocks;
-                            inside = false;
-                        }
-                    }
-                }
-                if (inside || blocks == 0) networkRepairCaMalformed = true;
-                networkRepairCaCount = blocks;
-                std::fclose(file);
-            }
+            if (sink) sink->writeFailed = true;
+            return false;
         }
-        else if (networkRepairCaPresent)
-            networkRepairCaMalformed = true;
-
-        networkRepairChecked = true;
-    }
-
-    void DrawNetworkRepair(const UI::Palette& colors)
-    {
-        UI::DrawText("Network repair", 14, 8, 0.72f, colors.ink);
-        if (networkRepairHelp == 1)
-        {
-            UI::DrawText("Clock synchronization", 14, 40, 0.52f, colors.accentDark);
-            UI::DrawText("Open Rosalina:", 14, 73, 0.46f, colors.ink);
-            UI::DrawText("L + DOWN + SELECT", 14, 97, 0.46f, colors.ink);
-            UI::DrawText("Choose Miscellaneous options.", 14, 129, 0.39f, colors.ink);
-            UI::DrawText("Select Update date and time via NTP.", 14, 153, 0.36f, colors.ink);
-            UI::DrawText("Use your current UTC offset.", 14, 179, 0.39f, colors.muted);
-            UI::DrawText("B  Back", 14, 219, 0.44f, colors.accentDark);
-            return;
-        }
-        if (networkRepairHelp == 2)
-        {
-            UI::DrawText("CA bundle recovery", 14, 40, 0.52f, colors.accentDark);
-            UI::DrawText("Expected file:", 14, 72, 0.43f, colors.muted);
-            UI::DrawText("sdmc:/config/ssl/cacert.pem", 14, 97, 0.37f, colors.ink);
-            UI::DrawText("Replace only from a trusted source.", 14, 133, 0.36f, colors.ink);
-            UI::DrawText("Back up the old file first.", 14, 158, 0.40f, colors.ink);
-            UI::DrawText("TLS verification is never bypassed.", 14, 184, 0.34f, colors.muted);
-            UI::DrawText("B  Back", 14, 219, 0.44f, colors.accentDark);
-            return;
-        }
-
-        UI::DrawText(networkRepairChecked ? networkRepairDate : "Clock: press A to scan",
-            14, 39, 0.43f, colors.ink);
-        if (networkRepairChecked)
-            UI::DrawText(networkRepairClockOk ? "Clock date looks correct" :
-                "Clock date looks incorrect; use Rosalina NTP", 14, 65, 0.36f,
-                networkRepairClockOk ? colors.accentDark : colors.muted);
-        if (!networkRepairChecked)
-            UI::DrawText("CA bundle: not checked", 14, 101, 0.42f, colors.muted);
-        else if (!networkRepairCaPresent)
-            UI::DrawText("CA bundle: MISSING", 14, 101, 0.44f, colors.accentDark);
-        else
-        {
-            char caLine[48] = {};
-            std::snprintf(caLine, sizeof(caLine), "CA bundle: %s",
-                networkRepairCaMalformed ? "INVALID FORMAT" : "found");
-            UI::DrawText(caLine, 14, 101, 0.42f,
-                networkRepairCaMalformed ? colors.accentDark : colors.ink);
-            char countLine[48] = {};
-            std::snprintf(countLine, sizeof(countLine), "%u PEM certificates",
-                networkRepairCaCount);
-            UI::DrawText(countLine, 14, 126, 0.42f, colors.ink);
-            char sizeLine[48] = {};
-            std::snprintf(sizeLine, sizeof(sizeLine), "File size: %lu KB",
-                static_cast<unsigned long>((networkRepairCaSize + 512) / 1024));
-            UI::DrawText(sizeLine, 14, 151, 0.42f, colors.muted);
-        }
-        UI::DrawText("A  Scan clock + CA file", 14, 177, 0.40f, colors.accentDark);
-        UI::DrawText("X  Clock help   Y  CA help", 14, 199, 0.36f, colors.ink);
-        UI::DrawText("B  Back", 14, 221, 0.38f, colors.muted);
-    }
-    void LoadImportedThemes()
-    {
-        importedThemeCount = importedThemeSelected = importedThemeScroll = 0;
-        DIR* directory = opendir("sdmc:/3ds/3DSML/themes");
-        if (!directory) return;
-        struct dirent* item = nullptr;
-        while ((item = readdir(directory)) && importedThemeCount < 16)
-        {
-            if (!item->d_name[0] || item->d_name[0] == '.') continue;
-            char folder[224] = {};
-            std::snprintf(folder, sizeof(folder), "sdmc:/3ds/3DSML/themes/%.47s", item->d_name);
-            struct stat info = {};
-            if (stat(folder, &info) != 0 || !S_ISDIR(info.st_mode)) continue;
-            char sentinel[256] = {};
-            std::snprintf(sentinel, sizeof(sentinel), "%s/.incomplete", folder);
-            if (stat(sentinel, &info) == 0) continue;
-            std::snprintf(importedThemeNames[importedThemeCount++], 48, "%.47s", item->d_name);
-        }
-        closedir(directory);
-        for (int i = 0; i < importedThemeCount; ++i)
-            for (int j = i + 1; j < importedThemeCount; ++j)
-                if (std::strcmp(importedThemeNames[i], importedThemeNames[j]) > 0)
-                {
-                    char temp[48] = {};
-                    std::memcpy(temp, importedThemeNames[i], 48);
-                    std::memcpy(importedThemeNames[i], importedThemeNames[j], 48);
-                    std::memcpy(importedThemeNames[j], temp, 48);
-                }
-    }
-
-    bool DeleteImportedTheme(int index)
-    {
-        if (index < 0 || index >= importedThemeCount) return false;
-        char folder[224] = {};
-        std::snprintf(folder, sizeof(folder), "sdmc:/3ds/3DSML/themes/%.47s", importedThemeNames[index]);
-        const char* names[] = {".incomplete","body_LZ.bin","music.bcstm","preview.png","background_top.png",
-            "background_bottom.png","background_top.rgb565","background_bottom.rgb565","preview.rgb565","theme.ini"};
-        for (unsigned i = 0; i < sizeof(names)/sizeof(names[0]); ++i)
-        {
-            char path[256] = {};
-            std::snprintf(path, sizeof(path), "%s/%s", folder, names[i]);
-            std::remove(path);
-        }
-        const bool removed = rmdir(folder) == 0;
-        ImportedThemePrefs::ClearReferences(importedThemeNames[index]);
-        LoadImportedThemes();
-        return removed;
-    }
-
-    void ImportAnemoneTheme()
-    {
-        char url[256] = {}, error[112] = {};
-        UI::DrawLoadingScreen("Anemone import", "Opening outer camera");
-        if (!ThemeQR::ScanHttpsUrl(url, sizeof(url), error, sizeof(error)))
-        {
-            SetStatus(error);
-            return;
-        }
-        mkdir("sdmc:/3ds", 0777);
-        mkdir("sdmc:/3ds/3DSML", 0777);
-        mkdir("sdmc:/3ds/3DSML/themes", 0777);
-        const char* zipPath = "sdmc:/3ds/3DSML/theme-import.zip";
-        UI::DrawLoadingScreen("Anemone import", "Downloading theme ZIP");
-        if (!DownloadStoreFile(url, zipPath))
-        {
-            SetStatus(storeMessage);
-            std::remove(zipPath);
-            return;
-        }
-        char output[224] = {};
-        bool found = false;
-        for (unsigned slot = 1; slot <= 99; ++slot)
-        {
-            std::snprintf(output, sizeof(output), "sdmc:/3ds/3DSML/themes/Anemone Theme %02u", slot);
-            struct stat info = {};
-            if (stat(output, &info) != 0) { found = true; break; }
-        }
-        if (!found)
-        {
-            SetStatus("Theme storage is full");
-            std::remove(zipPath);
-            return;
-        }
-        UI::DrawLoadingScreen("Anemone import", "Validating theme archive");
-        const char* folderName = std::strrchr(output, '/');
-        folderName = folderName ? folderName + 1 : "Anemone Theme";
-        const bool imported = ThemeAssets::ImportAnemoneZip(zipPath, output, folderName,
-            url, error, sizeof(error));
-        std::remove(zipPath);
-        if (!imported) SetStatus(error);
-        else { LoadImportedThemes(); SetStatus("Anemone theme imported"); }
-    }
-
-
-    void DrawStoreTransferProgress(const char*, u32 downloaded, u32 total)
-    {
-        const UI::Palette& colors = UI::Colors();
-        char sizeText[64] = {};
-        if (total)
-            std::snprintf(sizeText, sizeof(sizeText), "%lu / %lu KB",
-                static_cast<unsigned long>(downloaded / 1024),
-                static_cast<unsigned long>(total / 1024));
-        else
-            std::snprintf(sizeText, sizeof(sizeText), "%lu KB received",
-                static_cast<unsigned long>(downloaded / 1024));
-
-        UI::BeginFrame();
-        C2D_TargetClear(UI::BottomTarget(), colors.background);
-        C2D_SceneBegin(UI::BottomTarget());
-        UI::DrawText("Store download", 18, 24, 0.72f, colors.ink);
-        UI::DrawText("Receiving a file from the catalog", 18, 65, 0.34f, colors.muted);
-        UI::FillRect(18, 112, 284, 14, colors.line);
-        float fraction = 0.0f;
-        if (total)
-        {
-            fraction = static_cast<float>(downloaded) / static_cast<float>(total);
-            if (fraction > 1.0f) fraction = 1.0f;
-        }
-        else
-            fraction = static_cast<float>((downloaded / 16384) % 8 + 1) / 10.0f;
-        UI::FillRect(18, 112, 284.0f * fraction, 14, colors.accent);
-        UI::DrawText(sizeText, 18, 145, 0.42f, colors.ink);
-        UI::DrawText(total ? "Receiving data..." : "Receiving data (size unknown)...",
-            18, 172, 0.36f, colors.muted);
-        UI::EndFrame();
+        sink->downloaded += static_cast<u32>(size);
+        DrawStoreTransferProgress(sink->outputPath, sink->downloaded, 0);
+        return true;
     }
 
     bool DownloadStoreFile(const char* url, const char* outputPath)
     {
-        const Result initResult = httpcInit(0);
-        if (R_FAILED(initResult))
-        {
-            std::snprintf(storeMessage, sizeof(storeMessage), "Network init failed: 0x%08lX",
-                static_cast<unsigned long>(initResult));
-            storeErrorPending = true;
-            return false;
-        }
-
-        httpcContext context = {};
-        bool contextOpen = false;
-        Result result = httpcOpenContext(&context, HTTPC_METHOD_GET, url, 1);
-        contextOpen = R_SUCCEEDED(result);
-        if (R_SUCCEEDED(result))
-            result = Network::AddTrustedCertificates(&context);
-        if (R_SUCCEEDED(result))
-            result = httpcAddRequestHeaderField(&context, "User-Agent", "3DSML Store");
-        if (R_SUCCEEDED(result))
-            result = httpcBeginRequest(&context);
-
-        u32 status = 0;
-        if (R_SUCCEEDED(result))
-            result = httpcGetResponseStatusCodeTimeout(&context, &status,
-                static_cast<u64>(20) * 1000000000ULL);
-
-        // Catalog entries commonly point at GitHub release assets, which
-        // redirect to object storage. Follow one absolute HTTPS redirect.
-        if (R_SUCCEEDED(result) && status >= 300 && status < 400)
-        {
-            char redirect[512] = {};
-            if (R_SUCCEEDED(httpcGetResponseHeader(&context, "Location",
-                redirect, sizeof(redirect))) &&
-                std::strncmp(redirect, "https://", 8) == 0)
-            {
-                if (contextOpen)
-                    httpcCloseContext(&context);
-                context = {};
-                contextOpen = false;
-                result = httpcOpenContext(&context, HTTPC_METHOD_GET, redirect, 1);
-                contextOpen = R_SUCCEEDED(result);
-                if (R_SUCCEEDED(result))
-                    result = Network::AddTrustedCertificates(&context);
-                if (R_SUCCEEDED(result))
-                    result = httpcAddRequestHeaderField(&context, "User-Agent", "3DSML Store");
-                if (R_SUCCEEDED(result))
-                    result = httpcBeginRequest(&context);
-                status = 0;
-                if (R_SUCCEEDED(result))
-                    result = httpcGetResponseStatusCodeTimeout(&context, &status,
-                        static_cast<u64>(20) * 1000000000ULL);
-            }
-            else
-                result = -1;
-        }
-
-        constexpr u32 MAX_STORE_DOWNLOAD = 32 * 1024 * 1024;
-        u32 contentSize = 0;
-        if (R_SUCCEEDED(result) && status == 200)
-            result = httpcGetDownloadSizeState(&context, nullptr, &contentSize);
-        if (contentSize > MAX_STORE_DOWNLOAD)
-        {
-            std::snprintf(storeMessage, sizeof(storeMessage), "Download exceeds 32 MB safety limit");
-            if (contextOpen)
-                httpcCloseContext(&context);
-            httpcExit();
-            storeErrorPending = true;
-            return false;
-        }
-
+        constexpr unsigned long MAX_STORE_DOWNLOAD = 32UL * 1024UL * 1024UL;
         char temporaryPath[224] = {};
         std::snprintf(temporaryPath, sizeof(temporaryPath), "%s.part", outputPath);
-        FILE* file = (R_SUCCEEDED(result) && status == 200) ?
-            std::fopen(temporaryPath, "wb") : nullptr;
-        u8* buffer = storeDownloadBuffer;
-        u32 total = 0;
-        bool writeFailed = R_SUCCEEDED(result) && status == 200 && !file;
-        unsigned emptyReads = 0;
-        while (file && total < MAX_STORE_DOWNLOAD)
+        FILE* file = std::fopen(temporaryPath, "wb");
+        if (!file)
         {
-            u32 read = 0;
-            result = httpcDownloadData(&context, buffer, sizeof(storeDownloadBuffer), &read);
-            if (read)
-            {
-                emptyReads = 0;
-                if (std::fwrite(buffer, 1, read, file) != read)
-                {
-                    writeFailed = true;
-                    break;
-                }
-                total += read;
-                DrawStoreTransferProgress(outputPath, total, contentSize);
-            }
-            if (R_FAILED(result) &&
-                result != static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
-                break;
-            if (result == static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
-            {
-                if (read == 0)
-                {
-                    if (++emptyReads > 2000)
-                        break;
-                    svcSleepThread(10000000);
-                }
-                continue;
-            }
-            if (read == 0 || R_SUCCEEDED(result))
-                break;
+            std::snprintf(storeMessage, sizeof(storeMessage), "Cannot create download file on SD");
+            storeErrorPending = true;
+            return false;
         }
 
-        if (file && std::fclose(file) != 0)
-            writeFailed = true;
-        if (contextOpen)
-            httpcCloseContext(&context);
-        httpcExit();
+        StoreFileSink sink = { file, 0, false, outputPath };
+        HttpClient::Diagnostics diagnostics = {};
+        const bool requestOk = HttpClient::Get(url, "3DSML Store",
+            MAX_STORE_DOWNLOAD, WriteStoreFile, &sink, &diagnostics);
+        if (std::fclose(file) != 0)
+            sink.writeFailed = true;
 
-        bool success = !writeFailed && total > 0 && total < MAX_STORE_DOWNLOAD &&
-            R_SUCCEEDED(result) && (contentSize == 0 || total == contentSize);
+        bool success = requestOk && !sink.writeFailed && sink.downloaded > 0 &&
+            sink.downloaded < MAX_STORE_DOWNLOAD;
         if (success)
         {
             std::remove(outputPath);
@@ -554,28 +218,11 @@ namespace
 
         if (success)
             std::snprintf(storeMessage, sizeof(storeMessage), "Download complete");
-        else if (writeFailed)
-            std::snprintf(storeMessage, sizeof(storeMessage), "SD card write failed");
-        else if (R_FAILED(result) &&
-            result != static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
-        {
-            if (static_cast<u32>(result) == 0xDBA0A03C ||
-                static_cast<u32>(result) == 0xD8A0A03C)
-                {
-                    Network::FormatCertificateLoadDiagnostics(storeMessage,
-                        sizeof(storeMessage), result);
-                }
-            else
-                std::snprintf(storeMessage, sizeof(storeMessage), "Request failed: 0x%08lX",
-                    static_cast<unsigned long>(result));
-        }
-        else if (status != 200)
-            std::snprintf(storeMessage, sizeof(storeMessage), "HTTP status: %lu",
-                static_cast<unsigned long>(status));
-        else if (total >= MAX_STORE_DOWNLOAD)
-            std::snprintf(storeMessage, sizeof(storeMessage), "Download exceeds 32 MB safety limit");
+        else if (sink.writeFailed)
+            std::snprintf(storeMessage, sizeof(storeMessage), "SD card write failed; partial file removed");
         else
-            std::snprintf(storeMessage, sizeof(storeMessage), "Incomplete download; temporary file removed");
+            HttpClient::FormatError(storeMessage, sizeof(storeMessage),
+                diagnostics, Settings::Current().extensiveErrors);
         if (!success)
             storeErrorPending = true;
         return success;
@@ -1075,13 +722,12 @@ namespace
 
     bool StartSoc()
     {
-        return R_SUCCEEDED(socInit(socBuffer, sizeof(socBuffer)));
+        return Network::AcquireSockets();
     }
 
     void StopSoc()
     {
-        SOCU_ShutdownSockets();
-        socExit();
+        Network::ReleaseSockets();
     }
 
     void SendNearbyCia()
@@ -2738,15 +2384,16 @@ namespace
         UI::FillRect(8, 44, 300, 1, colors.line);
         if (settingsSection == 0)
         {
-            UI::DrawText("Version", 18, 62, 0.42f, colors.muted);
-            UI::DrawText(Settings::VersionName(), 18, 80, 0.54f, colors.ink);
-            UI::DrawText("Animations", 18, 106, 0.46f, colors.muted);
-            UI::DrawText(Settings::Current().animations ? "On" : "Off", 18, 124, 0.62f, settingsItem == 0 ? colors.accentDark : colors.ink);
-            UI::DrawText("Disable motion for a calmer interface", 18, 145, 0.38f, colors.muted);
-            UI::DrawText("Auto update check", 18, 166, 0.42f, colors.muted);
-            UI::DrawText(Settings::Current().autoCheckUpdates ? "On" : "Off", 18, 184, 0.54f, settingsItem == 1 ? colors.accentDark : colors.ink);
-            UI::DrawText("Checks only for 3DSML releases when Wi-Fi is connected.", 18, 203, 0.31f, colors.muted);
-            UI::DrawText("A Toggle   B Back", 18, 222, 0.34f, colors.accentDark);
+            UI::DrawText("Version", 18, 54, 0.39f, colors.muted);
+            UI::DrawText(Settings::VersionName(), 18, 70, 0.49f, colors.ink);
+            UI::DrawText("Animations", 18, 94, 0.40f, colors.muted);
+            UI::DrawText(Settings::Current().animations ? "On" : "Off", 18, 109, 0.51f, settingsItem == 0 ? colors.accentDark : colors.ink);
+            UI::DrawText("Auto update check", 18, 132, 0.40f, colors.muted);
+            UI::DrawText(Settings::Current().autoCheckUpdates ? "On" : "Off", 18, 147, 0.51f, settingsItem == 1 ? colors.accentDark : colors.ink);
+            UI::DrawText("Extensive errors", 18, 170, 0.40f, colors.muted);
+            UI::DrawText(Settings::Current().extensiveErrors ? "On" : "Off", 18, 185, 0.51f, settingsItem == 2 ? colors.accentDark : colors.ink);
+            UI::DrawText("Detailed HTTPS, TLS, redirect and transfer diagnostics.", 18, 207, 0.30f, colors.muted);
+            UI::DrawText("UP/DOWN Focus   A Toggle   B Back", 18, 225, 0.30f, colors.accentDark);
         }
         else if (settingsSection == 1)
         {
@@ -3293,8 +2940,14 @@ namespace Modules
             if (settingsSection == 0)
             {
                 if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
-                if (pressed & KEY_DOWN && settingsItem < 1) ++settingsItem;
-                if (pressed & KEY_A) { if (settingsItem == 0) Settings::SetAnimations(!Settings::Current().animations); else Settings::ToggleAutoCheckUpdates(); Settings::Save(); }
+                if (pressed & KEY_DOWN && settingsItem < 2) ++settingsItem;
+                if (pressed & KEY_A)
+                {
+                    if (settingsItem == 0) Settings::SetAnimations(!Settings::Current().animations);
+                    else if (settingsItem == 1) Settings::ToggleAutoCheckUpdates();
+                    else Settings::ToggleExtensiveErrors();
+                    Settings::Save();
+                }
             }
             else if (settingsSection == 2)
             {

@@ -4,7 +4,7 @@ This directory contains the native Nintendo 3DS application.
 
 ## Build
 
-Run from this directory on a devkitPro/devkitARM environment with Citro2D/Citro3D installed:
+Run from this directory on a devkitPro/devkitARM environment with Citro2D/Citro3D and the 3ds-curl, 3ds-mbedtls, and 3ds-zlib ports installed:
 
 ```sh
 make
@@ -24,7 +24,8 @@ At startup, the user selects OpenDSP, a personal DSP firmware dump, or no sound.
 - `source/ui.*` — shared Citro2D rendering helpers, imported-theme backgrounds, and palette handling.
 - `source/launcher.*` — launcher layouts and selection.
 - `source/modules.*` — module routing, music controls, theme music synchronization, and module screens.
-- `source/settings.*` — bounded SD-backed preferences and per-module built-in palettes.
+- `source/settings.*` — bounded SD-backed preferences, per-module built-in palettes, update settings, and the Extensive errors preference.
+- `source/http_client.*` — HTTPS-only libcurl transport with mbedTLS, Luma CA-bundle verification, HTTPS-only redirects, and bounded diagnostic reporting.
 - `source/theme_assets.*` — bounded LZ11/PNG decoding and allowlisted Anemone ZIP imports.
 - `source/theme_qr.*` and `source/quirc/` — outer-camera QR URL capture and decoding.
 - `source/bcstm_stream.*` and `source/audio_decoder.*` — bounded NDSP streaming and compressed audio.

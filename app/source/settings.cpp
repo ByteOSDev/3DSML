@@ -1,25 +1,23 @@
 #include "settings.hpp"
 #include "ui.hpp"
 #include "network.hpp"
+#include "http_client.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <sys/stat.h>
-#include <3ds/services/httpc.h>
+
 
 namespace
 {
     constexpr const char* SETTINGS_PATH = "sdmc:/3ds/3DSML/settings.cfg";
     constexpr u32 SETTINGS_MAGIC = 0x334D4C53;
-    constexpr u8 SETTINGS_VERSION = 6;
+    constexpr u8 SETTINGS_VERSION = 7;
     constexpr const char* RELEASES_URL =
         "https://api.github.com/repos/ByteOSDev/3DSML/releases?per_page=10";
     constexpr const char* LATEST_STABLE_URL =
         "https://api.github.com/repos/ByteOSDev/3DSML/releases/latest";
     constexpr const char* CURRENT_VERSION = THREEDSML_VERSION;
-    // Avoid combining a 16 KiB transfer buffer with nested CA-loader frames
-    // on the limited 3DS application stack.
-    static u8 updateDownloadBuffer[16 * 1024] = {};
     struct DiskState
     {
         u32 magic;
@@ -33,6 +31,13 @@ namespace
         u8 gridRows;
         u8 iconSpacing;
         u8 moduleThemes[9];
+        u8 extensiveErrors;
+    };
+    struct LegacyDiskStateV6
+    {
+        u32 magic; u8 version; u8 theme; u8 animations; u8 lastApp;
+        u8 updatePrereleases; u8 autoCheckUpdates; u8 layout; u8 gridRows;
+        u8 iconSpacing; u8 moduleThemes[9];
     };
     struct LegacyDiskStateV5
     {
@@ -78,8 +83,8 @@ namespace
         u8 animations;
         u8 lastApp;
     };
-    Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, 12, true, 0, false, true, {255,255,255,255,255,255,255,255,255}, 0 };
-    char updateMessage[256] = "Not checked";
+    Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0 };
+    char updateMessage[1024] = "Not checked";
     char latestTag[32] = {};
     bool updateAvailable = false;
 
@@ -89,7 +94,7 @@ namespace Settings
 {
     void Load()
     {
-        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, {255,255,255,255,255,255,255,255,255}, 0 };
+        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0 };
         FILE* file = std::fopen(SETTINGS_PATH, "rb");
         if (!file)
             return;
@@ -113,10 +118,28 @@ namespace Settings
             state.gridRows = disk.gridRows >= 1 && disk.gridRows <= 3 ? disk.gridRows : 3;
             state.iconSpacing = disk.iconSpacing == 8 || disk.iconSpacing == 16 ? disk.iconSpacing : 12;
             for (unsigned i = 0; i < 9; ++i) state.moduleThemes[i] = disk.moduleThemes[i] < static_cast<u8>(Theme::Count) || disk.moduleThemes[i] == 255 ? disk.moduleThemes[i] : 255;
+            state.extensiveErrors = disk.extensiveErrors != 0;
         }
         else
         {
             std::rewind(file);
+            LegacyDiskStateV6 legacyV6 = {};
+            if (fileSize == static_cast<long>(sizeof(legacyV6)) &&
+                std::fread(&legacyV6, sizeof(legacyV6), 1, file) == 1 &&
+                legacyV6.magic == SETTINGS_MAGIC && legacyV6.version == 6)
+            {
+                if (legacyV6.theme < static_cast<u8>(Theme::Count)) state.theme = static_cast<Theme>(legacyV6.theme);
+                state.animations = legacyV6.animations != 0;
+                state.lastApp = legacyV6.lastApp < 8 ? legacyV6.lastApp : 0;
+                state.updatePrereleases = legacyV6.updatePrereleases != 0;
+                state.autoCheckUpdates = legacyV6.autoCheckUpdates != 0;
+                if (legacyV6.layout < static_cast<u8>(Layout::Count)) state.layout = static_cast<Layout>(legacyV6.layout);
+                state.gridRows = legacyV6.gridRows >= 1 && legacyV6.gridRows <= 3 ? legacyV6.gridRows : 3;
+                state.iconSpacing = legacyV6.iconSpacing == 8 || legacyV6.iconSpacing == 16 ? legacyV6.iconSpacing : 12;
+                for (unsigned i = 0; i < 9; ++i) state.moduleThemes[i] = legacyV6.moduleThemes[i] < static_cast<u8>(Theme::Count) || legacyV6.moduleThemes[i] == 255 ? legacyV6.moduleThemes[i] : 255;
+                state.extensiveErrors = true;
+            }
+            else std::rewind(file);
             LegacyDiskStateV5 legacyV5 = {};
             if (fileSize == static_cast<long>(sizeof(legacyV5)) && std::fread(&legacyV5, sizeof(legacyV5), 1, file) == 1 && legacyV5.magic == SETTINGS_MAGIC && legacyV5.version == 5)
             {
@@ -219,7 +242,8 @@ namespace Settings
             static_cast<unsigned char>(state.layout),
             state.gridRows,
             state.iconSpacing,
-            { state.moduleThemes[0], state.moduleThemes[1], state.moduleThemes[2], state.moduleThemes[3], state.moduleThemes[4], state.moduleThemes[5], state.moduleThemes[6], state.moduleThemes[7], state.moduleThemes[8] }
+            { state.moduleThemes[0], state.moduleThemes[1], state.moduleThemes[2], state.moduleThemes[3], state.moduleThemes[4], state.moduleThemes[5], state.moduleThemes[6], state.moduleThemes[7], state.moduleThemes[8] },
+            static_cast<unsigned char>(state.extensiveErrors ? 1 : 0)
         };
         if (std::fwrite(&disk, sizeof(disk), 1, file) != 1)
         {
@@ -325,7 +349,7 @@ namespace Settings
 
     void Reset()
     {
-        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, {255,255,255,255,255,255,255,255,255}, 0 };
+        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0 };
         Save();
     }
 
@@ -346,155 +370,45 @@ namespace Settings
         Save();
     }
 
-    static Result OpenGithubRequest(httpcContext* context, const char* url, u32* status,
-        bool* contextOpen)
+    void ToggleExtensiveErrors()
     {
-        if (contextOpen)
-            *contextOpen = false;
-        Result result = httpcOpenContext(context, HTTPC_METHOD_GET, url, 1);
-        if (R_SUCCEEDED(result) && contextOpen)
-            *contextOpen = true;
-        if (R_SUCCEEDED(result))
-            result = Network::AddTrustedCertificates(context);
-        if (R_SUCCEEDED(result))
-            result = httpcSetKeepAlive(context, HTTPC_KEEPALIVE_ENABLED);
-        if (R_SUCCEEDED(result))
-            result = httpcAddRequestHeaderField(context, "User-Agent", "3DSML");
-        if (R_SUCCEEDED(result))
-            result = httpcAddRequestHeaderField(context, "Accept", "application/vnd.github+json");
-        if (R_SUCCEEDED(result))
-            result = httpcBeginRequest(context);
-        if (R_SUCCEEDED(result) && status)
-            result = httpcGetResponseStatusCodeTimeout(context, status,
-                static_cast<u64>(20) * 1000000000ULL);
-        return result;
+        state.extensiveErrors = !state.extensiveErrors;
+        Save();
     }
 
-    static void DrawUpdateProgress(u32 downloaded, u32 total)
+    struct ReleaseBuffer
     {
-        const UI::Palette& colors = UI::Colors();
-        const float stereoDepth = osGet3DSliderState() * 1.5f;
-        gfxSet3D(stereoDepth > 0.0f);
-        UI::BeginFrame();
-        C2D_TargetClear(UI::TopTarget(), colors.background);
-        C2D_TargetClear(UI::TopRightTarget(), colors.background);
-        C2D_SceneBegin(UI::TopTarget());
-        UI::SetStereoOffset(-stereoDepth);
-        UI::DrawStatusBar();
-        UI::DrawText("3DSML update", 18, 52, 0.82f, colors.ink);
-        UI::DrawText("Downloading update package", 18, 91, 0.48f, colors.muted);
-        C2D_SceneBegin(UI::TopRightTarget());
-        UI::SetStereoOffset(stereoDepth);
-        UI::DrawStatusBar();
-        UI::DrawText("3DSML update", 18, 52, 0.82f, colors.ink);
-        UI::DrawText("Downloading update package", 18, 91, 0.48f, colors.muted);
-        C2D_TargetClear(UI::BottomTarget(), colors.background);
-        C2D_SceneBegin(UI::BottomTarget());
-        UI::SetStereoOffset(0.0f);
-        UI::FillRect(18, 82, 284, 16, colors.line);
-        float fraction = total ? static_cast<float>(downloaded) /
-            static_cast<float>(total) : 0.0f;
-        if (fraction < 0.0f) fraction = 0.0f;
-        if (fraction > 1.0f) fraction = 1.0f;
-        UI::FillRect(18, 82, 284.0f * fraction, 16, colors.accent);
-        char progress[64] = {};
-        if (total)
-            std::snprintf(progress, sizeof(progress), "%lu / %lu KB",
-                static_cast<unsigned long>(downloaded / 1024),
-                static_cast<unsigned long>(total / 1024));
-        else
-            std::snprintf(progress, sizeof(progress), "%lu KB",
-                static_cast<unsigned long>(downloaded / 1024));
-        UI::DrawCenteredText(progress, 160, 116, 0.46f, colors.ink);
-        UI::DrawText("Please keep the system awake.", 18, 158, 0.38f, colors.muted);
-        UI::SetStereoOffset(0.0f);
-        UI::EndFrame();
+        char* data;
+        unsigned capacity;
+        unsigned length;
+    };
+
+    static bool AppendReleaseData(void* opaque, const u8* data, std::size_t size)
+    {
+        ReleaseBuffer* buffer = static_cast<ReleaseBuffer*>(opaque);
+        if (!buffer || size > buffer->capacity - 1 - buffer->length)
+            return false;
+        std::memcpy(buffer->data + buffer->length, data, size);
+        buffer->length += static_cast<unsigned>(size);
+        buffer->data[buffer->length] = 0;
+        return true;
     }
 
     static bool ReadReleases(char* response, unsigned capacity, const char* url)
     {
-        if (R_FAILED(httpcInit(0)))
+        if (!response || capacity < 2)
+            return false;
+        response[0] = 0;
+        ReleaseBuffer buffer = { response, capacity, 0 };
+        HttpClient::Diagnostics diagnostics = {};
+        if (!HttpClient::Get(url, "3DSML updater", capacity - 1,
+            AppendReleaseData, &buffer, &diagnostics))
         {
-            std::snprintf(updateMessage, sizeof(updateMessage), "HTTP service unavailable");
+            HttpClient::FormatError(updateMessage, sizeof(updateMessage),
+                diagnostics, state.extensiveErrors);
             return false;
         }
-        httpcContext context = {};
-        bool contextOpen = false;
-        u32 status = 0;
-        Result result = OpenGithubRequest(&context, url, &status, &contextOpen);
-        u32 contentSize = 0;
-        if (R_SUCCEEDED(result) && status == 200)
-            result = httpcGetDownloadSizeState(&context, nullptr, &contentSize);
-        if (contentSize >= capacity && contentSize != 0)
-        {
-            if (contextOpen)
-                httpcCloseContext(&context);
-            httpcExit();
-            std::snprintf(updateMessage, sizeof(updateMessage), "GitHub release list exceeds size limit");
-            return false;
-        }
-        u32 downloaded = 0;
-        unsigned emptyReads = 0;
-        while (R_SUCCEEDED(result) && status == 200 && downloaded < capacity - 1)
-        {
-            u32 read = 0;
-            const u32 requestSize = (capacity - 1 - downloaded) < 0x1000 ?
-                capacity - 1 - downloaded : 0x1000;
-            result = httpcDownloadData(&context,
-                reinterpret_cast<u8*>(response + downloaded), requestSize, &read);
-            downloaded += read;
-            if (R_FAILED(result) && result !=
-                static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
-                break;
-            if (result == static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
-            {
-                if (read == 0)
-                {
-                    if (++emptyReads > 2000)
-                        break;
-                    svcSleepThread(10000000);
-                }
-                else
-                    emptyReads = 0;
-                continue;
-            }
-            if (read == 0 || R_SUCCEEDED(result))
-                break;
-        }
-        response[downloaded < capacity ? downloaded : capacity - 1] = '\0';
-        if (contextOpen)
-            httpcCloseContext(&context);
-        httpcExit();
-        if (R_FAILED(result))
-        {
-            if (static_cast<u32>(result) == 0xDBA0A03C ||
-                static_cast<u32>(result) == 0xD8A0A03C)
-                {
-                    Network::FormatCertificateLoadDiagnostics(updateMessage,
-                        sizeof(updateMessage), result);
-                }
-            else
-                std::snprintf(updateMessage, sizeof(updateMessage),
-                    "GitHub request failed: 0x%08lX", static_cast<unsigned long>(result));
-            return false;
-        }
-        if (status != 200)
-        {
-            std::snprintf(updateMessage, sizeof(updateMessage),
-                "GitHub HTTP status: %lu", static_cast<unsigned long>(status));
-            return false;
-        }
-        if (downloaded == 0)
-        {
-            std::snprintf(updateMessage, sizeof(updateMessage), "GitHub returned no data");
-            return false;
-        }
-        if (downloaded >= capacity - 1)
-        {
-            std::snprintf(updateMessage, sizeof(updateMessage), "GitHub release list was truncated");
-            return false;
-        }
-        return true;
+        return buffer.length > 0;
     }
 
     static bool FindRelease(const char* response, char* tag, unsigned tagCapacity)
@@ -656,9 +570,29 @@ namespace Settings
         return updateAvailable;
     }
 
+    struct UpdateFileSink
+    {
+        FILE* file;
+        u32 downloaded;
+        bool writeFailed;
+    };
+
+    static bool WriteUpdateFile(void* opaque, const u8* data, std::size_t size)
+    {
+        UpdateFileSink* sink = static_cast<UpdateFileSink*>(opaque);
+        if (!sink || !sink->file || std::fwrite(data, 1, size, sink->file) != size)
+        {
+            if (sink) sink->writeFailed = true;
+            return false;
+        }
+        sink->downloaded += static_cast<u32>(size);
+        DrawUpdateProgress(sink->downloaded, 0);
+        return true;
+    }
+
     bool DownloadLatestUpdate()
     {
-        if (latestTag[0] == '\0' && !CheckForUpdates())
+        if (latestTag[0] == 0 && !CheckForUpdates())
             return false;
 
         mkdir("sdmc:/3ds/3DSML", 0777);
@@ -669,108 +603,27 @@ namespace Settings
         char assetVersion[32] = {};
         std::snprintf(assetVersion, sizeof(assetVersion), "%s", latestTag);
         for (char* cursor = assetVersion; *cursor; ++cursor)
-            if (*cursor == '_')
-                *cursor = '-';
+            if (*cursor == '_') *cursor = '-';
         std::snprintf(url, sizeof(url),
             "https://github.com/ByteOSDev/3DSML/releases/download/%s/3DSML_%s.cia",
             latestTag, assetVersion);
         std::snprintf(path, sizeof(path), "sdmc:/3ds/3DSML/updates/3DSML-%s.cia", latestTag);
         std::snprintf(temporaryPath, sizeof(temporaryPath), "%s.part", path);
 
-        const Result initResult = httpcInit(0);
-        if (R_FAILED(initResult))
+        FILE* file = std::fopen(temporaryPath, "wb");
+        if (!file)
         {
-            std::snprintf(updateMessage, sizeof(updateMessage),
-                "HTTP init failed: 0x%08lX", static_cast<unsigned long>(initResult));
+            std::snprintf(updateMessage, sizeof(updateMessage), "Cannot create update file on SD");
             return false;
         }
+        UpdateFileSink sink = { file, 0, false };
+        HttpClient::Diagnostics diagnostics = {};
+        const bool requestOk = HttpClient::Get(url, "3DSML updater",
+            8UL * 1024UL * 1024UL, WriteUpdateFile, &sink, &diagnostics);
+        if (std::fclose(file) != 0)
+            sink.writeFailed = true;
 
-        httpcContext context = {};
-        u32 status = 0;
-        bool contextOpen = false;
-        Result result = OpenGithubRequest(&context, url, &status, &contextOpen);
-        for (int redirectCount = 0; R_SUCCEEDED(result) &&
-            status >= 300 && status < 400 && redirectCount < 3; ++redirectCount)
-        {
-            char redirect[512] = {};
-            if (R_FAILED(httpcGetResponseHeader(&context, "Location",
-                redirect, sizeof(redirect))) ||
-                std::strncmp(redirect, "https://", 8) != 0)
-            {
-                result = -1;
-                break;
-            }
-            if (contextOpen)
-                httpcCloseContext(&context);
-            context = {};
-            contextOpen = false;
-            status = 0;
-            result = OpenGithubRequest(&context, redirect, &status, &contextOpen);
-        }
-
-        constexpr u32 MAX_UPDATE_SIZE = 8 * 1024 * 1024;
-        u32 contentSize = 0;
-        if (R_SUCCEEDED(result) && status == 200)
-            result = httpcGetDownloadSizeState(&context, nullptr, &contentSize);
-        if (contentSize > MAX_UPDATE_SIZE)
-        {
-            std::snprintf(updateMessage, sizeof(updateMessage),
-                "Update exceeds 8 MB safety limit");
-            if (contextOpen)
-                httpcCloseContext(&context);
-            httpcExit();
-            return false;
-        }
-
-        FILE* file = (R_SUCCEEDED(result) && status == 200) ?
-            std::fopen(temporaryPath, "wb") : nullptr;
-        u8* buffer = updateDownloadBuffer;
-        u32 downloaded = 0;
-        bool writeFailed = false;
-        if (R_SUCCEEDED(result) && status == 200 && !file)
-            writeFailed = true;
-        unsigned emptyReads = 0;
-        while (file && downloaded < MAX_UPDATE_SIZE)
-        {
-            u32 read = 0;
-            result = httpcDownloadData(&context, buffer, sizeof(updateDownloadBuffer), &read);
-            if (read)
-            {
-                emptyReads = 0;
-                if (std::fwrite(buffer, 1, read, file) != read)
-                {
-                    writeFailed = true;
-                    break;
-                }
-                downloaded += read;
-                DrawUpdateProgress(downloaded, contentSize);
-            }
-            if (R_FAILED(result) &&
-                result != static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
-                break;
-            if (result == static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
-            {
-                if (read == 0)
-                {
-                    if (++emptyReads > 2000)
-                        break;
-                    svcSleepThread(10000000);
-                }
-                continue;
-            }
-            if (read == 0 || R_SUCCEEDED(result))
-                break;
-        }
-
-        if (file && std::fclose(file) != 0)
-            writeFailed = true;
-        if (contextOpen)
-            httpcCloseContext(&context);
-        httpcExit();
-
-        bool success = !writeFailed && downloaded > 0 &&
-            downloaded < MAX_UPDATE_SIZE && R_SUCCEEDED(result) &&
-            (contentSize == 0 || downloaded == contentSize);
+        bool success = requestOk && !sink.writeFailed && sink.downloaded > 0;
         if (success)
         {
             std::remove(path);
@@ -780,31 +633,12 @@ namespace Settings
             std::remove(temporaryPath);
 
         if (success)
-            std::snprintf(updateMessage, sizeof(updateMessage),
-                "CIA downloaded to updates folder");
-        else if (writeFailed)
-            std::snprintf(updateMessage, sizeof(updateMessage), "SD card write failed");
-        else if (R_FAILED(result) &&
-            result != static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
-        {
-            if (static_cast<u32>(result) == 0xDBA0A03C ||
-                static_cast<u32>(result) == 0xD8A0A03C)
-                Network::FormatCertificateLoadDiagnostics(updateMessage,
-                    sizeof(updateMessage), result);
-            else
-                std::snprintf(updateMessage, sizeof(updateMessage),
-                    "Update request failed: 0x%08lX",
-                    static_cast<unsigned long>(result));
-        }
-        else if (status != 200)
-            std::snprintf(updateMessage, sizeof(updateMessage), "HTTP status: %lu",
-                static_cast<unsigned long>(status));
-        else if (downloaded >= MAX_UPDATE_SIZE)
-            std::snprintf(updateMessage, sizeof(updateMessage),
-                "Update exceeds 8 MB safety limit");
+            std::snprintf(updateMessage, sizeof(updateMessage), "CIA downloaded to updates folder");
+        else if (sink.writeFailed)
+            std::snprintf(updateMessage, sizeof(updateMessage), "SD card write failed; partial file removed");
         else
-            std::snprintf(updateMessage, sizeof(updateMessage),
-                "Incomplete download; temporary file removed");
+            HttpClient::FormatError(updateMessage, sizeof(updateMessage),
+                diagnostics, state.extensiveErrors);
         return success;
     }
 

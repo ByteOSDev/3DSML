@@ -1,5 +1,22 @@
 # Version history
 
+## 0.4.0 Beta 10 — v0.4.0-beta.10
+
+### Added
+- Replaced the Updater and Store HTTPS transport with libcurl built against the devkitPro mbedTLS ports. This gives the 3DS a TLS 1.2-capable client for GitHub API, GitHub release assets, and HTTPS catalogues.
+- Added a persistent Settings > General toggle for Extensive errors. When enabled, network failures include curl result, HTTP status, TLS verification result, redirect count, transferred bytes, content length, error text, and effective URL. When disabled, errors remain concise.
+- Added a larger scrollable popup message capacity so the expanded diagnostics can be read on the bottom screen.
+
+### Security and compatibility
+- TLS peer verification and hostname verification remain enabled. The client explicitly requires HTTPS and follows HTTPS redirects only.
+- The existing Luma3DS CA bundle at sdmc:/config/ssl/cacert.pem is used as the trust store. No verification bypass or automatic certificate download is used.
+- The local socket service is shared between libcurl and YACM nearby transfers to avoid conflicting SOC initializations.
+
+### Validation
+- The GitHub Actions build must confirm the new 3DS curl/mbedTLS dependencies compile and link.
+- Original 3DS testing is still required for GitHub release discovery, redirected CIA downloads, Universal-DB catalogue downloads, CA-bundle compatibility, and nearby transfer after curl initialization.
+- A successful build does not establish that the on-console TLS handshake or certificate verification succeeds.
+
 ## 0.4.0 Beta 9 — v0.4.0-beta.9
 
 ### Added

@@ -31,7 +31,7 @@ CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 CXXFLAGS += -DTHREEDSML_VERSION=\"$(PROJECT_VERSION)\"
 ASFLAGS := -g $(ARCH)
 LDFLAGS = -specs=3dsx.specs -g $(ARCH)
-LIBS := -lopendsp -lcitro2d -lcitro3d -lctru -lm
+LIBS := -lopendsp -lcitro2d -lcitro3d -lcurl -lmbedtls -lmbedx509 -lmbedcrypto -lz -lctru -lm
 
 # Optional streaming decoder ports. The base build remains usable when the
 # packages are not installed; installing 3ds-libvorbisidec and 3ds-mpg123
@@ -58,7 +58,7 @@ OPENDSP_DIR := $(TOPDIR)/opendsp
 OPENDSP_COMMIT := 7302b7a75719ccf7ef915547a0d2a41a9becc17b
 CXXFLAGS += -I$(OPENDSP_DIR)/library/include
 CFLAGS += -I$(OPENDSP_DIR)/library/include
-LIBDIRS := $(OPENDSP_DIR)/library $(DEVKITPRO)/libctru $(DEVKITPRO)/citro2d $(DEVKITPRO)/citro3d
+LIBDIRS := $(OPENDSP_DIR)/library $(DEVKITPRO)/libctru $(DEVKITPRO)/citro2d $(DEVKITPRO)/citro3d $(DEVKITPRO)/portlibs/3ds
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
 
@@ -89,7 +89,7 @@ export CFLAGS += $(INCLUDE)
 export CXXFLAGS += $(INCLUDE)
 export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 
-.PHONY: all cia clean
+.PHONY: all cia clean curl-deps
 
 all:
 	@mkdir -p $(BUILD)
@@ -104,11 +104,14 @@ clean:
 
 else
 
-.PHONY: all cia opendsp
-all: $(OUTPUT).3dsx
+.PHONY: all cia opendsp curl-deps
+all: curl-deps $(OUTPUT).3dsx
 
 # OpenDSP is pinned to a reviewed commit. It replaces the dumped Nintendo DSP
 # firmware in-process; 3DSML never writes or replaces sdmc:/3ds/dspfirm.cdc.
+curl-deps:
+	@if [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libcurl.a" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libmbedtls.a" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libmbedx509.a" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libmbedcrypto.a" ]; then echo "error: install 3ds-curl 3ds-mbedtls 3ds-zlib with dkp-pacman"; exit 1; fi
+
 opendsp:
 	@if [ ! -d "$(OPENDSP_DIR)/.git" ]; then git clone https://github.com/Cellenseres/OpenDSP.git "$(OPENDSP_DIR)"; fi
 	@git -C "$(OPENDSP_DIR)" fetch --depth 1 origin "$(OPENDSP_COMMIT)"
@@ -116,7 +119,7 @@ opendsp:
 	@mkdir -p "$(OPENDSP_DIR)/library/build/aac" "$(OPENDSP_DIR)/library/build/audio" "$(OPENDSP_DIR)/library/build/third_party"
 	@$(MAKE) --no-print-directory -C "$(OPENDSP_DIR)/library"
 
-cia: $(OUTPUT).cia
+cia: curl-deps $(OUTPUT).cia
 
 $(TOPDIR)/icon.png: $(TOPDIR)/tools/generate_icon.py
 	python3 $< $@

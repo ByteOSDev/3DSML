@@ -23,7 +23,7 @@ namespace
     bool popupVisible = false;
     unsigned long long uiFrame = 0;
     char popupTitle[48] = {};
-    char popupMessage[512] = {};
+    char popupMessage[2048] = {};
     unsigned popupScrollLine = 0;
     UI::Palette palette = {
         C2D_Color32(241, 237, 228, 255), C2D_Color32(255, 255, 255, 255),

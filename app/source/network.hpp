@@ -36,6 +36,10 @@ namespace Network
         bool bundleAvailable = false;
     };
 
+    // Shared SOC socket service used by libcurl and local transfer sockets.
+    bool AcquireSockets();
+    void ReleaseSockets();
+
     // Adds the console's built-in roots plus certificates from Luma3DS's
     // optional PEM bundle. TLS verification remains enabled.
     Result AddTrustedCertificates(httpcContext* context);
