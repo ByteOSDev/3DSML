@@ -2940,7 +2940,7 @@ namespace Modules
             UI::DrawButton(channelLabel, 12, 76, 296, updaterSelection == 1);
             UI::DrawButton("Update Luma3DS", 12, 109, 296, updaterSelection == 2);
             UI::DrawButton("Network repair", 12, 142, 296, updaterSelection == 3);
-            UI::DrawText(Settings::UpdateMessage(), 18, 151, 0.33f, colors.accentDark);
+            UI::DrawText(Settings::UpdateMessage(), 18, 180, 0.30f, colors.accentDark);
             UI::DrawText("A Select   X Check 3DSML   B Back", 10, 219, 0.36f, colors.muted);
             if (lumaUpdatePrompt)
             {
