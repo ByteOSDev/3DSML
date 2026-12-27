@@ -500,11 +500,9 @@ namespace
         std::snprintf(temporaryPath, sizeof(temporaryPath), "%s.part", outputPath);
         FILE* file = (R_SUCCEEDED(result) && status == 200) ?
             std::fopen(temporaryPath, "wb") : nullptr;
-        if (R_SUCCEEDED(result) && status == 200 && !file)
-            writeFailed = true;
         u8* buffer = storeDownloadBuffer;
         u32 total = 0;
-        bool writeFailed = false;
+        bool writeFailed = R_SUCCEEDED(result) && status == 200 && !file;
         unsigned emptyReads = 0;
         while (file && total < MAX_STORE_DOWNLOAD)
         {
