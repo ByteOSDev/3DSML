@@ -17,7 +17,7 @@ The current development build contains:
 - Regular, List, and Grid launcher layouts; Grid supports one, two, or three visible rows, and Regular supports Compact, Normal, and Wide icon spacing.
 - A selected-app information area on the top screen.
 - A Settings foundation with eight built-in color presets, Regular/List/Grid launcher layouts, one-to-three-row Grid configuration, adjustable Regular-layout icon spacing, D-pad theme/layout/row/spacing controls, animation preference, reset, update-channel selection, and SD-backed persistence.
-- A four-section Settings screen covering General, Themes, Console, and Apps, with a dedicated Updater app with release checks and staged CIA downloads.
+- A four-section Settings screen covering General, Themes, Console, and Apps, with a dedicated Updater app for 3DSML release checks, staged CIA downloads, and Luma3DS SD boot.firm updates.
 - A functional YACM foundation with bounded directory browsing, CIA filtering, sorting, storage overview, a visible install queue, CIA context actions, and a QR Scanner tab for printable QR payloads.
 - YACM (Yet Another CIA Manager) Installed Titles view using initialized AM title metadata, a 128-title display capacity, details, and a toggle to filter numeric-only entries. An offline 5,923-entry regional title-ID database displays readable names for matched titles; unmatched titles use a category fallback.
 - Bounded nearby CIA transfer over the local network: send a selected CIA by IPv4 address or receive one into the 3DSML inbox. The YACM tab is labeled Receive.
@@ -36,7 +36,7 @@ The current development build contains:
 - Settings > General includes an Extensive errors toggle for detailed curl, HTTP, TLS verification, redirect, and transfer diagnostics.
 - Beta 9 moves large certificate-loader and Store/Updater transfer buffers out of the limited application stack to address a catalogue-download crash path. UniStore JSON escape handling is also corrected.
 - The top bar shows a centered clock, Wi-Fi strength, and battery percentage inside the battery icon.
-- Store fetches Universal-DB's raw UniStore file, parses its current `storeContent` entry/script structure, filters 3DSX/CIA entries, and downloads selected files into a controlled 3DSML folder. HTML error pages are rejected with a clear message.
+- Store fetches Universal-DB's raw UniStore file, parses up to 512 matching entries from a bounded 4 MiB catalogue, filters 3DSX/CIA entries, and queues selected downloads. Progress includes transfer size and approximate remaining time when available; hold B cancels a download. HTML error pages are rejected with a clear message.
 - Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety. Its topic navigation does not wrap around.
 - Power menu includes Power off, Restart, and Homebrew Launcher; Sleep was removed.
 - The full top-screen interface uses the physical 3D slider for stereoscopic depth, including startup audio setup, launcher screens, modules, updater progress, status bar, and loading screens; the bottom touchscreen remains 2D.
@@ -45,7 +45,7 @@ The current development build contains:
 
 QR codes and links for current and previous builds are indexed in [the archive](docs/qr/downloads.md).
 
-**Important:** This is a hardware-unvalidated development release. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. Music plays 16-bit PCM WAV and streamed BCSTM files; Ogg Vorbis/MP3 playback is optional when the matching devkitPro ports are installed. Imported Anemone theme music starts automatically for the active assigned theme. At startup, users choose OpenDSP, a personal DSP firmware dump, or no audio. The dump option uses `sdmc:/3ds/dspfirm.cdc`; if missing, 3DSML explains how to create a personal dump through Luma3DS Rosalina. 3DSML does not copy or generate Nintendo firmware. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
+**Important:** This is a hardware-unvalidated development release. YACM can install queued CIA files through the system AM service after explicit confirmation, and file actions are limited to explicitly selected entries. The 3DSML updater downloads a selected official GitHub CIA into `sdmc:/3ds/3DSML/updates/`; it does not replace the running title automatically. The Luma3DS updater updates only `sdmc:/boot.firm`, preserving the previous SD copy as a backup. Lid-closed operation is enabled for supported downloads, installs, and YACM transfers. Music plays 16-bit PCM WAV and streamed BCSTM files; Ogg Vorbis/MP3 playback is optional when the matching devkitPro ports are installed. Imported Anemone theme music starts automatically for the active assigned theme. At startup, users choose OpenDSP, a personal DSP firmware dump, or no audio. The dump option uses `sdmc:/3ds/dspfirm.cdc`; if missing, 3DSML explains how to create a personal dump through Luma3DS Rosalina. 3DSML does not copy or generate Nintendo firmware. Notes creates, edits, previews text files, and stores interpolated touch drawings. The app has not completed the physical Original 3DS checklist.
 
 ## Project goals
 
@@ -142,7 +142,7 @@ Updater → Network repair displays the console clock and checks the Luma3DS CA 
 
 ## Installation and testing
 
-Version 0.5.0-beta.1 is intended for development testing only. The clean devkitARM CI build passed and verified the 3DSX/ELF outputs; CIA packaging requires a local `makerom` installation. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
+Version 0.5.0-beta.1 is intended for development testing only. The beta 1 changes have not yet been compiled or tested in CI in this session; CIA packaging also requires a local `makerom` installation. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
 
 Do not install an unverified CIA or assume that a successful compile proves runtime compatibility. See [TESTING.md](TESTING.md) for the explicit physical-test checklist and remaining claims.
 
