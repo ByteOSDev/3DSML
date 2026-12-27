@@ -1,5 +1,27 @@
 # Version history
 
+## 0.5.0 Beta 1 — v0.5.0-beta.1
+
+### Added
+- Expanded the UniStore catalogue parser from 24 to 512 entries and raised the bounded catalogue file limit to 4 MiB. The parser now allocates based on the actual file size instead of reserving the full maximum for every catalogue.
+- Added a Store download queue. A adds the selected entry to the queue; L downloads the next queued item. Switching between 3DSX and CIA clears the queue to avoid downloading the wrong format.
+- Added transfer-size reporting, smoothed speed estimates, and approximate time remaining to Store and updater download screens whenever the server supplies a usable content length.
+- Added hold-B cancellation for Store and updater downloads. Partial files are removed on cancellation.
+- Added lid-closed operation support for Store downloads, updater downloads, YACM CIA installs, and YACM nearby transfers.
+- Added an official Luma3DS updater that downloads the latest release's SD-card `boot.firm`, checks the FIRM header, preserves the previous SD copy as a backup, and restores it if replacement fails.
+- Increased Store list text size and row spacing for readability.
+
+### Fixed
+- Increased the HTTP overall timeout to 15 minutes and low-speed timeout to 90 seconds. This addresses long transfers such as the reported 26 MB Store download timing out before completion.
+- Enabled HTTP content decoding when supported by libcurl, allowing compressed catalogue/API responses.
+
+### Important limitations
+- Lid-closed behavior, cancellation timing, CIA install cancellation, and Luma3DS boot-file replacement require physical Original 3DS testing. Keep a separate SD-card backup before updating Luma3DS.
+- The Luma updater updates only `sdmc:/boot.firm`; it does not update a CTRNAND copy or other Luma files.
+- ETA is approximate and is unavailable until the server provides a total size and enough speed samples are collected.
+- The current CI environment may not produce CIA packages if `makerom` is unavailable.
+
+
 ## 0.4.0 Beta 10 — v0.4.0-beta.10
 
 ### Added
