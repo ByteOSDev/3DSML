@@ -227,9 +227,9 @@ namespace
         loadStats.githubRootPosition = priorityCertificates[0].pemIndex;
         loadStats.githubRootFound = priorityCertificates[0].found;
         loadStats.githubRootAdded = priorityCertificates[0].added;
-        loadStats.githubIntermediatePosition = priorityCertificates[1].pemIndex;
-        loadStats.githubIntermediateFound = priorityCertificates[1].found;
-        loadStats.githubIntermediateAdded = priorityCertificates[1].added;
+        loadStats.sectigoRootPosition = priorityCertificates[1].pemIndex;
+        loadStats.sectigoRootFound = priorityCertificates[1].found;
+        loadStats.sectigoRootAdded = priorityCertificates[1].added;
     }
 
     void SortFailureSamples()
@@ -257,8 +257,8 @@ namespace
         }
         loadStats.bundleAvailable = true;
 
-        // Add the GitHub chain's trust anchor and its issuing CA first. The
-        // remaining bundle is still loaded afterward, with duplicates skipped.
+        // Add both root certificates in the observed GitHub trust paths first.
+        // The remaining bundle is still loaded afterward, with duplicates skipped.
         FindPriorityCertificates(file);
         AddPriorityCertificates(context);
 
@@ -371,9 +371,9 @@ namespace Network
             static_cast<unsigned long>(loadStats.firstServiceError),
             loadStats.githubRootPosition,
             !loadStats.githubRootFound ? '?' : (loadStats.githubRootAdded ? '+' : '-'),
-            loadStats.githubIntermediatePosition,
-            !loadStats.githubIntermediateFound ? '?' :
-                (loadStats.githubIntermediateAdded ? '+' : '-'),
+            loadStats.sectigoRootPosition,
+            !loadStats.sectigoRootFound ? '?' :
+                (loadStats.sectigoRootAdded ? '+' : '-'),
             loadStats.bundleAvailable ? "" : " NOFILE");
         if (written < 0 || static_cast<std::size_t>(written) >= capacity)
             return;
