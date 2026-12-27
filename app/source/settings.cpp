@@ -452,6 +452,9 @@ namespace Settings
         return buffer.length > 0;
     }
 
+    static bool NormalizeVersion(const char* input, char* output, size_t capacity);
+    static int CompareVersions(const char* left, const char* right);
+
     static bool FindRelease(const char* response, char* tag, unsigned tagCapacity)
     {
         if (!response || !tag || tagCapacity < 2)
