@@ -1,7 +1,7 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.4.0-beta.8`
-**Status:** Beta 8 development build; prioritized GitHub CA loading and expanded TLS diagnostics; physical hardware validation pending
+**Current version:** `0.4.0-beta.9`
+**Status:** Beta 9 development build; YACM title-name database and QR scanner; TLS certificate verification still under investigation; physical hardware validation pending
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
 3DS Multipurpose Loader is a planned collection of utilities for Nintendo 3DS. It is designed around a two-screen interface inspired by the Nintendo 3DS and DSi menus. It is not intended to replace the system HOME Menu.
@@ -18,8 +18,8 @@ The current development build contains:
 - A selected-app information area on the top screen.
 - A Settings foundation with eight built-in color presets, Regular/List/Grid launcher layouts, one-to-three-row Grid configuration, adjustable Regular-layout icon spacing, D-pad theme/layout/row/spacing controls, animation preference, reset, update-channel selection, and SD-backed persistence.
 - A four-section Settings screen covering General, Themes, Console, and Apps, with a dedicated Updater app with release checks and staged CIA downloads.
-- A functional YACM foundation with bounded directory browsing, CIA filtering, sorting, storage overview, a visible install queue, and CIA context actions.
-- YACM (Yet Another CIA Manager) Installed Titles view using initialized AM title metadata, product-code labels, a 128-title display capacity, details, and a toggle to filter numeric-only entries. Localized SMDH names and per-title artwork are not extracted yet.
+- A functional YACM foundation with bounded directory browsing, CIA filtering, sorting, storage overview, a visible install queue, CIA context actions, and a QR Scanner tab for printable QR payloads.
+- YACM (Yet Another CIA Manager) Installed Titles view using initialized AM title metadata, a 128-title display capacity, details, and a toggle to filter numeric-only entries. An offline 5,923-entry regional title-ID database displays readable names for matched titles; unmatched titles use a category fallback.
 - Bounded nearby CIA transfer over the local network: send a selected CIA by IPv4 address or receive one into the 3DSML inbox. The YACM tab is labeled Receive.
 - A devkitPro/devkitARM build that produces `.3dsx`, ELF, and CIA artifacts.
 - A bug-fix pass covering launcher state restoration, frame text rendering, settings-file validation, and filesystem edge cases.
@@ -130,7 +130,7 @@ Updater → Network repair displays the console clock and checks the Luma3DS CA 
 
 ## Installation and testing
 
-Version 0.4.0-beta.6 is intended for development testing only. The clean devkitARM CI build passed and verified the 3DSX/ELF outputs; CIA packaging requires a local `makerom` installation. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
+Version 0.4.0-beta.9 is intended for development testing only. The clean devkitARM CI build passed and verified the 3DSX/ELF outputs; CIA packaging requires a local `makerom` installation. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
 
 Do not install an unverified CIA or assume that a successful compile proves runtime compatibility. See [TESTING.md](TESTING.md) for the explicit physical-test checklist and remaining claims.
 
