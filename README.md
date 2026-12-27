@@ -1,7 +1,7 @@
 # 3DS Multipurpose Loader (3DSML)
 
 **Current version:** `0.4.0-beta.9`
-**Status:** Beta 9 development build; YACM title-name database and QR scanner; TLS certificate verification still under investigation; physical hardware validation pending
+**Status:** Beta 9 development build; YACM title-name database and QR scanner; E36/E46/USERTrust certificate prioritization and Store catalogue crash fixes included; TLS certificate verification still under investigation; physical hardware validation pending
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
 3DS Multipurpose Loader is a planned collection of utilities for Nintendo 3DS. It is designed around a two-screen interface inspired by the Nintendo 3DS and DSi menus. It is not intended to replace the system HOME Menu.
@@ -33,7 +33,8 @@ The current development build contains:
 - HOME is blocked only during CIA installation; holding B cancels the active transfer safely.
 - GitHub updater requests use the libctru-compatible proxy/TLS flow and follow release-asset redirects.
 - Settings displays the build version directly from `VERSION`.
-- The updater uses libctru HTTP/HTTPS with certificate validation, GitHub API status diagnostics, and release redirect handling. Additional built-in certificate roots are enabled without disabling TLS verification.
+- The updater uses libctru HTTP/HTTPS with certificate validation, GitHub API status diagnostics, and release redirect handling. Beta 9 prioritizes Sectigo DV E36, Sectigo E46, and USERTrust ECC from the existing Luma3DS CA bundle; TLS verification remains enabled, and successful registration does not guarantee the server chain will validate.
+- Beta 9 moves large certificate-loader and Store/Updater transfer buffers out of the limited application stack to address a catalogue-download crash path. UniStore JSON escape handling is also corrected.
 - The top bar shows a centered clock, Wi-Fi strength, and battery percentage inside the battery icon.
 - Store fetches Universal-DB's raw UniStore file, parses its current `storeContent` entry/script structure, filters 3DSX/CIA entries, and downloads selected files into a controlled 3DSML folder. HTML error pages are rejected with a clear message.
 - Help provides an offline beginner guide for launcher controls, Rosalina, GodMode9, installations, themes, and safety. Its topic navigation does not wrap around.
