@@ -8,10 +8,10 @@ namespace
     constexpr const char* LUMA_CA_BUNDLE = "sdmc:/config/ssl/cacert.pem";
     Network::CertificateLoadStats loadStats = {};
 
-    // GitHub's currently observed chain uses Sectigo DV E36 -> E46 ->
-    // USERTrust ECC. Prioritize all three certificates from the existing
-    // Mozilla/Luma bundle so a constrained SSLC store receives the complete
-    // observed path before less relevant roots.
+    // Prioritize the two trust anchors present in the Luma/Mozilla bundle.
+    // Sectigo DV E36 is an intermediate CA, not a root; the server must send
+    // it as part of its certificate chain. Do not treat a missing intermediate
+    // in cacert.pem as a missing trust anchor or promote it to a root.
     struct PriorityCertificate
     {
         const char* label;
@@ -25,8 +25,7 @@ namespace
 
     PriorityCertificate priorityCertificates[] = {
         { "USERTrust ECC Certification Authority" },
-        { "Sectigo Public Server Authentication Root E46" },
-        { "Sectigo Public Server Authentication CA DV E36" }
+        { "Sectigo Public Server Authentication Root E46" }
     };
 
     enum class DecodeStatus
@@ -231,9 +230,6 @@ namespace
         loadStats.githubIntermediatePosition = priorityCertificates[1].pemIndex;
         loadStats.githubIntermediateFound = priorityCertificates[1].found;
         loadStats.githubIntermediateAdded = priorityCertificates[1].added;
-        loadStats.githubIssuingPosition = priorityCertificates[2].pemIndex;
-        loadStats.githubIssuingFound = priorityCertificates[2].found;
-        loadStats.githubIssuingAdded = priorityCertificates[2].added;
     }
 
     void SortFailureSamples()
@@ -365,7 +361,7 @@ namespace Network
             return;
 
         const int written = std::snprintf(output, capacity,
-            "TLS %08lX B%u-%u P%u/%u/%u D%u O%u A%u E%08lX G%u%c S%u%c I%u%c%s",
+            "TLS %08lX B%u-%u P%u/%u/%u D%u O%u A%u E%08lX G%u%c S%u%c%s",
             static_cast<unsigned long>(requestResult),
             loadStats.builtInCertificatesAdded, loadStats.builtInAddFailures,
             loadStats.pemCertificatesAdded, loadStats.pemCertificatesDecoded,
@@ -378,9 +374,6 @@ namespace Network
             loadStats.githubIntermediatePosition,
             !loadStats.githubIntermediateFound ? '?' :
                 (loadStats.githubIntermediateAdded ? '+' : '-'),
-            loadStats.githubIssuingPosition,
-            !loadStats.githubIssuingFound ? '?' :
-                (loadStats.githubIssuingAdded ? '+' : '-'),
             loadStats.bundleAvailable ? "" : " NOFILE");
         if (written < 0 || static_cast<std::size_t>(written) >= capacity)
             return;
