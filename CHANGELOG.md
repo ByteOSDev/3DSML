@@ -582,6 +582,10 @@ First development beta milestone. This is a launcher and rendering foundation, n
 This section records the initial development history; it is not a list of separate downloadable releases.
 \n## Theme-system work in progress\n\n- Added per-module built-in palette assignment controls in Settings.\n- Added bounded LZ11 decoding and static RGB565 background extraction for standalone `body_LZ.bin` files from YACM.\n- Converted background assets are saved under `sdmc:/3ds/3DSML/themes/`; renderer integration, theme management, QR/ZIP import, and BCSTM playback remain pending.\n\n## Theme import foundation\n\n- Added outer-camera QR capture and quirc decoding for HTTPS theme URLs.\n- Added miniz-backed ZIP inspection and bounded extraction of allowlisted Anemone theme assets.\n- Added a basic imported-theme manager with listing, details, QR import, and deletion.\n- Added quirc and miniz third-party license notices.\n- Imported-theme activation, artwork rendering, and BCSTM playback remain unfinished.\n
 
+## Beta 8 network diagnostics follow-up
+
+- Recorded the latest updater/Store TLS report. Both prioritized GitHub-chain certificates register successfully, but HTTPS certificate verification still fails; the remaining SSL service registration error is undocumented. No verification bypass or unverified trust-root workaround was added.
+
 ## Beta 8 YACM improvements
 
 - Added an offline North American 3DS title-name database keyed by title ID, with product-code fallback. Installed-title rows now show readable game/application names instead of raw CTR product codes when a match exists; details retain the product code and title ID for identification. Unknown entries display a title category rather than pretending the product code is a name.
