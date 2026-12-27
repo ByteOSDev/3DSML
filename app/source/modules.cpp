@@ -942,6 +942,30 @@ namespace
         std::snprintf(storeMessage, sizeof(storeMessage), "Store download limit saved");
     }
 
+    void EditYacmListingLimit()
+    {
+        char value[16] = {};
+        std::snprintf(value, sizeof(value), "%lu",
+            static_cast<unsigned long>(Settings::Current().yacmListingLimit));
+        SwkbdState keyboard = {};
+        swkbdInit(&keyboard, SWKBD_TYPE_NUMPAD, 2, -1);
+        swkbdSetHintText(&keyboard, "Maximum entries (0 = unlimited)");
+        swkbdSetButton(&keyboard, SWKBD_BUTTON_LEFT, "Cancel", false);
+        swkbdSetButton(&keyboard, SWKBD_BUTTON_RIGHT, "Save", true);
+        if (swkbdInputText(&keyboard, value, sizeof(value)) != SWKBD_BUTTON_RIGHT)
+            return;
+        char* end = nullptr;
+        const unsigned long parsed = std::strtoul(value, &end, 10);
+        if (!value[0] || !end || *end || parsed > 100000)
+        {
+            std::snprintf(storeMessage, sizeof(storeMessage), "Enter 0 to 100000 entries");
+            return;
+        }
+        Settings::SetYacmListingLimit(static_cast<u32>(parsed));
+        std::snprintf(storeMessage, sizeof(storeMessage), parsed ?
+            "YACM listing limit saved" : "YACM listing is unlimited");
+    }
+
     void AddStoreUrl()
     {
         char url[192] = {};
@@ -2884,8 +2908,17 @@ namespace
             else std::snprintf(limitText, sizeof(limitText), "%lu MiB", static_cast<unsigned long>(Settings::Current().storeDownloadLimitMiB));
             UI::DrawText(limitText, 25, 190, 0.42f, unlimited ? colors.muted : (settingsItem == 3 ? colors.accentDark : colors.ink));
             UI::DrawButton(unlimited ? "NO LIMIT: ON" : "NO LIMIT: OFF", 180, 183, 128, settingsItem == 4);
-            UI::DrawText("Unlimited removes the size cap; SD space still applies.", 18, 210, 0.28f, colors.muted);
-            UI::DrawText("A Edit size   A No-limit button   B Back", 18, 226, 0.28f, colors.accentDark);
+            UI::DrawText("YACM listing limit", 18, 202, 0.34f, colors.muted);
+            const bool yacmUnlimited = Settings::Current().yacmListingLimit == 0;
+            char yacmLimitText[32] = {};
+            if (yacmUnlimited) std::snprintf(yacmLimitText, sizeof(yacmLimitText), "Unlimited");
+            else std::snprintf(yacmLimitText, sizeof(yacmLimitText), "%lu entries",
+                static_cast<unsigned long>(Settings::Current().yacmListingLimit));
+            UI::DrawText(yacmLimitText, 18, 216, 0.39f,
+                settingsItem == 5 ? colors.accentDark : colors.ink);
+            UI::DrawButton(yacmUnlimited ? "NO LIMIT: ON" : "NO LIMIT: OFF",
+                180, 207, 128, settingsItem == 6);
+            UI::DrawText("0 = unlimited; memory and SD contents still apply.", 18, 231, 0.25f, colors.muted);
         }
         else if (settingsSection == 1)
         {
@@ -3450,7 +3483,7 @@ namespace Modules
             if (settingsSection == 0)
             {
                 if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
-                if (pressed & KEY_DOWN && settingsItem < 4) ++settingsItem;
+                if (pressed & KEY_DOWN && settingsItem < 6) ++settingsItem;
                 if ((pressed & KEY_A) && settingsItem == 3)
                     EditStoreDownloadLimit();
                 else if ((pressed & KEY_A) && settingsItem == 4)
@@ -3459,6 +3492,13 @@ namespace Modules
                     Settings::SetStoreDownloadLimitMiB(current == 0 ? Settings::Current().storePreviousLimitMiB : 0);
                     std::snprintf(storeMessage, sizeof(storeMessage), current == 0 ?
                         "Previous Store size limit restored" : "Store size limit disabled");
+                }
+                else if ((pressed & KEY_A) && settingsItem == 5)
+                    EditYacmListingLimit();
+                else if ((pressed & KEY_A) && settingsItem == 6)
+                {
+                    const u32 current = Settings::Current().yacmListingLimit;
+                    Settings::SetYacmListingLimit(current == 0 ? 256 : 0);
                 }
                 else if (pressed & KEY_A)
                 {
