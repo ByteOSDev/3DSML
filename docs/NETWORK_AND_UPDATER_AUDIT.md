@@ -16,15 +16,26 @@
 - The UniStore JSON string reader also had incorrect escape handling: an escaped quote prematurely ended a value, and a backslash could leave a NUL gap in the output. It now handles escaped quotes, backslashes, common control escapes, and ASCII `\\uXXXX` escapes with bounded output.
 - The previous TLS prioritization was incomplete. The earlier diagnostic `G32+` and `S94+` proved that USERTrust ECC and Sectigo E46 were registered. E36 is an intermediate and should arrive in the server-provided chain, so a local `I0?` field was misleading.
 - Sectigo's current ECC DV hierarchy identifies **Sectigo Public Server Authentication CA DV E36** as the issuing CA under **Sectigo Public Server Authentication Root E46**. The GitHub certificate information observed during this investigation also identifies E36 as the leaf issuer. The loader prioritizes E46 and USERTrust ECC from the existing Luma3DS bundle. E36 is an intermediate CA and is expected to be sent by the server; its absence from the root bundle is normal.
-- The diagnostic reports only the two root-bundle entries (`G` and `S`). It no longer reports E36 as a missing root because E36 is an intermediate, not a root-bundle trust anchor.
+- The diagnostic reports only the two root-bundle entries (`G` and `S`). The `S` entry is Sectigo E46, a root certificate; it is not an intermediate.
 - The observed 40 accepted certificates may still indicate a service-side resource limit, but the public 3DS documentation does not establish a universal 40-certificate limit or define `0xD8A0A001`. The new ordering ensures the three certificates in the observed GitHub path are attempted first if a limit exists.
+
+
+### Additional Beta 9 request-path fixes
+
+- Updater release-list reads now retry DOWNLOADPENDING responses that temporarily return zero bytes, with a bounded retry count. Previously the loop stopped immediately on a zero-byte pending response and could report a false request failure.
+- Store and Updater now close HTTP contexts only after a successful context open. This avoids attempting to close zero/uninitialized handles when context creation fails.
+- The Updater package downloader now reports the actual TLS/request result before considering the HTTP status. Previously a TLS failure before an HTTP response could be reduced to the unhelpful HTTP status 0 message.
+- Store failures now use the same scrollable diagnostic popup as the Updater. The previous Store UI searched for a small set of English substrings, so a TLS diagnostic and several catalog-parse errors did not open the popup. Store popup handling also now consumes input before navigation/actions.
+- The Store and Updater treat a failed SD temporary-file open as a write failure rather than silently continuing with no file.
+
+These fixes improve error handling and avoid known request-path faults. They do not resolve the remaining 0xD8A0A03C certificate-verification failure. The 3DS SSL service's 0xD8A0A001 registration error is still not documented by the available public references, and the apparent 40-certificate acceptance count is not established as a hard limit.
 
 ### Security and validation
 
 - HTTPS certificate verification remains enabled. No certificate checks are bypassed, and no certificate is downloaded from the network or embedded as a new trust anchor.
-- Re-test the updater and Store on the Original 3DS. A successful result requires the HTTPS request itself to complete; seeing `I+` alone is not proof that the full server chain verifies.
+- Re-test the updater and Store on the Original 3DS. A successful result requires the HTTPS request itself to complete; successful registration counters alone are not proof that the full server chain verifies.
 - Re-test Store catalogue download and confirm no crash dump is produced. The stack-pressure finding is a strong source-level explanation, not a symbolicated proof of the uploaded crash.
-- If the TLS error persists with `G+`, `S+`, and `I+`, capture the complete diagnostic again; the remaining cause will need a different investigation.
+- If the TLS error persists with `G+` and `S+`, capture the complete diagnostic again; the remaining cause will need a different investigation.
 
 References:
 - [Sectigo: Public Root CAs migration and ECC DV issuing CA](https://www.sectigo.com/sectigo-public-root-cas-migration)
