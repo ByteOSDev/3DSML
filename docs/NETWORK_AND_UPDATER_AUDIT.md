@@ -8,7 +8,7 @@
 
 ### Findings from the new report and source review
 
-- The uploaded Store crash dump is a compact 244-byte exception record. It does not contain symbol names, so the exact crashing function cannot be proven from the dump alone without the matching ELF/map file.
+- The uploaded Store crash dump is a compact 244-byte exception record. I matched its code addresses against the Beta 9 CI ELF: `0x001112F0` resolves to `Network::AddTrustedCertificates`, and `0x00110A1C` resolves inside `AddLumaPemBundle`. This places the crash in the certificate-loading path used by the Store catalogue download.
 - A source-level stack-pressure issue was found in both download paths. Store and Updater each reserved a 16 KiB transfer buffer on the call stack. During the request, the certificate loader nested additional large PEM scratch arrays (8 KiB encoded data plus a 6 KiB DER buffer, and another 8 KiB scan buffer in the nested priority-certificate scan). This can exceed the small 3DS application stack once HTTP/libctru frames are included.
 - The Store and Updater transfer buffers and certificate-loader scratch buffers have been moved to static storage. The loader is synchronous and is not called concurrently, so these scratch buffers are not shared between simultaneous requests.
 - The previous TLS prioritization was incomplete. The earlier diagnostic `G32+` and `S94+` proved that USERTrust ECC and Sectigo E46 were registered, but did not prove that GitHub's issuing CA was registered.
@@ -62,7 +62,7 @@ References:
 - HTTPC's `AddTrustedRootCA` command is documented as forwarding to SSLC's `AddTrustedRootCA`. The documented SSLC root-chain command accepts DER data and adds it to a chain; the documentation does not identify a 35-certificate global limit.
 - 3dbrew's Internet Browser notes a request that adds 48 root certificates. This is evidence against assuming that 35 is a universal API limit, but it does not establish the capacity of every Old 3DS system-software version or every application context.
 - The documented maximum of two RootCertChain objects is a limit on chain objects, not a stated limit of two certificates per HTTP context.
-- The public references reviewed do not document the reported service result `0xD8ADA001`. 3DSML therefore must not label it as a duplicate, malformed-certificate, or capacity error without further evidence.
+- The public references reviewed do not document the reported service result `0xD8A0A001`. 3DSML therefore must not label it as a duplicate, malformed-certificate, or capacity error without further evidence.
 - The current report (5 built-in roots added, 118 PEM blocks decoded, 35 PEM roots added, 83 registration failures, no decode/size failures) shows that Base64 decoding and the app's size guards are not accounting for the 83 failures. It does not, by itself, prove why the system service rejected them.
 - Beta 7 now records the first four failed PEM positions (1-based), decoded DER lengths, and individual service result codes. The Updater and Store TLS popups display these samples so the next console report can distinguish an early capacity cutoff from scattered per-certificate failures.
 - Do not discard certificates, replace the bundle automatically, or weaken TLS verification based on the current counters. First inspect the failure positions and compare their DER lengths/results. A repeated failure beginning at one position would support investigating a resource/capacity limit; failures scattered throughout the file would point toward per-entry behavior. These are diagnostic hypotheses, not confirmed causes.
@@ -81,7 +81,7 @@ References:
 - The user's reported bundle shape (118 PEM blocks, approximately 195 KB) matches the Mozilla-derived bundle dated 2026-10-20: 118 blocks, 200,112 bytes. In that bundle, USERTrust ECC is PEM certificate 31 and Sectigo E46 is certificate 93.
 - This makes USERTrust ECC the critical trust-anchor candidate for the current GitHub chain. E46 is also prioritized as a fallback chain anchor/intermediate candidate, because the 3DS SSL service may have limited path-building behavior.
 - Beta 8 scans the existing Luma bundle's human-readable CA labels, registers USERTrust ECC and Sectigo E46 before the remaining roots, and skips them during the ordinary pass to avoid duplicate registration. It reports their positions and registration status as `G` and `S`.
-- The 3dbrew SSLC documentation says `AddTrustedRootCA` adds the supplied DER data to the root-CA chain without parsing it. The documented maximum of two applies to RootCertChain objects, not the number of certificates in a chain. The exact service registration error `0xD8ADA001` and any per-chain certificate limit remain undocumented.
+- The 3dbrew SSLC documentation says `AddTrustedRootCA` adds the supplied DER data to the root-CA chain without parsing it. The documented maximum of two applies to RootCertChain objects, not the number of certificates in a chain. The exact service registration error `0xD8A0A001` and any per-chain certificate limit remain undocumented.
 - This change is deliberately limited to certificates already present in the user's trusted Mozilla/Luma bundle. It does not download roots, alter the bundle, or disable TLS verification. It is a targeted compatibility workaround and still requires console testing.
 
 External references:
