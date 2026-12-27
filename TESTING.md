@@ -1,5 +1,13 @@
 # 3DSML testing status
 
+## Beta 1 build verification
+
+- [x] GitHub Actions build run 52162981974 completed successfully for commit `d2edd5812e857f6cc03122c22515f39308207f71`.
+- [x] devkitPro installed `3ds-curl`, `3ds-mbedtls`, and `3ds-zlib`; clean build and 3DSX/ELF linking passed.
+- [x] Output verification and artifact upload passed. Artifact ID: `17996634506` (`3DSML-beta10-build`, workflow's existing artifact label).
+- [ ] CIA packaging was skipped because `makerom` is unavailable in the CI container; build a CIA locally if needed.
+- [ ] Physical Original 3DS testing remains outstanding.
+
 ## Beta 1 Store, transfer, updater, and Luma3DS work
 
 - [ ] Confirm Universal-DB catalogue displays more than 24 entries and can navigate the full parsed list.
