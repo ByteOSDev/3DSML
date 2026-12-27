@@ -4,13 +4,16 @@
 
 - [ ] Confirm Store and Updater download calls use the full 16 KiB backing-buffer capacity (not `sizeof` a pointer) and complete multi-megabyte downloads in bounded chunks.
 
-- [ ] Confirm the diagnostic includes `G` (USERTrust ECC) and `S` (Sectigo E46) positions/statuses; E36 is an intermediate expected from the server, not a root-bundle entry.
+- [ ] Confirm the diagnostic includes `G` (USERTrust ECC) and `S` (Sectigo E46 root) positions/statuses; E36 is an intermediate expected from the server, not a root-bundle entry.
 - [ ] Confirm USERTrust ECC and Sectigo E46 are read from the existing Luma3DS CA bundle and submitted before the remaining PEM entries.
 - [ ] Confirm the normal PEM pass does not register either priority root a second time.
 - [ ] Re-run the Updater request. Record the complete TLS diagnostic and confirm whether HTTPS verification succeeds; do not infer success from certificate registration counters alone.
 - [ ] Download the default Universal-DB catalogue in Store; confirm the transfer completes, the catalogue parses, and no crash dump is produced.
 - [ ] Repeat a Store download and an Updater download to check that the static scratch buffers are reset correctly between requests.
 - [ ] Confirm the Store and Updater download paths remain stable with a large transfer and with an interrupted/failed transfer.
+- [ ] Confirm a zero-byte DOWNLOADPENDING read is retried and eventually completes or times out cleanly.
+- [ ] Force HTTP context creation to fail and confirm cleanup does not close an uninitialized context.
+- [ ] Confirm Store TLS and catalogue-parse failures open the same scrollable popup as Updater failures.
 - [ ] Load a UniStore containing escaped quotes, escaped backslashes, newline escapes, and ASCII/non-ASCII `\\uXXXX` values in titles/authors; confirm strings remain bounded and the catalogue does not crash.
 - [ ] Confirm HTTPS certificate verification remains enabled.
 
