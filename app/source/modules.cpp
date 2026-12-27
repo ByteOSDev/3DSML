@@ -86,6 +86,8 @@ namespace
     int settingsItem = 0;
     int updaterSelection = 0;
     bool updatePrompt = false;
+    bool updateRestartPrompt = false;
+    bool updateIgnored = false;
     bool lumaUpdatePrompt = false;
     bool lumaRestorePrompt = false;
     bool networkRepairOpen = false;
@@ -3124,6 +3126,24 @@ namespace Modules
             UI::DrawButton("Restore Luma backup", 12, 175, 296, updaterSelection == 4);
             UI::DrawText(Settings::UpdateMessage(), 18, 207, 0.28f, colors.accentDark);
             UI::DrawText("A Select   X Check 3DSML   B Back", 10, 228, 0.32f, colors.muted);
+            if (updatePrompt)
+            {
+                UI::FillRect(12, 65, 296, 112, colors.line);
+                UI::FillRect(14, 67, 292, 108, colors.panel);
+                UI::DrawText("3DSML update available", 25, 77, 0.55f, colors.ink);
+                UI::DrawText(Settings::UpdateMessage(), 25, 101, 0.34f, colors.muted);
+                UI::DrawText("A Update now", 25, 127, 0.42f, colors.accentDark);
+                UI::DrawText("B Remind me later", 25, 146, 0.42f, colors.ink);
+                UI::DrawText("X Ignore this update", 165, 146, 0.36f, colors.ink);
+            }
+            if (updateRestartPrompt)
+            {
+                UI::FillRect(12, 78, 296, 86, colors.line);
+                UI::FillRect(14, 80, 292, 82, colors.panel);
+                UI::DrawText("Update installed", 25, 91, 0.58f, colors.ink);
+                UI::DrawText("Close and reopen 3DSML to apply it.", 25, 117, 0.37f, colors.muted);
+                UI::DrawText("A Done", 25, 140, 0.42f, colors.accentDark);
+            }
             if (lumaUpdatePrompt)
             {
                 UI::FillRect(18, 70, 284, 105, colors.line);
@@ -3703,10 +3723,21 @@ namespace Modules
                 if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
                 return app;
             }
+            if (updateRestartPrompt)
+            {
+                if (pressed & KEY_A) updateRestartPrompt = false;
+                return app;
+            }
             if (updatePrompt)
             {
                 if (pressed & KEY_B)
                     updatePrompt = false;
+                else if (pressed & KEY_X)
+                {
+                    updatePrompt = false;
+                    updateIgnored = true;
+                    SetStatus("This update ignored until next manual check");
+                }
                 else if (pressed & KEY_A)
                 {
                     updatePrompt = false;
@@ -3714,7 +3745,13 @@ namespace Modules
                     if (!Settings::DownloadLatestUpdate())
                         UI::ShowPopup("Update download failed", Settings::UpdateMessage());
                     else
-                        UI::ShowPopup("Download complete", Settings::UpdateMessage());
+                    {
+                        UI::DrawLoadingScreen("Updater", "Installing the downloaded CIA");
+                        if (!InstallDownloadedUpdate())
+                            UI::ShowPopup("Update installation failed", "The CIA was downloaded but could not be installed. See YACM status.");
+                        else
+                            updateRestartPrompt = true;
+                    }
                 }
                 return app;
             }
@@ -4113,6 +4150,14 @@ namespace Modules
         aptSetHomeAllowed(true);
         StopWav();
         AudioDecoder::Shutdown();
+    }
+
+    bool InstallDownloadedUpdate()
+    {
+        const char* path = Settings::UpdateFilePath();
+        if (!path || !path[0])
+            return false;
+        return InstallCia(path);
     }
 
     bool IsInstallActive()
