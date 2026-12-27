@@ -352,3 +352,14 @@ The Beta 4 feature checklist above covers current PNG conversion, theme previews
 - [ ] Open a diagnostic popup from the launcher and scroll up/down with the Circle Pad; confirm it behaves like D-pad scrolling and stops at the first/last page.
 - [ ] Repeat inside Settings, Updater, and Store; confirm module navigation does not consume Circle Pad popup input.
 - [ ] Confirm A/B still dismisses the popup and ordinary Circle Pad navigation is unchanged when no popup is open.
+
+
+## Beta 3 Store installation checks
+
+- Download a CIA from the Store and verify that the follow-up prompt offers installation or keeping the downloaded CIA.
+- Install the CIA and confirm the title appears in the HOME Menu / installed-title list; verify failure messages if the system title service rejects it.
+- Download a 3DSX and choose Install; verify it is placed under `sdmc:/3ds/<title>/` and is visible in Homebrew Launcher.
+- Choose Keep download and verify the original file remains under `sdmc:/3ds/3DSML/downloads/`.
+- Test both formats, cancellation during download, insufficient SD space, existing destination folders/files, and a second download of the same title.
+- Confirm that Store format switching continues to filter CIA and 3DSX catalogue files independently.
+- Companion assets and optional add-ons are not yet installed by Beta 3; verify the app still launches with the main 3DSX where applicable.
