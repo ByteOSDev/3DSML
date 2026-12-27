@@ -4,6 +4,30 @@
 **Target:** Original Nintendo 3DS (ARMv6K / libctru)  
 **Status:** Source review and CI compile passed on `ab50b6a`; physical Original 3DS network and UI testing remains pending. The battery percentage now uses larger high-contrast text. A shared loading screen is shown before Store, Updater, and Power operations; download progress callbacks continue to provide transfer progress where implemented.
 
+## Beta 9 follow-up: repeated TLS failure and Store catalogue crash
+
+### Findings from the new report and source review
+
+- The uploaded Store crash dump is a compact 244-byte exception record. It does not contain symbol names, so the exact crashing function cannot be proven from the dump alone without the matching ELF/map file.
+- A source-level stack-pressure issue was found in both download paths. Store and Updater each reserved a 16 KiB transfer buffer on the call stack. During the request, the certificate loader nested additional large PEM scratch arrays (8 KiB encoded data plus a 6 KiB DER buffer, and another 8 KiB scan buffer in the nested priority-certificate scan). This can exceed the small 3DS application stack once HTTP/libctru frames are included.
+- The Store and Updater transfer buffers and certificate-loader scratch buffers have been moved to static storage. The loader is synchronous and is not called concurrently, so these scratch buffers are not shared between simultaneous requests.
+- The previous TLS prioritization was incomplete. The earlier diagnostic `G32+` and `S94+` proved that USERTrust ECC and Sectigo E46 were registered, but did not prove that GitHub's issuing CA was registered.
+- Sectigo's current ECC DV hierarchy identifies **Sectigo Public Server Authentication CA DV E36** as the issuing CA under **Sectigo Public Server Authentication Root E46**. The GitHub certificate information observed during this investigation also identifies E36 as the leaf issuer. The loader now prioritizes E36 as well as E46 and USERTrust ECC, all from the existing Luma3DS bundle.
+- New diagnostic field `I<position><status>` reports the E36 issuing certificate. `+` means the certificate was found and accepted by the SSL service, `-` means it was found but registration failed, and `?` means it was not found/decoded.
+- The observed 40 accepted certificates may still indicate a service-side resource limit, but the public 3DS documentation does not establish a universal 40-certificate limit or define `0xD8A0A001`. The new ordering ensures the three certificates in the observed GitHub path are attempted first if a limit exists.
+
+### Security and validation
+
+- HTTPS certificate verification remains enabled. No certificate checks are bypassed, and no certificate is downloaded from the network or embedded as a new trust anchor.
+- Re-test the updater and Store on the Original 3DS. A successful result requires the HTTPS request itself to complete; seeing `I+` alone is not proof that the full server chain verifies.
+- Re-test Store catalogue download and confirm no crash dump is produced. The stack-pressure finding is a strong source-level explanation, not a symbolicated proof of the uploaded crash.
+- If the TLS error persists with `G+`, `S+`, and `I+`, capture the complete diagnostic again; the remaining cause will need a different investigation.
+
+References:
+- [Sectigo: Public Root CAs migration and ECC DV issuing CA](https://www.sectigo.com/sectigo-public-root-cas-migration)
+- [Sectigo: New Public Roots and Issuing CA hierarchy](https://www.sectigo.com/knowledge-base/detail/Sectigo-new-Public-Roots-and-Issuing-CAs-Hierarchy)
+- [3dbrew: HTTP Services and documented HTTP error codes](https://3dbrew.org/wiki/HTTP_Services)
+
 ## Confirmed issues carried forward from beta.13
 
 ### Implemented in this branch
