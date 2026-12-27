@@ -3351,9 +3351,9 @@ namespace Modules
                 else if ((pressed & KEY_A) && settingsItem == 4)
                 {
                     const u32 current = Settings::Current().storeDownloadLimitMiB;
-                    Settings::SetStoreDownloadLimitMiB(current == 0 ? 32 : 0);
+                    Settings::SetStoreDownloadLimitMiB(current == 0 ? Settings::Current().storePreviousLimitMiB : 0);
                     std::snprintf(storeMessage, sizeof(storeMessage), current == 0 ?
-                        "Store size limit set to 32 MiB" : "Store size limit disabled");
+                        "Previous Store size limit restored" : "Store size limit disabled");
                 }
                 else if (pressed & KEY_A)
                 {
