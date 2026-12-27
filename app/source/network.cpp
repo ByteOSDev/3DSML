@@ -8,10 +8,10 @@ namespace
     constexpr const char* LUMA_CA_BUNDLE = "sdmc:/config/ssl/cacert.pem";
     Network::CertificateLoadStats loadStats = {};
 
-    // GitHub's currently observed chain uses Sectigo E36 -> E46 ->
-    // USERTrust ECC. Prioritize the two CA certificates already present in
-    // Mozilla/Luma's trusted bundle so a constrained SSLC store can receive
-    // the relevant chain before less relevant roots.
+    // GitHub's currently observed chain uses Sectigo DV E36 -> E46 ->
+    // USERTrust ECC. Prioritize all three certificates from the existing
+    // Mozilla/Luma bundle so a constrained SSLC store receives the complete
+    // observed path before less relevant roots.
     struct PriorityCertificate
     {
         const char* label;
@@ -25,7 +25,8 @@ namespace
 
     PriorityCertificate priorityCertificates[] = {
         { "USERTrust ECC Certification Authority" },
-        { "Sectigo Public Server Authentication Root E46" }
+        { "Sectigo Public Server Authentication Root E46" },
+        { "Sectigo Public Server Authentication CA DV E36" }
     };
 
     enum class DecodeStatus
@@ -119,8 +120,10 @@ namespace
         }
 
         std::rewind(file);
-        char line[512] = {};
-        char encoded[8192] = {};
+        // These scratch buffers live in static storage: nested certificate
+        // loading plus the caller's transfer buffer can exceed the 3DS stack.
+        static char line[512] = {};
+        static char encoded[8192] = {};
         size_t encodedSize = 0;
         unsigned pemIndex = 0;
         int pendingPriority = -1;
@@ -228,6 +231,9 @@ namespace
         loadStats.githubIntermediatePosition = priorityCertificates[1].pemIndex;
         loadStats.githubIntermediateFound = priorityCertificates[1].found;
         loadStats.githubIntermediateAdded = priorityCertificates[1].added;
+        loadStats.githubIssuingPosition = priorityCertificates[2].pemIndex;
+        loadStats.githubIssuingFound = priorityCertificates[2].found;
+        loadStats.githubIssuingAdded = priorityCertificates[2].added;
     }
 
     void SortFailureSamples()
@@ -260,12 +266,14 @@ namespace
         FindPriorityCertificates(file);
         AddPriorityCertificates(context);
 
-        char line[512] = {};
-        char encoded[8192] = {};
+        // Keep the PEM parser's large work buffers off the limited 3DS stack.
+        // This loader is synchronous and is never called concurrently.
+        static char line[512] = {};
+        static char encoded[8192] = {};
+        static u8 der[6144] = {};
         size_t encodedSize = 0;
         bool insideCertificate = false;
         bool encodedTooLarge = false;
-        u8 der[6144] = {};
 
         while (std::fgets(line, sizeof(line), file))
         {
@@ -357,7 +365,7 @@ namespace Network
             return;
 
         const int written = std::snprintf(output, capacity,
-            "TLS %08lX B%u-%u P%u/%u/%u D%u O%u A%u E%08lX G%u%c S%u%c%s",
+            "TLS %08lX B%u-%u P%u/%u/%u D%u O%u A%u E%08lX G%u%c S%u%c I%u%c%s",
             static_cast<unsigned long>(requestResult),
             loadStats.builtInCertificatesAdded, loadStats.builtInAddFailures,
             loadStats.pemCertificatesAdded, loadStats.pemCertificatesDecoded,
@@ -370,6 +378,9 @@ namespace Network
             loadStats.githubIntermediatePosition,
             !loadStats.githubIntermediateFound ? '?' :
                 (loadStats.githubIntermediateAdded ? '+' : '-'),
+            loadStats.githubIssuingPosition,
+            !loadStats.githubIssuingFound ? '?' :
+                (loadStats.githubIssuingAdded ? '+' : '-'),
             loadStats.bundleAvailable ? "" : " NOFILE");
         if (written < 0 || static_cast<std::size_t>(written) >= capacity)
             return;
