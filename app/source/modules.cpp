@@ -89,7 +89,6 @@ namespace
     int updaterSelection = 0;
     bool updatePrompt = false;
     bool updateRestartPrompt = false;
-    bool updateIgnored = false;
     bool lumaUpdatePrompt = false;
     bool lumaRestorePrompt = false;
     bool networkRepairOpen = false;
@@ -3798,7 +3797,6 @@ namespace Modules
                 else if (pressed & KEY_X)
                 {
                     updatePrompt = false;
-                    updateIgnored = true;
                     SetStatus("This update ignored until next manual check");
                 }
                 else if (pressed & KEY_A)
