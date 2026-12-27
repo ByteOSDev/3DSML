@@ -183,7 +183,7 @@ namespace ThemeQR
         }
 
         if (!success)
-            Error(error, errorSize, "QR did not contain a supported HTTPS URL");
+            Error(error, errorSize, "QR did not contain readable text");
 
     cleanup:
         if (capturing)
