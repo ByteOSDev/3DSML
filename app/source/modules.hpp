@@ -9,6 +9,7 @@ namespace Modules
     void UpdateAudio();
     void Shutdown();
     bool IsInstallActive();
+    bool InstallDownloadedUpdate();
     void DrawTop(Launcher::App app, const char* path);
     void Draw(Launcher::App app, const char* path);
     Launcher::App Update(Launcher::App app, u32 pressed, bool touchPressed,
