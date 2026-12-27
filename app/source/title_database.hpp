@@ -1,6 +1,7 @@
 #pragma once
 
 #include <3ds.h>
+#include <cstddef>
 #include <cstring>
 
 namespace TitleDatabase
