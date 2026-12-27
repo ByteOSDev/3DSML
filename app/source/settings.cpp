@@ -14,7 +14,7 @@ namespace
 {
     constexpr const char* SETTINGS_PATH = "sdmc:/3ds/3DSML/settings.cfg";
     constexpr u32 SETTINGS_MAGIC = 0x334D4C53;
-    constexpr u8 SETTINGS_VERSION = 9;
+    constexpr u8 SETTINGS_VERSION = 10;
     constexpr const char* RELEASES_URL =
         "https://api.github.com/repos/ByteOSDev/3DSML/releases?per_page=10";
     constexpr const char* LATEST_STABLE_URL =
@@ -36,6 +36,14 @@ namespace
         u8 extensiveErrors;
         u32 storeDownloadLimitMiB;
         u32 storePreviousLimitMiB;
+        u32 yacmListingLimit;
+    };
+    struct LegacyDiskStateV9
+    {
+        u32 magic; u8 version; u8 theme; u8 animations; u8 lastApp;
+        u8 updatePrereleases; u8 autoCheckUpdates; u8 layout; u8 gridRows;
+        u8 iconSpacing; u8 moduleThemes[9]; u8 extensiveErrors;
+        u32 storeDownloadLimitMiB; u32 storePreviousLimitMiB;
     };
     struct LegacyDiskStateV8
     {
@@ -100,7 +108,7 @@ namespace
         u8 animations;
         u8 lastApp;
     };
-    Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0, 0, 32 };
+    Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0, 0, 32, 0 };
     char updateMessage[1024] = "Not checked";
     char latestTag[32] = {};
     bool updateAvailable = false;
@@ -138,10 +146,30 @@ namespace Settings
             state.extensiveErrors = disk.extensiveErrors != 0;
             state.storeDownloadLimitMiB = disk.storeDownloadLimitMiB <= 4096 ? disk.storeDownloadLimitMiB : 0;
             state.storePreviousLimitMiB = disk.storePreviousLimitMiB >= 1 && disk.storePreviousLimitMiB <= 4096 ? disk.storePreviousLimitMiB : 32;
+            state.yacmListingLimit = disk.yacmListingLimit <= 100000 ? disk.yacmListingLimit : 0;
         }
         else
         {
             std::rewind(file);
+            LegacyDiskStateV9 legacyV9 = {};
+            if (fileSize == static_cast<long>(sizeof(legacyV9)) &&
+                std::fread(&legacyV9, sizeof(legacyV9), 1, file) == 1 &&
+                legacyV9.magic == SETTINGS_MAGIC && legacyV9.version == 9)
+            {
+                if (legacyV9.theme < static_cast<u8>(Theme::Count)) state.theme = static_cast<Theme>(legacyV9.theme);
+                state.animations = legacyV9.animations != 0;
+                state.lastApp = legacyV9.lastApp < 8 ? legacyV9.lastApp : 0;
+                state.updatePrereleases = legacyV9.updatePrereleases != 0;
+                state.autoCheckUpdates = legacyV9.autoCheckUpdates != 0;
+                if (legacyV9.layout < static_cast<u8>(Layout::Count)) state.layout = static_cast<Layout>(legacyV9.layout);
+                state.gridRows = legacyV9.gridRows >= 1 && legacyV9.gridRows <= 3 ? legacyV9.gridRows : 3;
+                state.iconSpacing = legacyV9.iconSpacing == 8 || legacyV9.iconSpacing == 16 ? legacyV9.iconSpacing : 12;
+                for (unsigned i = 0; i < 9; ++i) state.moduleThemes[i] = legacyV9.moduleThemes[i] < static_cast<u8>(Theme::Count) || legacyV9.moduleThemes[i] == 255 ? legacyV9.moduleThemes[i] : 255;
+                state.extensiveErrors = legacyV9.extensiveErrors != 0;
+                state.storeDownloadLimitMiB = legacyV9.storeDownloadLimitMiB <= 4096 ? legacyV9.storeDownloadLimitMiB : 0;
+                state.storePreviousLimitMiB = legacyV9.storePreviousLimitMiB >= 1 && legacyV9.storePreviousLimitMiB <= 4096 ? legacyV9.storePreviousLimitMiB : 32;
+            }
+            else std::rewind(file);
             LegacyDiskStateV8 legacyV8 = {};
             if (fileSize == static_cast<long>(sizeof(legacyV8)) &&
                 std::fread(&legacyV8, sizeof(legacyV8), 1, file) == 1 &&
@@ -301,7 +329,8 @@ namespace Settings
             { state.moduleThemes[0], state.moduleThemes[1], state.moduleThemes[2], state.moduleThemes[3], state.moduleThemes[4], state.moduleThemes[5], state.moduleThemes[6], state.moduleThemes[7], state.moduleThemes[8] },
             static_cast<unsigned char>(state.extensiveErrors ? 1 : 0),
             state.storeDownloadLimitMiB,
-            state.storePreviousLimitMiB
+            state.storePreviousLimitMiB,
+            state.yacmListingLimit
         };
         if (std::fwrite(&disk, sizeof(disk), 1, file) != 1)
         {
@@ -1029,6 +1058,12 @@ namespace Settings
         if (hadTarget) std::remove(oldPath);
         std::snprintf(updateMessage, sizeof(updateMessage), "Restored boot.firm from %s", newest);
         return true;
+    }
+
+    void SetYacmListingLimit(u32 limit)
+    {
+        state.yacmListingLimit = limit > 100000 ? 100000 : limit;
+        Save();
     }
 
     const char* UpdateMessage()
