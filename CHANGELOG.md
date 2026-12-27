@@ -13,7 +13,8 @@
 
 ### Beta 9 follow-up fixes
 - Prioritize Sectigo Public Server Authentication CA DV E36 in addition to Sectigo E46 and USERTrust ECC. The earlier `G+`/`S+` diagnostic did not confirm that the E36 issuing CA was registered; the new `I` field reports it separately.
-- Move large certificate-loader scratch buffers and Store/Updater 16 KiB transfer buffers out of the limited 3DS stack to address a likely stack-exhaustion cause of the Store catalogue-download crash.
+- Move large certificate-loader scratch buffers and Store/Updater 16 KiB transfer buffers out of the limited 3DS stack to address the symbolicated Store catalogue-download crash path.
+- Fix UniStore JSON string escape handling so escaped quotes, backslashes, and common Unicode escapes no longer truncate or corrupt catalogue fields.
 - Keep HTTPS certificate verification enabled. These changes require on-console verification and do not claim the TLS issue is fixed until the updater request succeeds.
 
 ### Networking status
