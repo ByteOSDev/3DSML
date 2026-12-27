@@ -3319,6 +3319,17 @@ namespace Modules
                 }
                 return app;
             }
+            // B returns to the YACM hub from every tool section. The browser,
+            // queue, and title-details views keep their own deeper back behavior.
+            if ((pressed & KEY_B) && yacmView != VIEW_BROWSER &&
+                yacmView != VIEW_QUEUE)
+            {
+                if (yacmView == VIEW_TITLES && titleDetails)
+                    titleDetails = false;
+                else
+                    yacmView = VIEW_START;
+                return app;
+            }
             if (yacmView == VIEW_START)
             {
                 if (pressed & KEY_UP && yacmStartSelection > 0) --yacmStartSelection;
