@@ -84,6 +84,7 @@ namespace
     int settingsItem = 0;
     int updaterSelection = 0;
     bool updatePrompt = false;
+    bool lumaUpdatePrompt = false;
     bool networkRepairOpen = false;
     bool networkRepairChecked = false;
     bool networkRepairClockOk = false;
@@ -2937,9 +2938,18 @@ namespace Modules
             std::snprintf(channelLabel, sizeof(channelLabel), "Channel: %s",
                 Settings::UpdateChannelName());
             UI::DrawButton(channelLabel, 12, 76, 296, updaterSelection == 1);
-            UI::DrawButton("Network repair", 12, 109, 296, updaterSelection == 2);
+            UI::DrawButton("Update Luma3DS", 12, 109, 296, updaterSelection == 2);
+            UI::DrawButton("Network repair", 12, 142, 296, updaterSelection == 3);
             UI::DrawText(Settings::UpdateMessage(), 18, 151, 0.33f, colors.accentDark);
             UI::DrawText("A Select   X Check 3DSML   B Back", 10, 219, 0.36f, colors.muted);
+            if (lumaUpdatePrompt)
+            {
+                UI::FillRect(18, 70, 284, 105, colors.line);
+                UI::FillRect(20, 72, 280, 101, colors.panel);
+                UI::DrawText("Update Luma3DS?", 32, 84, 0.58f, colors.ink);
+                UI::DrawText("Replaces SD:/boot.firm only.", 32, 112, 0.38f, colors.muted);
+                UI::DrawText("A Update   B Cancel", 32, 146, 0.46f, colors.accentDark);
+            }
             if (updatePrompt)
             {
                 UI::FillRect(18, 70, 284, 94, colors.line);
@@ -3502,8 +3512,20 @@ namespace Modules
                 }
                 return app;
             }
+            if (lumaUpdatePrompt)
+            {
+                if (pressed & KEY_B) lumaUpdatePrompt = false;
+                else if (pressed & KEY_A)
+                {
+                    lumaUpdatePrompt = false;
+                    UI::DrawLoadingScreen("Luma3DS updater", "Downloading and validating boot.firm");
+                    if (!Settings::DownloadLumaUpdate()) UI::ShowPopup("Luma3DS update failed", Settings::UpdateMessage());
+                    else UI::ShowPopup("Luma3DS updated", Settings::UpdateMessage());
+                }
+                return app;
+            }
             if (pressed & KEY_UP && updaterSelection > 0) --updaterSelection;
-            if (pressed & KEY_DOWN && updaterSelection < 2) ++updaterSelection;
+            if (pressed & KEY_DOWN && updaterSelection < 3) ++updaterSelection;
             if (pressed & KEY_A && updaterSelection == 0)
             {
                 UI::DrawLoadingScreen("Updater", "Checking 3DSML releases");
@@ -3516,7 +3538,8 @@ namespace Modules
             }
             if (pressed & KEY_A && updaterSelection == 1)
                 Settings::ToggleUpdateChannel();
-            if (pressed & KEY_A && updaterSelection == 2)
+            if (pressed & KEY_A && updaterSelection == 2) lumaUpdatePrompt = true;
+            if (pressed & KEY_A && updaterSelection == 3)
             {
                 networkRepairOpen = true;
                 networkRepairHelp = 0;
