@@ -13,9 +13,9 @@
 - The local socket service is shared between libcurl and YACM nearby transfers to avoid conflicting SOC initializations.
 
 ### Validation
-- The GitHub Actions build must confirm the new 3DS curl/mbedTLS dependencies compile and link.
+- GitHub Actions run 52158290641 passed with 3ds-curl, 3ds-mbedtls, and 3ds-zlib installed; it compiled and linked the 3DSX and ELF. CIA packaging was skipped because makerom is absent from the CI image.
 - Original 3DS testing is still required for GitHub release discovery, redirected CIA downloads, Universal-DB catalogue downloads, CA-bundle compatibility, and nearby transfer after curl initialization.
-- A successful build does not establish that the on-console TLS handshake or certificate verification succeeds.
+- The successful cross-build does not establish that the on-console TLS handshake or certificate verification succeeds.
 
 ## 0.4.0 Beta 9 — v0.4.0-beta.9
 

@@ -2,7 +2,7 @@
 
 ## Beta 10 libcurl/mbedTLS networking
 
-- [ ] Build with devkitPro packages 3ds-curl, 3ds-mbedtls, and 3ds-zlib; confirm the 3DSX and ELF link successfully.
+- [x] CI build with devkitPro packages 3ds-curl, 3ds-mbedtls, and 3ds-zlib; 3DSX and ELF compiled and linked successfully (run 52158290641). CIA packaging was skipped because makerom is unavailable in the CI image.
 - [ ] Confirm Settings > General contains Extensive errors, defaults to On for migrated/new settings, toggles with A, and persists after restarting 3DSML.
 - [ ] With Extensive errors On, force a network failure and confirm the scrollable popup includes CURL, HTTP, TLS_VERIFY, REDIRECTS, BYTES, CONTENT_LENGTH, ABORTED, ERROR, and URL fields.
 - [ ] Turn Extensive errors Off and repeat; confirm the popup shows a concise error without the expanded diagnostic block.

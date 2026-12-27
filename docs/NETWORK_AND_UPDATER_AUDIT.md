@@ -6,11 +6,11 @@
 - TLS peer verification and hostname verification are explicitly enabled. The existing Luma3DS PEM bundle is passed as CURLOPT_CAINFO; the client refuses non-HTTPS URLs and permits HTTPS redirects only.
 - A Settings > General > Extensive errors preference controls whether request failures show curl/HTTP/TLS verification/redirect/byte-count/effective-URL diagnostics or a concise error.
 - A shared 1 MiB SOC buffer is initialized once and reused by libcurl and YACM nearby transfers. SOC is intentionally not torn down between requests.
-- This is a source-level transport change, not proof of success. Validate CA bundle parsing, GitHub API requests, release-asset redirects, Store catalogue downloads, memory use, and local socket transfers on an Original 3DS. Do not mark TLS fixed until those tests pass.
+- The CI cross-build passed, but this is not proof of on-console network success. Validate CA bundle parsing, GitHub API requests, release-asset redirects, Store catalogue downloads, memory use, and local socket transfers on an Original 3DS. Do not mark TLS fixed until those tests pass.
 
 **Audit date:** 2026-12-27  
 **Target:** Original Nintendo 3DS (ARMv6K / libctru)  
-**Status:** Beta 10 replaces the Updater and Store httpc request paths with libcurl/mbedTLS and adds selectable extensive network diagnostics. CI compilation and physical Original 3DS validation are pending.
+**Status:** Beta 10 replaces the Updater and Store httpc request paths with libcurl/mbedTLS and adds selectable extensive network diagnostics. CI run 52158290641 passed and produced the 3DSX/ELF; physical Original 3DS validation is pending.
 
 ## Beta 9 follow-up: repeated TLS failure and Store catalogue crash
 
