@@ -28,11 +28,11 @@ namespace Network
         unsigned failureSampleCount = 0;
         CertificateFailureSample failureSamples[4] = {};
         unsigned githubRootPosition = 0;
-        unsigned githubIntermediatePosition = 0;
+        unsigned sectigoRootPosition = 0;
         bool githubRootFound = false;
         bool githubRootAdded = false;
-        bool githubIntermediateFound = false;
-        bool githubIntermediateAdded = false;
+        bool sectigoRootFound = false;
+        bool sectigoRootAdded = false;
         bool bundleAvailable = false;
     };
 
