@@ -2332,7 +2332,7 @@ namespace
 
     const char* TitleDisplayName(const InstalledTitle& title)
     {
-        const char* name = TitleDatabase::FindTitleName(title.titleId, title.productCode);
+        const char* name = TitleDatabase::FindTitleName(title.titleId);
         return name ? name : TitleCategoryName(title.titleId);
     }
 
