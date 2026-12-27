@@ -13,7 +13,7 @@
 
 ### Beta 9 follow-up fixes
 - Fix a transfer-chunk sizing bug in both Store and Updater: `sizeof(buffer)` measured the pointer (4 bytes on 3DS) instead of the 16 KiB backing array. Downloads now pass the actual array capacity to `httpcDownloadData`, restoring intended chunked transfer throughput and avoiding pathological tiny reads.
-- Prioritize Sectigo Public Server Authentication CA DV E36 in addition to Sectigo E46 and USERTrust ECC. The earlier `G+`/`S+` diagnostic did not confirm that the E36 issuing CA was registered; the new `I` field reports it separately.
+- Correct the certificate-chain model: Sectigo DV E36 is an intermediate CA, not a trust root in the Luma CA bundle. Stop treating its expected absence from `cacert.pem` as a missing root or attempting to add it as one. The server is responsible for sending its intermediate chain.
 - Move large certificate-loader scratch buffers and Store/Updater 16 KiB transfer buffers out of the limited 3DS stack to address the symbolicated Store catalogue-download crash path.
 - Fix UniStore JSON string escape handling so escaped quotes, backslashes, and common Unicode escapes no longer truncate or corrupt catalogue fields.
 - Keep HTTPS certificate verification enabled. These changes require on-console verification and do not claim the TLS issue is fixed until the updater request succeeds.
