@@ -150,7 +150,7 @@ namespace
         char version[20];
         char fileUrl[192];
     };
-    constexpr int MAX_STORE_ENTRIES = 256;
+    constexpr int MAX_STORE_ENTRIES = 512;
     StoreEntry storeEntries[MAX_STORE_ENTRIES] = {};
     int storeEntryCount = 0;
     constexpr int MAX_STORE_QUEUE = 16;
@@ -966,6 +966,7 @@ namespace
             return false;
         }
         installActive = true;
+        ScreenOffGuard screenOff;
         aptSetHomeAllowed(false);
         SetStatus("Installing CIA; hold B to cancel");
         u64 offset = 0;
@@ -1065,6 +1066,7 @@ namespace
 
     void SendNearbyCia()
     {
+        ScreenOffGuard screenOff;
         if (selectedEntry >= entryCount || entries[selectedEntry].directory ||
             !IsCia(entries[selectedEntry].name))
         {
@@ -1170,6 +1172,7 @@ namespace
 
     void ReceiveNearbyCia()
     {
+        ScreenOffGuard screenOff;
         if (!StartSoc())
         {
             SetStatus("Network service unavailable");
