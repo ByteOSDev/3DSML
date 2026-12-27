@@ -26,8 +26,6 @@ Scan the matching code with the Nintendo 3DS browser or download and transfer wi
   <a href="https://github.com/ByteOSDev/3DSML/releases/download/b0.4_9/3DSML_b0.4-9.cia">Download 3DSML_b0.4-9.cia</a>
 </p>
 
-> These QR codes encode the planned Beta 9 release asset URLs. They will resolve only after the `b0.4_9` release and matching 3DSX/CIA assets are published.
-
 ### 3DSML Beta 0.4-8 — 0.4.0-beta.8
 
 **Homebrew Launcher — 3DSX**
