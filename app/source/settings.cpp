@@ -377,7 +377,7 @@ namespace Settings
     }
 
     struct UpdateProgressState { unsigned long long lastBytes=0; u64 lastTime=0; double bytesPerSecond=0.0; };
-    struct UpdateScreenOffGuard { UpdateScreenOffGuard() { aptSetSleepAllowed(false); } ~UpdateScreenOffGuard() { aptSetSleepAllowed(true); } };
+    struct UpdateScreenOffGuard { bool previous; UpdateScreenOffGuard() : previous(aptIsSleepAllowed()) { aptSetSleepAllowed(false); } ~UpdateScreenOffGuard() { aptSetSleepAllowed(previous); } };
 
     static void DrawUpdateProgress(u32 downloaded, u32 total, unsigned etaSeconds)
     {
@@ -390,7 +390,7 @@ namespace Settings
         C2D_SceneBegin(UI::TopTarget());
         UI::SetStereoOffset(-stereoDepth);
         UI::DrawStatusBar();
-        UI::DrawText("3DSML update", 18, 52, 0.82f, colors.ink);
+        UI::DrawText("System updater", 18, 52, 0.82f, colors.ink);
         UI::DrawText("Downloading update package", 18, 91, 0.48f, colors.muted);
         C2D_SceneBegin(UI::TopRightTarget());
         UI::SetStereoOffset(stereoDepth);
