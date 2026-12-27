@@ -193,7 +193,7 @@ int main(int, char**)
     u64 nextAutoCheckTime = 0;
     bool updatePromptActive = false;
     bool updateRestartPrompt = false;
-    bool updateIgnoredThisSession = false;
+    char ignoredUpdateTag[32] = {};
     char yacmPath[192] = "sdmc:/";
 
     while (aptMainLoop())
@@ -213,7 +213,7 @@ int main(int, char**)
         {
             nextAutoCheckTime = now + 5ULL * 60ULL * 1000ULL;
             if (Settings::CheckForUpdates() && Settings::UpdateAvailable() &&
-                !updateIgnoredThisSession)
+                std::strcmp(Settings::LatestTag(), ignoredUpdateTag) != 0)
                 updatePromptActive = true;
         }
 
@@ -230,7 +230,7 @@ int main(int, char**)
             else if (pressed & KEY_X)
             {
                 updatePromptActive = false;
-                updateIgnoredThisSession = true;
+                std::snprintf(ignoredUpdateTag, sizeof(ignoredUpdateTag), "%s", Settings::LatestTag());
             }
             else if (pressed & KEY_A)
             {
