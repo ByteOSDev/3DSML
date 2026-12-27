@@ -150,9 +150,12 @@ namespace
         char version[20];
         char fileUrl[192];
     };
-    constexpr int MAX_STORE_ENTRIES = 24;
+    constexpr int MAX_STORE_ENTRIES = 256;
     StoreEntry storeEntries[MAX_STORE_ENTRIES] = {};
     int storeEntryCount = 0;
+    constexpr int MAX_STORE_QUEUE = 16;
+    int storeQueue[MAX_STORE_QUEUE] = {};
+    int storeQueueCount = 0;
     int storeSelected = 0;
     int storeScroll = 0;
     int storeFormat = 0; // 0 = 3DSX, 1 = CIA
@@ -388,7 +391,9 @@ namespace
     }
 
 
-    void DrawStoreTransferProgress(const char*, u32 downloaded, u32 total)
+    struct TransferProgressState { unsigned long long lastBytes=0; u64 lastTime=0; double bytesPerSecond=0.0; };
+
+    void DrawStoreTransferProgress(const char*, u32 downloaded, u32 total, unsigned etaSeconds)
     {
         const UI::Palette& colors = UI::Colors();
         char sizeText[64] = {};
@@ -416,8 +421,14 @@ namespace
             fraction = static_cast<float>((downloaded / 16384) % 8 + 1) / 10.0f;
         UI::FillRect(18, 112, 284.0f * fraction, 14, colors.accent);
         UI::DrawText(sizeText, 18, 145, 0.42f, colors.ink);
-        UI::DrawText(total ? "Receiving data..." : "Receiving data (size unknown)...",
-            18, 172, 0.36f, colors.muted);
+        char etaText[64] = {};
+        if (total && etaSeconds < 86400)
+            std::snprintf(etaText, sizeof(etaText), "Approx. %u:%02u remaining",
+                etaSeconds / 60, etaSeconds % 60);
+        else
+            std::snprintf(etaText, sizeof(etaText), total ? "Estimating time remaining..." : "Waiting for server size...");
+        UI::DrawText(etaText, 18, 172, 0.38f, colors.muted);
+        UI::DrawText("Hold B to cancel", 18, 198, 0.38f, colors.accentDark);
         UI::EndFrame();
     }
 
@@ -427,6 +438,8 @@ namespace
         u32 downloaded;
         bool writeFailed;
         const char* outputPath;
+        TransferProgressState progress;
+        bool cancelled;
     };
 
     bool WriteStoreFile(void* opaque, const u8* data, std::size_t size)
@@ -438,9 +451,36 @@ namespace
             return false;
         }
         sink->downloaded += static_cast<u32>(size);
-        DrawStoreTransferProgress(sink->outputPath, sink->downloaded, 0);
         return true;
     }
+
+    bool StoreTransferProgress(void* opaque, unsigned long long downloaded, unsigned long long total)
+    {
+        StoreFileSink* sink = static_cast<StoreFileSink*>(opaque);
+        if (!sink) return false;
+        hidScanInput();
+        if (hidKeysHeld() & KEY_B) { sink->cancelled = true; return false; }
+        const u64 now = osGetTime();
+        if (now - sink->progress.lastTime >= 500 || downloaded == total)
+        {
+            if (sink->progress.lastTime && now > sink->progress.lastTime && downloaded > sink->progress.lastBytes)
+            {
+                const double instant = static_cast<double>(downloaded - sink->progress.lastBytes) * 1000.0 /
+                    static_cast<double>(now - sink->progress.lastTime);
+                sink->progress.bytesPerSecond = sink->progress.bytesPerSecond > 0.0 ?
+                    sink->progress.bytesPerSecond * 0.65 + instant * 0.35 : instant;
+            }
+            sink->progress.lastBytes = downloaded; sink->progress.lastTime = now;
+            unsigned eta = 86400;
+            if (total > downloaded && sink->progress.bytesPerSecond > 1.0)
+                eta = static_cast<unsigned>((total - downloaded) / sink->progress.bytesPerSecond);
+            DrawStoreTransferProgress(sink->outputPath, static_cast<u32>(downloaded),
+                total > 0 ? static_cast<u32>(total) : 0, eta);
+        }
+        return true;
+    }
+
+    struct ScreenOffGuard { ScreenOffGuard() { aptSetSleepAllowed(false); } ~ScreenOffGuard() { aptSetSleepAllowed(true); } };
 
     bool DownloadStoreFile(const char* url, const char* outputPath)
     {
@@ -455,10 +495,17 @@ namespace
             return false;
         }
 
-        StoreFileSink sink = { file, 0, false, outputPath };
+        StoreFileSink sink = { file, 0, false, outputPath, {}, false };
         HttpClient::Diagnostics diagnostics = {};
-        const bool requestOk = HttpClient::Get(url, "3DSML Store",
-            MAX_STORE_DOWNLOAD, WriteStoreFile, &sink, &diagnostics);
+        bool requestOk = false;
+        {
+            ScreenOffGuard screenOff;
+            aptSetHomeAllowed(false);
+            requestOk = HttpClient::Get(url, "3DSML Store",
+                MAX_STORE_DOWNLOAD, WriteStoreFile, &sink, &diagnostics,
+                StoreTransferProgress, &sink);
+            aptSetHomeAllowed(true);
+        }
         if (std::fclose(file) != 0)
             sink.writeFailed = true;
 
@@ -474,6 +521,8 @@ namespace
 
         if (success)
             std::snprintf(storeMessage, sizeof(storeMessage), "Download complete");
+        else if (sink.cancelled)
+            std::snprintf(storeMessage, sizeof(storeMessage), "Download cancelled; partial file removed");
         else if (sink.writeFailed)
             std::snprintf(storeMessage, sizeof(storeMessage), "SD card write failed; partial file removed");
         else
@@ -615,8 +664,12 @@ namespace
             std::snprintf(storeMessage, sizeof(storeMessage), "Download a catalog first");
             return;
         }
-        constexpr unsigned CATALOG_LIMIT = 2 * 1024 * 1024;
-        char* data = static_cast<char*>(std::malloc(CATALOG_LIMIT + 1));
+        constexpr unsigned CATALOG_LIMIT = 4 * 1024 * 1024;
+        if (std::fseek(file, 0, SEEK_END) != 0) { std::fclose(file); storeLoaded = false; std::snprintf(storeMessage, sizeof(storeMessage), "Cannot inspect catalog size"); storeErrorPending = true; return; }
+        const long catalogSize = std::ftell(file);
+        if (catalogSize <= 0 || static_cast<unsigned long>(catalogSize) > CATALOG_LIMIT) { std::fclose(file); storeLoaded = false; std::snprintf(storeMessage, sizeof(storeMessage), "Catalog is empty or exceeds 4 MiB"); storeErrorPending = true; return; }
+        std::rewind(file);
+        char* data = static_cast<char*>(std::malloc(static_cast<size_t>(catalogSize) + 1));
         if (!data)
         {
             std::fclose(file);
@@ -625,10 +678,10 @@ namespace
             storeErrorPending = true;
             return;
         }
-        const size_t length = std::fread(data, 1, CATALOG_LIMIT, file);
+        const size_t length = std::fread(data, 1, static_cast<size_t>(catalogSize), file);
         std::fclose(file);
         data[length] = '\0';
-        if (length == CATALOG_LIMIT)
+        if (length != static_cast<size_t>(catalogSize))
         {
             std::free(data);
             storeLoaded = false;
@@ -663,7 +716,7 @@ namespace
         }
         const char* cursor = array + 1;
         const char* end = data + length;
-        while (storeEntryCount < MAX_STORE_ENTRIES && cursor < end)
+        while (cursor < end)
         {
             while (cursor < end && (*cursor == ' ' || *cursor == '\t' ||
                 *cursor == '\r' || *cursor == '\n' || *cursor == ','))
@@ -701,14 +754,15 @@ namespace
                 }
                 search = fileKey + 6;
             }
-            if (entry.title[0] && entry.fileUrl[0])
+            if (entry.title[0] && entry.fileUrl[0] && storeEntryCount < MAX_STORE_ENTRIES)
                 storeEntries[storeEntryCount++] = entry;
             cursor = objectEnd;
         }
         std::free(data);
         storeLoaded = storeEntryCount > 0;
         std::snprintf(storeMessage, sizeof(storeMessage), storeLoaded ?
-            "%d homebrew entries" : "No matching downloads", storeEntryCount);
+            "%d entries%s" : "No matching downloads", storeEntryCount,
+            storeEntryCount == MAX_STORE_ENTRIES ? " (display limit reached)" : "");
         if (!storeLoaded)
             storeErrorPending = true;
     }
@@ -743,6 +797,28 @@ namespace
         std::snprintf(storeMessage, sizeof(storeMessage), "Downloading %s", entry.title);
         if (!DownloadStoreFile(entry.fileUrl, output))
             storeErrorPending = true;
+    }
+
+    bool QueueSelectedStoreEntry()
+    {
+        if (!storeLoaded || storeSelected < 0 || storeSelected >= storeEntryCount) return false;
+        if (storeQueueCount >= MAX_STORE_QUEUE) { std::snprintf(storeMessage, sizeof(storeMessage), "Download queue is full"); return false; }
+        for (int i=0;i<storeQueueCount;++i) if (storeQueue[i] == storeSelected) { std::snprintf(storeMessage, sizeof(storeMessage), "Already in download queue"); return false; }
+        storeQueue[storeQueueCount++] = storeSelected;
+        std::snprintf(storeMessage, sizeof(storeMessage), "Queued %s (%d)", storeEntries[storeSelected].title, storeQueueCount);
+        return true;
+    }
+
+    void ProcessStoreQueue()
+    {
+        if (storeQueueCount <= 0) { std::snprintf(storeMessage, sizeof(storeMessage), "Download queue is empty"); return; }
+        storeSelected = storeQueue[0];
+        DownloadSelectedStoreEntry();
+        if (!storeErrorPending)
+        {
+            for (int i=1;i<storeQueueCount;++i) storeQueue[i-1]=storeQueue[i];
+            --storeQueueCount;
+        }
     }
 
     void DownloadDefaultStore()
@@ -787,8 +863,9 @@ namespace
     void DrawStore(const UI::Palette& colors)
     {
         UI::DrawText("Store", 18, 18, 0.72f, colors.ink);
-        UI::DrawText(storeFormat == 0 ? "3DSX downloads" : "CIA downloads", 18, 45,
-            0.42f, colors.accentDark);
+        char queueLabel[40] = {};
+        std::snprintf(queueLabel, sizeof(queueLabel), "%s | Queue: %d", storeFormat == 0 ? "3DSX" : "CIA", storeQueueCount);
+        UI::DrawText(queueLabel, 18, 45, 0.46f, colors.accentDark);
         if (!storeLoaded)
         {
             UI::DrawText("A Download Universal-DB", 16, 84, 0.42f, colors.ink);
@@ -796,21 +873,21 @@ namespace
         }
         else
         {
-            for (int index = storeScroll; index < storeEntryCount && index < storeScroll + 10; ++index)
+            for (int index = storeScroll; index < storeEntryCount && index < storeScroll + 8; ++index)
             {
                 const StoreEntry& entry = storeEntries[index];
-                const float y = 65 + (index - storeScroll) * 14;
+                const float y = 66 + (index - storeScroll) * 17;
                 if (index == storeSelected)
                     UI::DrawSelection(8, y - 2, 304, 15);
-                UI::DrawText(entry.title, 14, y, 0.34f,
+                UI::DrawText(entry.title, 14, y, 0.42f,
                     index == storeSelected ? colors.panel : colors.ink);
-                UI::DrawText(entry.version, 238, y, 0.30f,
+                UI::DrawText(entry.version, 238, y, 0.36f,
                     index == storeSelected ? colors.panel : colors.muted);
             }
         }
-        UI::DrawText(storeMessage, 16, 205, 0.34f, colors.accentDark);
-        UI::DrawText("A Download   Y 3DSX/CIA   X Catalog   B Back", 10, 219,
-            0.30f, colors.muted);
+        UI::DrawText(storeMessage, 16, 202, 0.38f, colors.accentDark);
+        UI::DrawText("A Queue  L Download next  Y Format  X Catalog  B Back", 8, 219,
+            0.31f, colors.muted);
     }
 
     void DrawHelp(const UI::Palette& colors)
@@ -3667,8 +3744,10 @@ namespace Modules
             if (pressed & KEY_DOWN && storeSelected + 1 < storeEntryCount)
             {
                 ++storeSelected;
-                if (storeSelected >= storeScroll + 10) storeScroll = storeSelected - 9;
+                if (storeSelected >= storeScroll + 8) storeScroll = storeSelected - 7;
             }
+            if (pressed & KEY_A && storeLoaded) QueueSelectedStoreEntry();
+            if (pressed & KEY_L) { storeErrorPending = false; ProcessStoreQueue(); if (storeErrorPending) UI::ShowPopup("Store download failed", storeMessage); }
             if (pressed & KEY_Y)
             {
                 storeFormat = storeFormat == 0 ? 1 : 0;
@@ -3678,15 +3757,12 @@ namespace Modules
                 if (storeErrorPending)
                     UI::ShowPopup("Store catalog error", storeMessage);
             }
-            else if (pressed & KEY_A)
+            else if ((pressed & KEY_A) && !storeLoaded)
             {
                 storeErrorPending = false;
-                UI::DrawLoadingScreen("Store", storeLoaded ?
-                    "Preparing the selected download" : "Downloading the catalog");
-                if (storeLoaded) DownloadSelectedStoreEntry();
-                else DownloadDefaultStore();
-                if (storeErrorPending)
-                    UI::ShowPopup("Store operation failed", storeMessage);
+                UI::DrawLoadingScreen("Store", "Downloading the catalog");
+                DownloadDefaultStore();
+                if (storeErrorPending) UI::ShowPopup("Store operation failed", storeMessage);
             }
             else if (pressed & KEY_X)
             {
@@ -3696,10 +3772,10 @@ namespace Modules
                 if (storeErrorPending)
                     UI::ShowPopup("Catalog operation failed", storeMessage);
             }
-            if (touchPressed && touch.py >= 62 && touch.py < 205)
+            if (touchPressed && touch.py >= 62 && touch.py < 198)
             {
-                const int index = storeScroll + (static_cast<int>(touch.py) - 62) / 14;
-                if (index >= storeScroll && index < storeEntryCount && index < storeScroll + 10)
+                const int index = storeScroll + (static_cast<int>(touch.py) - 66) / 17;
+                if (index >= storeScroll && index < storeEntryCount && index < storeScroll + 8)
                     storeSelected = index;
             }
         }
