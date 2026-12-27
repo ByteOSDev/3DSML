@@ -244,3 +244,10 @@ The Beta 4 feature checklist above covers current PNG conversion, theme previews
 - [ ] Confirm the console date, time, and time zone are correct using the system/Rosalina clock controls.
 - [ ] If `0xD8A0A03C` persists with roots loaded, verify the installed Luma3DS CA bundle is current and valid. Do not disable TLS certificate verification as a workaround.
 - [ ] Test GitHub updater HTTPS and the Universal-DB raw catalog separately on an Original 3DS. A successful request to one host does not prove the other host's certificate chain works.
+
+
+## Beta 8 popup Circle Pad checks
+
+- [ ] Open a diagnostic popup from the launcher and scroll up/down with the Circle Pad; confirm it behaves like D-pad scrolling and stops at the first/last page.
+- [ ] Repeat inside Settings, Updater, and Store; confirm module navigation does not consume Circle Pad popup input.
+- [ ] Confirm A/B still dismisses the popup and ordinary Circle Pad navigation is unchanged when no popup is open.
