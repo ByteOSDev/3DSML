@@ -582,6 +582,12 @@ First development beta milestone. This is a launcher and rendering foundation, n
 This section records the initial development history; it is not a list of separate downloadable releases.
 \n## Theme-system work in progress\n\n- Added per-module built-in palette assignment controls in Settings.\n- Added bounded LZ11 decoding and static RGB565 background extraction for standalone `body_LZ.bin` files from YACM.\n- Converted background assets are saved under `sdmc:/3ds/3DSML/themes/`; renderer integration, theme management, QR/ZIP import, and BCSTM playback remain pending.\n\n## Theme import foundation\n\n- Added outer-camera QR capture and quirc decoding for HTTPS theme URLs.\n- Added miniz-backed ZIP inspection and bounded extraction of allowlisted Anemone theme assets.\n- Added a basic imported-theme manager with listing, details, QR import, and deletion.\n- Added quirc and miniz third-party license notices.\n- Imported-theme activation, artwork rendering, and BCSTM playback remain unfinished.\n
 
+## Beta 8 YACM improvements
+
+- Added an offline North American 3DS title-name database keyed by title ID, with product-code fallback. Installed-title rows now show readable game/application names instead of raw CTR product codes when a match exists; details retain the product code and title ID for identification. Unknown entries display a title category rather than pretending the product code is a name.
+- Added a QR Scanner tab to YACM. It uses the outer camera and the existing quirc decoder to display printable QR text, including non-URL payloads. Theme import remains HTTPS-only.
+- The bundled title list is metadata-only and may not include every region, homebrew title, or newly released entry; unmatched titles use category fallback.
+
 ## Beta 8 popup navigation follow-up
 
 - Diagnostic popups can now be scrolled with either the D-pad or Circle Pad, in the launcher and inside modules.
