@@ -851,6 +851,7 @@ namespace Settings
     }
 
     const char* UpdateFilePath() { return latestUpdatePath; }
+    const char* LatestTag() { return latestTag; }
 
     void SetStoreDownloadLimitMiB(u32 limit)
     {
