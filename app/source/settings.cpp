@@ -250,7 +250,7 @@ namespace Settings
                 state.gridRows = legacyV6.gridRows >= 1 && legacyV6.gridRows <= 3 ? legacyV6.gridRows : 3;
                 state.iconSpacing = legacyV6.iconSpacing == 8 || legacyV6.iconSpacing == 16 ? legacyV6.iconSpacing : 12;
                 for (unsigned i = 0; i < 9; ++i) state.moduleThemes[i] = legacyV6.moduleThemes[i] < static_cast<u8>(Theme::Count) || legacyV6.moduleThemes[i] == 255 ? legacyV6.moduleThemes[i] : 255;
-                state.extensiveErrors = true;
+                state.extensiveErrors = false;
             }
             else std::rewind(file);
             LegacyDiskStateV5 legacyV5 = {};
@@ -465,7 +465,7 @@ namespace Settings
 
     void Reset()
     {
-        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0, 0 };
+        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, false, {255,255,255,255,255,255,255,255,255}, 0, 0 };
         Save();
     }
 
