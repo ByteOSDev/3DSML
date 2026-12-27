@@ -575,29 +575,92 @@ namespace
         if (!begin || !end || !key || !output || outputSize == 0)
             return false;
         output[0] = '\0';
+
         char pattern[48] = {};
         std::snprintf(pattern, sizeof(pattern), "\"%s\"", key);
         const char* keyStart = std::strstr(begin, pattern);
         if (!keyStart || keyStart >= end)
             return false;
+
         const char* colon = std::strchr(keyStart + std::strlen(pattern), ':');
         if (!colon || colon >= end)
             return false;
-        const char* quote = std::strchr(colon + 1, '\"');
-        if (!quote || quote >= end)
+
+        const char* cursor = colon + 1;
+        while (cursor < end && (*cursor == ' ' || *cursor == '\t' ||
+            *cursor == '\r' || *cursor == '\n'))
+            ++cursor;
+        if (cursor >= end || *cursor != '"')
             return false;
-        ++quote;
-        unsigned length = 0;
-        while (quote + length < end && quote[length] != '\"' &&
-            length + 1 < outputSize)
+        ++cursor;
+
+        unsigned written = 0;
+        while (cursor < end)
         {
-            if (quote[length] == '\\' && quote + length + 1 < end)
-                ++length;
-            output[length] = quote[length];
-            ++length;
+            char value = *cursor++;
+            if (value == '"')
+            {
+                output[written] = '\0';
+                return written > 0;
+            }
+
+            if (value == '\\')
+            {
+                if (cursor >= end)
+                    break;
+                const char escaped = *cursor++;
+                switch (escaped)
+                {
+                    case '"': value = '"'; break;
+                    case '\\': value = '\\'; break;
+                    case '/': value = '/'; break;
+                    case 'b': value = '\b'; break;
+                    case 'f': value = '\f'; break;
+                    case 'n': value = ' '; break;
+                    case 'r': value = ' '; break;
+                    case 't': value = ' '; break;
+                    case 'u':
+                    {
+                        // The catalogue UI is ASCII-oriented. Preserve basic
+                        // ASCII Unicode escapes and replace other code points.
+                        if (end - cursor < 4)
+                        {
+                            output[written] = '\0';
+                            return false;
+                        }
+                        unsigned codepoint = 0;
+                        bool valid = true;
+                        for (int digit = 0; digit < 4; ++digit)
+                        {
+                            const char hex = cursor[digit];
+                            unsigned nibble = 0;
+                            if (hex >= '0' && hex <= '9') nibble = hex - '0';
+                            else if (hex >= 'a' && hex <= 'f') nibble = hex - 'a' + 10;
+                            else if (hex >= 'A' && hex <= 'F') nibble = hex - 'A' + 10;
+                            else { valid = false; break; }
+                            codepoint = (codepoint << 4) | nibble;
+                        }
+                        cursor += 4;
+                        value = valid && codepoint >= 0x20 && codepoint <= 0x7E ?
+                            static_cast<char>(codepoint) : '?';
+                        break;
+                    }
+                    default:
+                        value = escaped;
+                        break;
+                }
+            }
+
+            if (written + 1 >= outputSize)
+            {
+                output[written] = '\0';
+                return false;
+            }
+            output[written++] = value;
         }
-        output[length] = '\0';
-        return length > 0;
+
+        output[written] = '\0';
+        return false;
     }
 
     const char* JsonObjectEnd(const char* begin, const char* limit)
