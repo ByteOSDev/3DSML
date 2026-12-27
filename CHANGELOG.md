@@ -19,7 +19,7 @@
 - Lid-closed behavior, cancellation timing, CIA install cancellation, and Luma3DS boot-file replacement require physical Original 3DS testing. Keep a separate SD-card backup before updating Luma3DS.
 - The Luma updater updates only `sdmc:/boot.firm`; it does not update a CTRNAND copy or other Luma files.
 - ETA is approximate and is unavailable until the server provides a total size and enough speed samples are collected.
-- The current CI environment may not produce CIA packages if `makerom` is unavailable.
+- GitHub Actions run `52162981974` successfully compiled and verified the 3DSX and ELF outputs. CIA packaging was skipped because `makerom` is not installed in the CI image.
 
 
 ## 0.4.0 Beta 10 — v0.4.0-beta.10
