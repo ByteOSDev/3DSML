@@ -21,6 +21,7 @@
 #include <unistd.h>
 #include <ctime>
 #include <cstddef>
+#include <cerrno>
 #include <cstdlib>
 #include <cstdio>
 #include <cstring>
@@ -1041,14 +1042,23 @@ namespace
         return true;
     }
 
-    bool ReceiveAll(int socket, void* data, size_t length)
+    bool ReceiveAll(int socket, void* data, size_t length, bool cancelOnB = false)
     {
         u8* bytes = static_cast<u8*>(data);
         while (length > 0)
         {
+            if (cancelOnB)
+            {
+                hidScanInput();
+                if (hidKeysHeld() & KEY_B) { SetStatus("Nearby receive cancelled"); return false; }
+            }
             const int received = recv(socket, bytes, length, 0);
-            if (received <= 0)
-                return false;
+            if (received < 0 && cancelOnB && (errno == EAGAIN || errno == EWOULDBLOCK))
+            {
+                svcSleepThread(10000000);
+                continue;
+            }
+            if (received <= 0) return false;
             bytes += received;
             length -= static_cast<size_t>(received);
         }
@@ -1209,18 +1219,20 @@ namespace
         }
         if (success && connection >= 0)
         {
+            const int connectionFlags = fcntl(connection, F_GETFL, 0);
+            if (connectionFlags >= 0) fcntl(connection, F_SETFL, connectionFlags | O_NONBLOCK);
             char magic[8] = {};
             u32 size = 0;
             u16 nameLength = 0;
-            success = ReceiveAll(connection, magic, sizeof(magic)) &&
+            success = ReceiveAll(connection, magic, sizeof(magic), true) &&
                 std::memcmp(magic, "3DSMLCIA", 8) == 0 &&
-                ReceiveAll(connection, &size, sizeof(size)) &&
-                ReceiveAll(connection, &nameLength, sizeof(nameLength)) &&
+                ReceiveAll(connection, &size, sizeof(size), true) &&
+                ReceiveAll(connection, &nameLength, sizeof(nameLength), true) &&
                 nameLength > 0 && nameLength < 48 &&
                 size > 0 && size <= MAX_TRANSFER_SIZE;
             char name[48] = {};
             if (success)
-                success = ReceiveAll(connection, name, nameLength) &&
+                success = ReceiveAll(connection, name, nameLength, true) &&
                     IsSafeTransferName(name) && IsCia(name);
 
             mkdir("sdmc:/3ds", 0777);
@@ -1241,7 +1253,7 @@ namespace
             {
                 const u32 chunk = remaining < sizeof(installBuffer) ?
                     remaining : sizeof(installBuffer);
-                if (!ReceiveAll(connection, installBuffer, chunk) ||
+                if (!ReceiveAll(connection, installBuffer, chunk, true) ||
                     std::fwrite(installBuffer, 1, chunk, file) != chunk)
                 {
                     success = false;
