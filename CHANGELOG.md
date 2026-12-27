@@ -588,7 +588,7 @@ This section records the initial development history; it is not a list of separa
 
 ## Beta 8 YACM improvements
 
-- Added an offline North American 3DS title-name database keyed by title ID, with product-code fallback. Installed-title rows now show readable game/application names instead of raw CTR product codes when a match exists; details retain the product code and title ID for identification. Unknown entries display a title category rather than pretending the product code is a name.
+- Added an offline multi-region 3DS title-name database keyed by title ID, with product-code fallback. Installed-title rows now show readable game/application names instead of raw CTR product codes when a match exists; details retain the product code and title ID for identification. Unknown entries display a title category rather than pretending the product code is a name.
 - Added a QR Scanner tab to YACM. It uses the outer camera and the existing quirc decoder to display printable QR text, including non-URL payloads. Theme import remains HTTPS-only.
 - The bundled title list is metadata-only and may not include every region, homebrew title, or newly released entry; unmatched titles use category fallback.
 
