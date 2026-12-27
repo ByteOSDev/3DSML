@@ -36,6 +36,7 @@ namespace
     constexpr int VIEW_QUEUE = 3;
     constexpr int VIEW_TRANSFER = 4;
     constexpr int VIEW_QR = 5;
+    constexpr int VIEW_START = 6;
 
     struct Entry
     {
@@ -49,7 +50,8 @@ namespace
     int entryCount = 0;
     int selectedEntry = 0;
     int entryScroll = 0;
-    int yacmView = VIEW_BROWSER;
+    int yacmView = VIEW_START;
+    int yacmStartSelection = 0;
     bool directoryLoaded = false;
     bool ciaOnly = false;
     bool hideNumericTitles = false;
@@ -3083,6 +3085,24 @@ namespace Modules
         {
             if (!directoryLoaded)
                 LoadDirectory(path);
+            if (yacmView == VIEW_START)
+            {
+                UI::DrawText("YACM", 18, 17, 0.72f, colors.ink);
+                UI::DrawText("Choose a tool or file view", 18, 43, 0.38f, colors.muted);
+                const char* choices[7] = { "Browse all files", "CIA installer", "Installed titles",
+                    "SD storage", "Install queue", "Nearby transfer", "QR scanner" };
+                for (int i = 0; i < 7; ++i)
+                {
+                    const float y = 69.0f + i * 21.0f;
+                    if (i == yacmStartSelection)
+                        UI::DrawSelection(14, y - 3, 292, 19);
+                    UI::DrawText(choices[i], 24, y, 0.43f,
+                        i == yacmStartSelection ? colors.panel : colors.ink);
+                }
+                UI::DrawText("UP/DOWN Select   A Open   B Back", 14, 224,
+                    0.34f, colors.accentDark);
+                return;
+            }
             if (actionMenu == ActionMenu::None)
                 DrawTabs(colors, yacmView);
             if (yacmView == VIEW_BROWSER)
@@ -3279,6 +3299,31 @@ namespace Modules
                 {
                     if (actionMenu == ActionMenu::Cia) ExecuteCiaAction();
                     else ExecuteFileAction();
+                }
+                return app;
+            }
+            if (yacmView == VIEW_START)
+            {
+                if (pressed & KEY_UP && yacmStartSelection > 0) --yacmStartSelection;
+                if (pressed & KEY_DOWN && yacmStartSelection < 6) ++yacmStartSelection;
+                if (touchPressed && touch.py >= 65 && touch.py < 212)
+                {
+                    yacmStartSelection = (static_cast<int>(touch.py) - 65) / 21;
+                    if (yacmStartSelection > 6) yacmStartSelection = 6;
+                }
+                if (pressed & KEY_B) return Launcher::App::Count;
+                if ((pressed & KEY_A) || (touchPressed && touch.py >= 65 && touch.py < 212))
+                {
+                    switch (yacmStartSelection)
+                    {
+                        case 0: ciaOnly = false; yacmView = VIEW_BROWSER; break;
+                        case 1: ciaOnly = true; yacmView = VIEW_BROWSER; break;
+                        case 2: yacmView = VIEW_TITLES; break;
+                        case 3: yacmView = VIEW_STORAGE; break;
+                        case 4: yacmView = VIEW_QUEUE; break;
+                        case 5: yacmView = VIEW_TRANSFER; break;
+                        case 6: yacmView = VIEW_QR; break;
+                    }
                 }
                 return app;
             }
