@@ -142,6 +142,9 @@ namespace
     constexpr const char* DEFAULT_UNISTORE_URL =
         "https://raw.githubusercontent.com/Universal-Team/db/master/docs/unistore/universal-db.unistore";
     char storeMessage[256] = "Universal-DB ready";
+    // The HTTP request path also loads the CA bundle; keep its 16 KiB chunk
+    // buffer out of the small application stack.
+    static u8 storeDownloadBuffer[16 * 1024] = {};
     struct StoreEntry
     {
         char title[40];
@@ -488,7 +491,7 @@ namespace
         std::snprintf(temporaryPath, sizeof(temporaryPath), "%s.part", outputPath);
         FILE* file = (R_SUCCEEDED(result) && status == 200) ?
             std::fopen(temporaryPath, "wb") : nullptr;
-        u8 buffer[16 * 1024] = {};
+        u8* buffer = storeDownloadBuffer;
         u32 total = 0;
         bool writeFailed = false;
         unsigned emptyReads = 0;
