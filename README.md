@@ -1,7 +1,7 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.4.0-beta.10`
-**Status:** Beta 10 development build; libcurl/mbedTLS HTTPS transport for Updater and Store with certificate and hostname verification enabled; extensive network diagnostics toggle; physical hardware validation pending
+**Current version:** `0.5.0-beta.1`
+**Status:** Beta 1 development build; expanded Store catalogue and queued downloads; transfer ETA/cancellation; lid-closed downloads and installs; Luma3DS updater; physical hardware validation pending
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
 3DS Multipurpose Loader is a planned collection of utilities for Nintendo 3DS. It is designed around a two-screen interface inspired by the Nintendo 3DS and DSi menus. It is not intended to replace the system HOME Menu.
@@ -142,7 +142,7 @@ Updater → Network repair displays the console clock and checks the Luma3DS CA 
 
 ## Installation and testing
 
-Version 0.4.0-beta.10 is intended for development testing only. The clean devkitARM CI build passed and verified the 3DSX/ELF outputs; CIA packaging requires a local `makerom` installation. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
+Version 0.5.0-beta.1 is intended for development testing only. The clean devkitARM CI build passed and verified the 3DSX/ELF outputs; CIA packaging requires a local `makerom` installation. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
 
 Do not install an unverified CIA or assume that a successful compile proves runtime compatibility. See [TESTING.md](TESTING.md) for the explicit physical-test checklist and remaining claims.
 
