@@ -31,9 +31,9 @@ The current development build contains:
 - Interpolated drawing strokes with stroke separators instead of isolated touch dots.
 - START exits the app, and X exits from the launcher as an additional HOME-style quit shortcut.
 - HOME is blocked only during CIA installation; holding B cancels the active transfer safely.
-- GitHub updater requests use the libctru-compatible proxy/TLS flow and follow release-asset redirects.
+- Updater and Store HTTPS requests use libcurl with the devkitPro mbedTLS ports, TLS 1.2, certificate and hostname verification, and HTTPS-only redirects. The Luma3DS CA bundle is required; verification is never disabled.
 - Settings displays the build version directly from `VERSION`.
-- The updater uses libcurl/mbedTLS with certificate and hostname verification, GitHub release discovery, and HTTPS-only asset redirects. Beta 9 prioritizes Sectigo DV E36, Sectigo E46, and USERTrust ECC from the existing Luma3DS CA bundle; TLS verification remains enabled, and successful registration does not guarantee the server chain will validate.
+- Settings > General includes an Extensive errors toggle for detailed curl, HTTP, TLS verification, redirect, and transfer diagnostics.
 - Beta 9 moves large certificate-loader and Store/Updater transfer buffers out of the limited application stack to address a catalogue-download crash path. UniStore JSON escape handling is also corrected.
 - The top bar shows a centered clock, Wi-Fi strength, and battery percentage inside the battery icon.
 - Store fetches Universal-DB's raw UniStore file, parses its current `storeContent` entry/script structure, filters 3DSX/CIA entries, and downloads selected files into a controlled 3DSML folder. HTML error pages are rejected with a clear message.

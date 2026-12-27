@@ -17,7 +17,9 @@
 - [ ] After a curl request, test YACM nearby send and receive to confirm the shared SOC service remains usable and sockets close cleanly.
 - [ ] Test on an Original 3DS. CI compilation alone does not validate mbedTLS memory use, certificate parsing, or the TLS handshake.
 
-## Beta 9 networking and Store crash regression
+## Beta 9 networking and Store crash regression (historical; superseded by Beta 10 transport)
+
+Beta 10 uses libcurl/mbedTLS for Updater and Store requests. The checks below document the earlier libctru httpc implementation and are retained as historical regression notes.
 
 - [ ] Confirm Store and Updater download calls use the full 16 KiB backing-buffer capacity (not `sizeof` a pointer) and complete multi-megabyte downloads in bounded chunks.
 
