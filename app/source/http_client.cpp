@@ -5,7 +5,13 @@
 #include <cstring>
 namespace {
 constexpr const char* CA_BUNDLE_PATH = "sdmc:/config/ssl/cacert.pem";
-struct Transfer { CURL* curl=nullptr; HttpClient::DataCallback callback=nullptr; void* user=nullptr; unsigned long maximum=0; unsigned long received=0; bool aborted=false; };
+struct Transfer { CURL* curl=nullptr; HttpClient::DataCallback callback=nullptr; void* user=nullptr; HttpClient::ProgressCallback progress=nullptr; void* progressUser=nullptr; unsigned long maximum=0; unsigned long received=0; bool aborted=false; };
+int ProgressData(void* opaque, curl_off_t totalDownload, curl_off_t downloaded, curl_off_t, curl_off_t) {
+ Transfer* t=static_cast<Transfer*>(opaque); if(!t || !t->progress) return 0;
+ const unsigned long long total=totalDownload>0?static_cast<unsigned long long>(totalDownload):0ULL;
+ const unsigned long long current=downloaded>0?static_cast<unsigned long long>(downloaded):t->received;
+ if(!t->progress(t->progressUser,current,total)) { t->aborted=true; return 1; } return 0;
+}
 size_t WriteData(char* data,size_t size,size_t count,void* opaque) {
  Transfer* t=static_cast<Transfer*>(opaque); const size_t bytes=size*count; long status=0;
  if(!bytes) return 0;
@@ -22,20 +28,22 @@ bool EnsureCurl() {
 }
 }
 namespace HttpClient {
-bool Get(const char* url,const char* agent,unsigned long maxBytes,DataCallback cb,void* user,Diagnostics* diagnostics) {
+bool Get(const char* url,const char* agent,unsigned long maxBytes,DataCallback cb,void* user,Diagnostics* diagnostics,ProgressCallback progress,void* progressUser) {
  Diagnostics local={}; Diagnostics& info=diagnostics?*diagnostics:local; info={};
  if(!url || std::strncmp(url,"https://",8)!=0) { std::snprintf(info.error,sizeof(info.error),"Only HTTPS URLs are allowed"); return false; }
  FILE* ca=std::fopen(CA_BUNDLE_PATH,"rb"); if(!ca) { std::snprintf(info.error,sizeof(info.error),"Luma CA bundle missing: %s",CA_BUNDLE_PATH); return false; } std::fclose(ca);
  if(!EnsureCurl()) { std::snprintf(info.error,sizeof(info.error),"SOC/libcurl initialization failed"); return false; }
  CURL* curl=curl_easy_init(); if(!curl) { std::snprintf(info.error,sizeof(info.error),"curl_easy_init failed"); return false; }
- Transfer t={}; t.curl=curl; t.callback=cb; t.user=user; t.maximum=maxBytes; char errorBuffer[CURL_ERROR_SIZE]={};
+ Transfer t={}; t.curl=curl; t.callback=cb; t.user=user; t.progress=progress; t.progressUser=progressUser; t.maximum=maxBytes; char errorBuffer[CURL_ERROR_SIZE]={};
  curl_easy_setopt(curl,CURLOPT_URL,url); curl_easy_setopt(curl,CURLOPT_USERAGENT,agent?agent:"3DSML");
  curl_easy_setopt(curl,CURLOPT_FOLLOWLOCATION,1L); curl_easy_setopt(curl,CURLOPT_MAXREDIRS,5L);
  curl_easy_setopt(curl,CURLOPT_PROTOCOLS_STR,"https"); curl_easy_setopt(curl,CURLOPT_REDIR_PROTOCOLS_STR,"https");
  curl_easy_setopt(curl,CURLOPT_SSLVERSION,CURL_SSLVERSION_TLSv1_2); curl_easy_setopt(curl,CURLOPT_SSL_VERIFYPEER,1L);
  curl_easy_setopt(curl,CURLOPT_SSL_VERIFYHOST,2L); curl_easy_setopt(curl,CURLOPT_CAINFO,CA_BUNDLE_PATH);
- curl_easy_setopt(curl,CURLOPT_CONNECTTIMEOUT,20L); curl_easy_setopt(curl,CURLOPT_TIMEOUT,120L);
- curl_easy_setopt(curl,CURLOPT_LOW_SPEED_LIMIT,1L); curl_easy_setopt(curl,CURLOPT_LOW_SPEED_TIME,30L);
+ curl_easy_setopt(curl,CURLOPT_CONNECTTIMEOUT,20L); curl_easy_setopt(curl,CURLOPT_TIMEOUT,900L);
+ curl_easy_setopt(curl,CURLOPT_LOW_SPEED_LIMIT,1L); curl_easy_setopt(curl,CURLOPT_LOW_SPEED_TIME,90L);
+ curl_easy_setopt(curl,CURLOPT_ACCEPT_ENCODING,"");
+ if(progress) { curl_easy_setopt(curl,CURLOPT_NOPROGRESS,0L); curl_easy_setopt(curl,CURLOPT_XFERINFOFUNCTION,ProgressData); curl_easy_setopt(curl,CURLOPT_XFERINFODATA,&t); }
  curl_easy_setopt(curl,CURLOPT_BUFFERSIZE,16384L); curl_easy_setopt(curl,CURLOPT_NOSIGNAL,1L);
  curl_easy_setopt(curl,CURLOPT_ERRORBUFFER,errorBuffer); curl_easy_setopt(curl,CURLOPT_WRITEFUNCTION,WriteData); curl_easy_setopt(curl,CURLOPT_WRITEDATA,&t);
  CURLcode code=curl_easy_perform(curl); info.curlCode=(int)code; info.downloaded=t.received; info.callbackAborted=t.aborted;
