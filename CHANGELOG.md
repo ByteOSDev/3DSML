@@ -17,6 +17,11 @@
 - Move large certificate-loader scratch buffers and Store/Updater 16 KiB transfer buffers out of the limited 3DS stack to address the symbolicated Store catalogue-download crash path.
 - Fix UniStore JSON string escape handling so escaped quotes, backslashes, and common Unicode escapes no longer truncate or corrupt catalogue fields.
 - Keep HTTPS certificate verification enabled. These changes require on-console verification and do not claim the TLS issue is fixed until the updater request succeeds.
+- Retry updater release-list reads when HTTPC reports DOWNLOADPENDING with zero bytes, using a bounded wait instead of ending the request early.
+- Guard Store and Updater HTTP-context cleanup so failed context creation cannot be followed by closing an uninitialized context.
+- Preserve the actual TLS/request result in updater package-download errors instead of reporting HTTP status 0 when no response was received.
+- Show Store TLS, download, and catalogue-parse failures in the same scrollable popup used by the Updater; remove fragile message-substring detection.
+- Rename the S diagnostic's internal fields to identify Sectigo E46 as a root certificate, not an intermediate.
 
 ### Networking status
 - Added the latest TLS diagnostic interpretation to the network audit. USERTrust ECC (G32) and Sectigo E46 (S94) both register successfully, but updater/Store HTTPS verification still fails with `0xD8A0A03C`.
