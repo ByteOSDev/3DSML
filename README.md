@@ -72,7 +72,18 @@ These are project goals, not claims about features in the current beta.
 - devkitPro with the `3ds-dev` package installed.
 - devkitARM, libctru, Citro2D, and Citro3D.
 - GNU Make and Python 3.
-- `git` (used to fetch the pinned OpenDSP source during the build).\n- For CIA packaging: `makerom` and `smdhtool` on your PATH.
+- `git` (used to fetch the pinned OpenDSP source during the build).
+- For CIA packaging: `makerom` and `smdhtool` on your PATH.
+
+Required HTTPS networking ports for Beta 10 and newer:
+
+```sh
+sudo dkp-pacman -S --needed 3ds-curl 3ds-mbedtls 3ds-zlib
+```
+
+These packages provide the libcurl, mbedTLS, and zlib libraries used by the
+Updater and Store. The build checks for them and stops with an installation
+message if any are missing.
 
 Optional compressed-audio support:
 
@@ -131,7 +142,7 @@ Updater → Network repair displays the console clock and checks the Luma3DS CA 
 
 ## Installation and testing
 
-Version 0.4.0-beta.9 is intended for development testing only. The clean devkitARM CI build passed and verified the 3DSX/ELF outputs; CIA packaging requires a local `makerom` installation. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
+Version 0.4.0-beta.10 is intended for development testing only. The clean devkitARM CI build passed and verified the 3DSX/ELF outputs; CIA packaging requires a local `makerom` installation. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
 
 Do not install an unverified CIA or assume that a successful compile proves runtime compatibility. See [TESTING.md](TESTING.md) for the explicit physical-test checklist and remaining claims.
 
