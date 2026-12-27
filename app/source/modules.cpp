@@ -4211,6 +4211,10 @@ namespace Modules
         aptSetHomeAllowed(true);
         StopWav();
         AudioDecoder::Shutdown();
+        std::free(entries);
+        entries = nullptr;
+        entryCapacity = 0;
+        entryCount = 0;
     }
 
     bool InstallDownloadedUpdate()
