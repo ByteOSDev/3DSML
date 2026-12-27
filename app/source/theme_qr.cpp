@@ -20,6 +20,19 @@ namespace
             std::snprintf(output, size, "%s", message ? message : "QR scan failed");
     }
 
+    bool IsPrintableText(const char* value, unsigned length)
+    {
+        if (!value || length == 0 || length > 240)
+            return false;
+        for (unsigned i = 0; i < length; ++i)
+        {
+            const unsigned char ch = static_cast<unsigned char>(value[i]);
+            if (ch < 0x20 || ch > 0x7E)
+                return false;
+        }
+        return true;
+    }
+
     bool IsHttpsUrl(const char* value, unsigned length)
     {
         if (!value || length < 9 || length > 240 ||
@@ -47,7 +60,7 @@ namespace
 
 namespace ThemeQR
 {
-    bool ScanHttpsUrl(char* output, unsigned outputSize, char* error, unsigned errorSize)
+    bool ScanText(char* output, unsigned outputSize, char* error, unsigned errorSize)
     {
         if (!output || outputSize < 16)
         {
@@ -158,7 +171,7 @@ namespace ThemeQR
             quirc_extract(decoder, index, &code);
             if (quirc_decode(&code, &data) != QUIRC_SUCCESS)
                 continue;
-            if (IsHttpsUrl(reinterpret_cast<const char*>(data.payload),
+            if (IsPrintableText(reinterpret_cast<const char*>(data.payload),
                 static_cast<unsigned>(data.payload_len)) &&
                 data.payload_len + 1 <= static_cast<int>(outputSize))
             {
@@ -184,5 +197,25 @@ namespace ThemeQR
         if (frame)
             linearFree(frame);
         return success;
+    }
+
+    bool ScanHttpsUrl(char* output, unsigned outputSize, char* error, unsigned errorSize)
+    {
+        char payload[241] = {};
+        if (!ScanText(payload, sizeof(payload), error, errorSize))
+            return false;
+        const unsigned length = static_cast<unsigned>(std::strlen(payload));
+        if (!IsHttpsUrl(payload, length))
+        {
+            Error(error, errorSize, "QR did not contain a supported HTTPS URL");
+            return false;
+        }
+        if (!output || outputSize <= length)
+        {
+            Error(error, errorSize, "QR URL output buffer is too small");
+            return false;
+        }
+        std::memcpy(output, payload, length + 1);
+        return true;
     }
 }
