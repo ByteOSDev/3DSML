@@ -32,6 +32,7 @@ namespace Settings
         bool extensiveErrors;
         u8 moduleThemes[9];
         u8 activeModule;
+        u32 storeDownloadLimitMiB;
     };
 
     void Load();
@@ -61,6 +62,8 @@ namespace Settings
     bool UpdateAvailable();
     bool DownloadLatestUpdate();
     bool DownloadLumaUpdate();
+    bool RestoreLumaBackup();
+    void SetStoreDownloadLimitMiB(u32 limit);
     const char* UpdateMessage();
     const char* VersionName();
 }
