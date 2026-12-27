@@ -9,6 +9,7 @@
 - [ ] Download the default Universal-DB catalogue in Store; confirm the transfer completes, the catalogue parses, and no crash dump is produced.
 - [ ] Repeat a Store download and an Updater download to check that the static scratch buffers are reset correctly between requests.
 - [ ] Confirm the Store and Updater download paths remain stable with a large transfer and with an interrupted/failed transfer.
+- [ ] Load a UniStore containing escaped quotes, escaped backslashes, newline escapes, and ASCII/non-ASCII `\\uXXXX` values in titles/authors; confirm strings remain bounded and the catalogue does not crash.
 - [ ] Confirm HTTPS certificate verification remains enabled.
 
 ## Beta 9 YACM and popup checks
