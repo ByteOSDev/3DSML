@@ -9,6 +9,7 @@
 
 #include <sys/stat.h>
 #include <cstring>
+#include <cstdio>
 
 namespace
 {
