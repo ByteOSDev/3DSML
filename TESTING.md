@@ -246,6 +246,16 @@ The Beta 4 feature checklist above covers current PNG conversion, theme previews
 - [ ] Test GitHub updater HTTPS and the Universal-DB raw catalog separately on an Original 3DS. A successful request to one host does not prove the other host's certificate chain works.
 
 
+## Beta 8 YACM title-name and QR scanner checks
+
+- [ ] Confirm installed North American titles with known entries display names rather than CTR product codes (including Majora's Mask 3D update, Sonic the Hedgehog 2, and Captain Toad: Treasure Tracker where installed).
+- [ ] Confirm unmatched titles display a category fallback and the details view still shows product code, title ID, version, and size.
+- [ ] Confirm the title-name database lookup uses title ID first and product code second, and refresh/filter operations preserve correct names.
+- [ ] Open YACM > QR and scan a printable text QR code; confirm the decoded payload appears without requiring an HTTPS URL.
+- [ ] Scan a URL and a non-URL text payload; confirm both are displayed, while Settings theme import still rejects non-HTTPS payloads.
+- [ ] Test no QR found, malformed QR, low light, camera unavailable, and repeated scans; confirm clean error messages and camera/service cleanup.
+- [ ] Verify tab navigation with L/R, D-pad, and touch across all six YACM tabs.
+
 ## Beta 8 popup Circle Pad checks
 
 - [ ] Open a diagnostic popup from the launcher and scroll up/down with the Circle Pad; confirm it behaves like D-pad scrolling and stops at the first/last page.
