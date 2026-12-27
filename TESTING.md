@@ -248,7 +248,7 @@ The Beta 4 feature checklist above covers current PNG conversion, theme previews
 
 ## Beta 8 YACM title-name and QR scanner checks
 
-- [ ] Confirm installed North American titles with known entries display names rather than CTR product codes (including Majora's Mask 3D update, Sonic the Hedgehog 2, and Captain Toad: Treasure Tracker where installed).
+- [ ] Confirm installed regional titles with known entries display names rather than CTR product codes (including Majora's Mask 3D update, Sonic the Hedgehog 2, and Captain Toad: Treasure Tracker where installed).
 - [ ] Confirm unmatched titles display a category fallback and the details view still shows product code, title ID, version, and size.
 - [ ] Confirm the title-name database lookup uses title ID first and product code second, and refresh/filter operations preserve correct names.
 - [ ] Open YACM > QR and scan a printable text QR code; confirm the decoded payload appears without requiring an HTTPS URL.
