@@ -1,5 +1,19 @@
 # 3DSML testing status
 
+## Beta 9 YACM and popup checks
+
+- [ ] Confirm known installed titles resolve to readable names from the bundled title-ID database, including Majora's Mask 3D Update, Sonic the Hedgehog 2, and Captain Toad: Treasure Tracker where installed.
+- [ ] Confirm title names are matched by exact 64-bit title ID; product codes remain in details and are not used as display names.
+- [ ] Confirm unknown/system/homebrew titles display the category fallback without crashing or showing an unrelated title name.
+- [ ] Check title list scrolling, filtering, sorting, and detail selection after name lookup.
+- [ ] Open YACM > QR and scan a plain-text QR payload; confirm the decoded text is displayed.
+- [ ] Scan an HTTPS URL and a non-URL text payload; confirm both are displayed by the scanner while theme import remains HTTPS-only.
+- [ ] Test camera unavailable, no QR found, malformed/unsupported QR, low light, long payload, and repeated scans; confirm useful errors and camera/service cleanup.
+- [ ] Navigate between all YACM tabs using touch, D-pad, and L/R without losing scanner or title-list state unexpectedly.
+- [ ] In the launcher, Settings, Updater, and Store, scroll long diagnostic popups with D-pad Up/Down and Circle Pad Up/Down.
+- [ ] Confirm scroll indicators, top/bottom bounds, A/B dismissal, and normal module navigation after closing the popup.
+- [ ] Re-run updater and Store HTTPS checks; record the complete TLS report. Do not treat the TLS issue as fixed unless certificate verification succeeds on the console.
+
 ## Beta 8 popup and updater regression checks
 
 - [ ] Trigger an updater failure with a long TLS diagnostic; confirm the message wraps across multiple readable lines and stays inside the popup.
