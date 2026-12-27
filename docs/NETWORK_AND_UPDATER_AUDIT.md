@@ -1,8 +1,8 @@
 # Network, Store, and Updater Audit
 
-**Audit date:** 2026-12-23  
+**Audit date:** 2026-12-27  
 **Target:** Original Nintendo 3DS (ARMv6K / libctru)  
-**Status:** Source review and CI compile passed on `ab50b6a`; physical Original 3DS network and UI testing remains pending. The battery percentage now uses larger high-contrast text. A shared loading screen is shown before Store, Updater, and Power operations; download progress callbacks continue to provide transfer progress where implemented.
+**Status:** Beta 9 source investigation and follow-up fixes are committed to `main`. The latest CI build is pending; physical Original 3DS network and UI testing remains outstanding.
 
 ## Beta 9 follow-up: repeated TLS failure and Store catalogue crash
 
@@ -11,6 +11,7 @@
 - The uploaded Store crash dump is a compact 244-byte exception record. I matched its code addresses against the Beta 9 CI ELF: `0x001112F0` resolves to `Network::AddTrustedCertificates`, and `0x00110A1C` resolves inside `AddLumaPemBundle`. This places the crash in the certificate-loading path used by the Store catalogue download.
 - A source-level stack-pressure issue was found in both download paths. Store and Updater each reserved a 16 KiB transfer buffer on the call stack. During the request, the certificate loader nested additional large PEM scratch arrays (8 KiB encoded data plus a 6 KiB DER buffer, and another 8 KiB scan buffer in the nested priority-certificate scan). This can exceed the small 3DS application stack once HTTP/libctru frames are included.
 - The Store and Updater transfer buffers and certificate-loader scratch buffers have been moved to static storage. The loader is synchronous and is not called concurrently, so these scratch buffers are not shared between simultaneous requests.
+- The UniStore JSON string reader also had incorrect escape handling: an escaped quote prematurely ended a value, and a backslash could leave a NUL gap in the output. It now handles escaped quotes, backslashes, common control escapes, and ASCII `\\uXXXX` escapes with bounded output.
 - The previous TLS prioritization was incomplete. The earlier diagnostic `G32+` and `S94+` proved that USERTrust ECC and Sectigo E46 were registered, but did not prove that GitHub's issuing CA was registered.
 - Sectigo's current ECC DV hierarchy identifies **Sectigo Public Server Authentication CA DV E36** as the issuing CA under **Sectigo Public Server Authentication Root E46**. The GitHub certificate information observed during this investigation also identifies E36 as the leaf issuer. The loader now prioritizes E36 as well as E46 and USERTrust ECC, all from the existing Luma3DS bundle.
 - New diagnostic field `I<position><status>` reports the E36 issuing certificate. `+` means the certificate was found and accepted by the SSL service, `-` means it was found but registration failed, and `?` means it was not found/decoded.
