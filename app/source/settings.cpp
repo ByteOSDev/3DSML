@@ -111,6 +111,7 @@ namespace
     Settings::State state = { Settings::Theme::Warm, Settings::Layout::Regular, 3, 12, true, 0, false, true, true, {255,255,255,255,255,255,255,255,255}, 0, 0, 32, 0 };
     char updateMessage[1024] = "Not checked";
     char latestTag[32] = {};
+    char latestUpdatePath[192] = {};
     bool updateAvailable = false;
 
 }
@@ -835,7 +836,10 @@ namespace Settings
             std::remove(temporaryPath);
 
         if (success)
-            std::snprintf(updateMessage, sizeof(updateMessage), "CIA downloaded to updates folder");
+        {
+            std::snprintf(latestUpdatePath, sizeof(latestUpdatePath), "%s", path);
+            std::snprintf(updateMessage, sizeof(updateMessage), "CIA downloaded; ready to install");
+        }
         else if (sink.cancelled)
             std::snprintf(updateMessage, sizeof(updateMessage), "Update download cancelled; partial file removed");
         else if (sink.writeFailed)
@@ -845,6 +849,8 @@ namespace Settings
                 diagnostics, state.extensiveErrors);
         return success;
     }
+
+    const char* UpdateFilePath() { return latestUpdatePath; }
 
     void SetStoreDownloadLimitMiB(u32 limit)
     {
