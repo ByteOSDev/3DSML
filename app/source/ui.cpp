@@ -499,7 +499,27 @@ namespace UI
 
     void FillRect(float x, float y, float width, float height, u32 color)
     {
-        C2D_DrawRectSolid(x + stereoOffset, y, 0.5f, width, height, color);
+        // Keep full-screen fills and thin separators square; round other
+        // shared UI surfaces without changing their layout or hit boxes.
+        if (width < 8.0f || height < 8.0f || (width >= 319.0f && height >= 239.0f))
+        {
+            C2D_DrawRectSolid(x + stereoOffset, y, 0.5f, width, height, color);
+            return;
+        }
+        const float radius = height < 10.0f ? height * 0.25f :
+            (width < 10.0f ? width * 0.25f : 4.0f);
+        C2D_DrawRectSolid(x + radius + stereoOffset, y, 0.5f,
+            width - radius * 2.0f, height, color);
+        C2D_DrawRectSolid(x + stereoOffset, y + radius, 0.5f,
+            width, height - radius * 2.0f, color);
+        C2D_DrawCircleSolid(x + radius + stereoOffset, y + radius,
+            0.5f, radius, color);
+        C2D_DrawCircleSolid(x + width - radius + stereoOffset, y + radius,
+            0.5f, radius, color);
+        C2D_DrawCircleSolid(x + radius + stereoOffset, y + height - radius,
+            0.5f, radius, color);
+        C2D_DrawCircleSolid(x + width - radius + stereoOffset, y + height - radius,
+            0.5f, radius, color);
     }
 
     void DrawLine(float x0, float y0, float x1, float y1, float thickness, u32 color)
