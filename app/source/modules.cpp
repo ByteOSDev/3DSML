@@ -482,7 +482,7 @@ namespace
         return true;
     }
 
-    struct ScreenOffGuard { ScreenOffGuard() { aptSetSleepAllowed(false); } ~ScreenOffGuard() { aptSetSleepAllowed(true); } };
+    struct ScreenOffGuard { bool previous; ScreenOffGuard() : previous(aptIsSleepAllowed()) { aptSetSleepAllowed(false); } ~ScreenOffGuard() { aptSetSleepAllowed(previous); } };
 
     bool DownloadStoreFile(const char* url, const char* outputPath)
     {
@@ -502,11 +502,12 @@ namespace
         bool requestOk = false;
         {
             ScreenOffGuard screenOff;
+            const bool previousHome = aptIsHomeAllowed();
             aptSetHomeAllowed(false);
             requestOk = HttpClient::Get(url, "3DSML Store",
                 MAX_STORE_DOWNLOAD, WriteStoreFile, &sink, &diagnostics,
                 StoreTransferProgress, &sink);
-            aptSetHomeAllowed(true);
+            aptSetHomeAllowed(previousHome);
         }
         if (std::fclose(file) != 0)
             sink.writeFailed = true;
