@@ -2868,6 +2868,16 @@ namespace Modules
     Launcher::App Update(Launcher::App app, u32 pressed, bool touchPressed,
         bool touchDown, const touchPosition& touch, char* path, unsigned pathSize)
     {
+        // Handle diagnostic popups before module-specific navigation. Without
+        // this gate, Up/Down are consumed by each module's own list controls.
+        if (UI::PopupVisible())
+        {
+            if (pressed & KEY_UP) UI::ScrollPopup(-3);
+            if (pressed & KEY_DOWN) UI::ScrollPopup(3);
+            if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
+            return app;
+        }
+
         if ((pressed & KEY_START) && !installActive)
             return Launcher::App::Count;
         if (app == Launcher::App::YACM)
