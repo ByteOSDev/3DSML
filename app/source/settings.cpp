@@ -758,6 +758,75 @@ namespace Settings
         return success;
     }
 
+    bool DownloadLumaUpdate()
+    {
+        constexpr const char* url = "https://github.com/LumaTeam/Luma3DS/releases/latest/download/boot.firm";
+        mkdir("sdmc:/3ds", 0777);
+        mkdir("sdmc:/3ds/3DSML", 0777);
+        mkdir("sdmc:/3ds/3DSML/updates", 0777);
+        const char* temporary = "sdmc:/boot.firm.3dsml-part";
+        const char* target = "sdmc:/boot.firm";
+        char backup[64] = {};
+        FILE* file = std::fopen(temporary, "wb");
+        if (!file) { std::snprintf(updateMessage, sizeof(updateMessage), "Cannot create Luma update file"); return false; }
+        UpdateFileSink sink = { file, 0, false, false, {} };
+        HttpClient::Diagnostics diagnostics = {};
+        bool requestOk = false;
+        {
+            UpdateScreenOffGuard screenOff;
+            aptSetHomeAllowed(false);
+            requestOk = HttpClient::Get(url, "3DSML Luma updater", 4UL * 1024UL * 1024UL,
+                WriteUpdateFile, &sink, &diagnostics, UpdateTransferProgress, &sink);
+            aptSetHomeAllowed(true);
+        }
+        if (std::fclose(file) != 0) sink.writeFailed = true;
+        bool valid = requestOk && !sink.writeFailed && sink.downloaded >= 256;
+        if (valid)
+        {
+            FILE* check = std::fopen(temporary, "rb");
+            char magic[4] = {};
+            valid = check && std::fread(magic, 1, sizeof(magic), check) == sizeof(magic) &&
+                std::memcmp(magic, "FIRM", 4) == 0;
+            if (check) std::fclose(check);
+        }
+        if (!valid)
+        {
+            std::remove(temporary);
+            if (sink.cancelled) std::snprintf(updateMessage, sizeof(updateMessage), "Luma update cancelled; original boot.firm unchanged");
+            else if (sink.writeFailed) std::snprintf(updateMessage, sizeof(updateMessage), "SD write failed; original boot.firm unchanged");
+            else if (requestOk) std::snprintf(updateMessage, sizeof(updateMessage), "Downloaded file failed FIRM validation; original unchanged");
+            else HttpClient::FormatError(updateMessage, sizeof(updateMessage), diagnostics, state.extensiveErrors);
+            return false;
+        }
+        struct stat existing = {};
+        if (stat(target, &existing) == 0)
+        {
+            bool backupReady = false;
+            for (unsigned index = 0; index < 10; ++index)
+            {
+                if (index == 0) std::snprintf(backup, sizeof(backup), "sdmc:/boot.firm.3dsml-backup");
+                else std::snprintf(backup, sizeof(backup), "sdmc:/boot.firm.3dsml-backup%u", index);
+                struct stat backupInfo = {};
+                if (stat(backup, &backupInfo) != 0) { backupReady = true; break; }
+            }
+            if (!backupReady || std::rename(target, backup) != 0)
+            {
+                std::remove(temporary);
+                std::snprintf(updateMessage, sizeof(updateMessage), "Could not preserve current boot.firm; update not installed");
+                return false;
+            }
+        }
+        if (std::rename(temporary, target) != 0)
+        {
+            if (backup[0]) std::rename(backup, target);
+            std::remove(temporary);
+            std::snprintf(updateMessage, sizeof(updateMessage), "Could not install new boot.firm; previous file restored if available");
+            return false;
+        }
+        std::snprintf(updateMessage, sizeof(updateMessage), "Luma3DS boot.firm updated; backup: %s", backup[0] ? backup : "none (no previous SD file)");
+        return true;
+    }
+
     const char* UpdateMessage()
     {
         return updateMessage;
