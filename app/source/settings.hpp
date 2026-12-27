@@ -34,6 +34,7 @@ namespace Settings
         u8 activeModule;
         u32 storeDownloadLimitMiB;
         u32 storePreviousLimitMiB;
+        u32 yacmListingLimit;
     };
 
     void Load();
@@ -65,6 +66,7 @@ namespace Settings
     bool DownloadLumaUpdate();
     bool RestoreLumaBackup();
     void SetStoreDownloadLimitMiB(u32 limit);
+    void SetYacmListingLimit(u32 limit);
     const char* UpdateMessage();
     const char* VersionName();
 }
