@@ -28,7 +28,7 @@
 
 namespace
 {
-    constexpr int MAX_ENTRIES = 256;
+    constexpr int MAX_ENTRIES = 0; // Dynamic allocation; optional user limit is enforced while scanning.
     constexpr int MAX_QUEUE = 4;
     constexpr int VIEW_BROWSER = 0;
     constexpr int VIEW_TITLES = 1;
@@ -44,7 +44,8 @@ namespace
         u64 size;
     };
 
-    Entry entries[MAX_ENTRIES] = {};
+    Entry* entries = nullptr;
+    int entryCapacity = 0;
     int entryCount = 0;
     int selectedEntry = 0;
     int entryScroll = 0;
@@ -2355,13 +2356,32 @@ namespace
         DIR* directory = opendir(path);
         if (directory)
         {
-            while (entryCount < MAX_ENTRIES)
+            while (true)
             {
                 dirent* item = readdir(directory);
                 if (!item)
                     break;
                 if (item->d_name[0] == '.')
                     continue;
+                const u32 configuredLimit = Settings::Current().yacmListingLimit;
+                if (configuredLimit && entryCount >= static_cast<int>(configuredLimit))
+                {
+                    SetStatus("YACM listing limit reached; raise it in Settings");
+                    break;
+                }
+                if (entryCount >= entryCapacity)
+                {
+                    const int nextCapacity = entryCapacity < 64 ? 64 : entryCapacity * 2;
+                    Entry* expanded = static_cast<Entry*>(std::realloc(entries,
+                        static_cast<size_t>(nextCapacity) * sizeof(Entry)));
+                    if (!expanded)
+                    {
+                        SetStatus("Not enough memory to list this folder");
+                        break;
+                    }
+                    entries = expanded;
+                    entryCapacity = nextCapacity;
+                }
                 char child[256] = {};
                 BuildChildPath(child, sizeof(child), path, item->d_name);
                 struct stat info = {};
