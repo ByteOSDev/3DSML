@@ -498,7 +498,7 @@ namespace
         while (file && total < MAX_STORE_DOWNLOAD)
         {
             u32 read = 0;
-            result = httpcDownloadData(&context, buffer, sizeof(buffer), &read);
+            result = httpcDownloadData(&context, buffer, sizeof(storeDownloadBuffer), &read);
             if (read)
             {
                 emptyReads = 0;
