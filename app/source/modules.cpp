@@ -2350,7 +2350,9 @@ namespace
             FormatSize(title.size, size, sizeof(size));
             std::snprintf(version, sizeof(version), "%u", title.version);
             UI::DrawText("Title details", 16, 51, 0.60f, colors.ink);
-            UI::DrawText(TitleDisplayName(title), 18, 82, 0.45f, colors.accentDark);
+            char displayName[48] = {};
+            std::snprintf(displayName, sizeof(displayName), "%.46s", TitleDisplayName(title));
+            UI::DrawText(displayName, 18, 82, 0.45f, colors.accentDark);
             UI::DrawText("Product code", 18, 108, 0.38f, colors.muted);
             UI::DrawText(title.productCode, 130, 108, 0.38f, colors.ink);
             UI::DrawText("Title ID", 18, 137, 0.40f, colors.muted);
@@ -2384,7 +2386,8 @@ namespace
             UI::FillRect(12, rowTop + 1, 12, 12, tint);
             UI::DrawCenteredText("?", 18, rowTop + 1, 0.34f, colors.panel);
 
-            const char* titleLabel = TitleDisplayName(title);
+            char titleLabel[40] = {};
+            std::snprintf(titleLabel, sizeof(titleLabel), "%.38s", TitleDisplayName(title));
             char version[24] = {};
             std::snprintf(version, sizeof(version), "v%u", title.version);
             UI::DrawText(titleLabel, 31, textY, 0.38f,
@@ -2434,8 +2437,6 @@ namespace
                 std::memcpy(chunk, qrResult + offset, count);
                 UI::DrawText(chunk, 16, 132 + line * 15, 0.34f, colors.ink);
             }
-            if (length > 240)
-                UI::DrawText("Payload truncated", 16, 208, 0.32f, colors.muted);
         }
         else
             UI::DrawText("No QR payload scanned yet.", 16, 118, 0.40f, colors.muted);
