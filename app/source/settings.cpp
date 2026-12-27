@@ -983,22 +983,19 @@ namespace Settings
             if (item->d_name[4] != '-' || item->d_name[7] != '-' ||
                 item->d_name[10] != '_' || item->d_name[13] != '-' ||
                 item->d_name[16] != '-') continue;
-            if (std::strcmp(item->d_name, newest) > 0)
+            char candidatePath[224] = {};
+            std::snprintf(candidatePath, sizeof(candidatePath), "%s/%s/boot.firm", root, item->d_name);
+            if (std::strcmp(item->d_name, newest) > 0 && HasFirmHeader(candidatePath))
                 std::snprintf(newest, sizeof(newest), "%s", item->d_name);
         }
         closedir(directory);
         if (!newest[0])
         {
-            std::snprintf(updateMessage, sizeof(updateMessage), "No timestamped Luma backups found");
+            std::snprintf(updateMessage, sizeof(updateMessage), "No valid timestamped Luma backups found");
             return false;
         }
         char backupPath[224] = {};
         std::snprintf(backupPath, sizeof(backupPath), "%s/%s/boot.firm", root, newest);
-        if (!HasFirmHeader(backupPath))
-        {
-            std::snprintf(updateMessage, sizeof(updateMessage), "Latest backup is missing or failed FIRM validation");
-            return false;
-        }
         const char* temporary = "sdmc:/boot.firm.3dsml-restore";
         const char* target = "sdmc:/boot.firm";
         const char* oldPath = "sdmc:/boot.firm.3dsml-restore-old";
