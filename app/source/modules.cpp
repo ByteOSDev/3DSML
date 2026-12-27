@@ -28,7 +28,7 @@
 
 namespace
 {
-    constexpr int MAX_ENTRIES = 9;
+    constexpr int MAX_ENTRIES = 256;
     constexpr int MAX_QUEUE = 4;
     constexpr int VIEW_BROWSER = 0;
     constexpr int VIEW_TITLES = 1;
@@ -39,7 +39,7 @@ namespace
 
     struct Entry
     {
-        char name[48];
+        char name[96];
         bool directory;
         u64 size;
     };
