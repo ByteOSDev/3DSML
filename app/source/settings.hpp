@@ -60,6 +60,7 @@ namespace Settings
     bool CheckForUpdates();
     bool UpdateAvailable();
     bool DownloadLatestUpdate();
+    bool DownloadLumaUpdate();
     const char* UpdateMessage();
     const char* VersionName();
 }
