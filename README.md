@@ -142,7 +142,7 @@ Updater → Network repair displays the console clock and checks the Luma3DS CA 
 
 ## Installation and testing
 
-Version 0.5.0-beta.1 is intended for development testing only. The beta 1 changes have not yet been compiled or tested in CI in this session; CIA packaging also requires a local `makerom` installation. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
+Version 0.5.0-beta.1 is intended for development testing only. The beta 1 source compiled successfully in GitHub Actions (run 52162981974); the 3DSX and ELF outputs were verified and uploaded. CIA packaging was skipped because `makerom` is not installed in the CI image. Physical-console testing has not yet been completed. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
 
 Do not install an unverified CIA or assume that a successful compile proves runtime compatibility. See [TESTING.md](TESTING.md) for the explicit physical-test checklist and remaining claims.
 
