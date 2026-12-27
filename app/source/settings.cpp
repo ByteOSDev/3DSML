@@ -17,6 +17,9 @@ namespace
     constexpr const char* LATEST_STABLE_URL =
         "https://api.github.com/repos/ByteOSDev/3DSML/releases/latest";
     constexpr const char* CURRENT_VERSION = THREEDSML_VERSION;
+    // Avoid combining a 16 KiB transfer buffer with nested CA-loader frames
+    // on the limited 3DS application stack.
+    static u8 updateDownloadBuffer[16 * 1024] = {};
     struct DiskState
     {
         u32 magic;
@@ -699,7 +702,7 @@ namespace Settings
 
         FILE* file = (R_SUCCEEDED(result) && status == 200) ?
             std::fopen(temporaryPath, "wb") : nullptr;
-        u8 buffer[16 * 1024] = {};
+        u8* buffer = updateDownloadBuffer;
         u32 downloaded = 0;
         bool writeFailed = false;
         unsigned emptyReads = 0;
