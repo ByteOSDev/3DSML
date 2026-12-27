@@ -164,6 +164,10 @@ namespace
     int storeFormat = 0; // 0 = 3DSX, 1 = CIA
     bool storeLoaded = false;
     bool storeScanned = false;
+    bool storeInstallPrompt = false;
+    int storeDownloadedFormat = 0;
+    char storeDownloadedPath[224] = {};
+    char storeDownloadedTitle[64] = {};
     char storePath[192] = "sdmc:/3ds/3DSML/store/universal-db-current.unistore";
     int helpSection = 0;
     constexpr u16 TRANSFER_PORT = 5050;
@@ -800,7 +804,76 @@ namespace
         mkdir("sdmc:/3ds/3DSML/downloads", 0777);
         std::snprintf(storeMessage, sizeof(storeMessage), "Downloading %s", entry.title);
         if (!DownloadStoreFile(entry.fileUrl, output))
+        {
             storeErrorPending = true;
+            return;
+        }
+        std::snprintf(storeDownloadedPath, sizeof(storeDownloadedPath), "%s", output);
+        std::snprintf(storeDownloadedTitle, sizeof(storeDownloadedTitle), "%.63s", entry.title);
+        storeDownloadedFormat = storeFormat;
+        storeInstallPrompt = true;
+    }
+
+    bool InstallStoreDownload()
+    {
+        if (!storeDownloadedPath[0])
+        {
+            std::snprintf(storeMessage, sizeof(storeMessage), "No completed Store download to install");
+            return false;
+        }
+        if (storeDownloadedFormat == 1)
+        {
+            if (!InstallCia(storeDownloadedPath))
+            {
+                std::snprintf(storeMessage, sizeof(storeMessage), "CIA downloaded; installation failed");
+                return false;
+            }
+            std::snprintf(storeMessage, sizeof(storeMessage), "CIA installed successfully");
+            return true;
+        }
+
+        char folderName[48] = {};
+        unsigned written = 0;
+        for (const char* p = storeDownloadedTitle; *p && written < sizeof(folderName) - 1; ++p)
+        {
+            const char c = *p;
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                (c >= '0' && c <= '9') || c == '-' || c == '_')
+                folderName[written++] = c;
+            else if (c == ' ' && written && folderName[written - 1] != '-')
+                folderName[written++] = '-';
+        }
+        while (written && folderName[written - 1] == '-') folderName[--written] = '\0';
+        if (!written) std::snprintf(folderName, sizeof(folderName), "3DSML-Homebrew");
+        mkdir("sdmc:/3ds", 0777);
+        char destinationDirectory[128] = {};
+        std::snprintf(destinationDirectory, sizeof(destinationDirectory), "sdmc:/3ds/%.47s", folderName);
+        if (mkdir(destinationDirectory, 0777) != 0 && errno != EEXIST)
+        {
+            std::snprintf(storeMessage, sizeof(storeMessage), "Could not create Homebrew folder");
+            return false;
+        }
+        const char* filename = std::strrchr(storeDownloadedPath, '/');
+        filename = filename ? filename + 1 : "app.3dsx";
+        char destination[224] = {};
+        BuildChildPath(destination, sizeof(destination), destinationDirectory, filename);
+        if (std::strcmp(destination, storeDownloadedPath) != 0)
+        {
+            struct stat existing = {};
+            if (stat(destination, &existing) == 0)
+            {
+                std::snprintf(storeMessage, sizeof(storeMessage), "Destination already exists");
+                return false;
+            }
+            if (std::rename(storeDownloadedPath, destination) != 0)
+            {
+                std::snprintf(storeMessage, sizeof(storeMessage), "Could not place 3DSX in /3ds");
+                return false;
+            }
+        }
+        std::snprintf(storeDownloadedPath, sizeof(storeDownloadedPath), "%s", destination);
+        std::snprintf(storeMessage, sizeof(storeMessage), "3DSX placed in /3ds; open Homebrew Launcher");
+        return true;
     }
 
     bool QueueSelectedStoreEntry()
@@ -920,6 +993,17 @@ namespace
         UI::DrawText(storeMessage, 16, 202, 0.38f, colors.accentDark);
         UI::DrawText("A Queue  L Download next  Y Format  X Catalog  B Back", 8, 219,
             0.31f, colors.muted);
+        if (storeInstallPrompt)
+        {
+            UI::FillRect(12, 72, 296, 100, colors.line);
+            UI::FillRect(14, 74, 292, 96, colors.panel);
+            UI::DrawText("Download complete", 26, 84, 0.58f, colors.ink);
+            UI::DrawText(storeDownloadedFormat == 1 ?
+                "Install the CIA now?" : "Copy 3DSX into /3ds now?", 26, 111, 0.40f, colors.ink);
+            UI::DrawText(storeDownloadedFormat == 1 ?
+                "A Install   B Keep CIA only" : "A Install   B Keep download only",
+                26, 143, 0.36f, colors.accentDark);
+        }
     }
 
     void DrawHelp(const UI::Palette& colors)
@@ -3844,6 +3928,24 @@ namespace Modules
             if (UI::PopupVisible())
             {
                 if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
+                return app;
+            }
+            if (storeInstallPrompt)
+            {
+                if (pressed & KEY_A)
+                {
+                    storeInstallPrompt = false;
+                    UI::DrawLoadingScreen("Store installer",
+                        storeDownloadedFormat == 1 ? "Installing CIA through system title service" :
+                        "Placing 3DSX in the Homebrew Launcher folder");
+                    if (!InstallStoreDownload())
+                        UI::ShowPopup("Install step failed", storeMessage);
+                }
+                else if (pressed & KEY_B)
+                {
+                    storeInstallPrompt = false;
+                    std::snprintf(storeMessage, sizeof(storeMessage), "Download kept in 3DSML/downloads");
+                }
                 return app;
             }
             const u32 held = hidKeysHeld();
