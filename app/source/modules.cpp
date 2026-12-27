@@ -2912,7 +2912,7 @@ namespace
             UI::DrawText(Settings::Current().animations ? "On" : "Off", 18, 95, 0.45f, settingsItem == 0 ? colors.accentDark : colors.ink);
             UI::DrawText("Auto update check", 18, 111, 0.36f, colors.muted);
             UI::DrawText(Settings::Current().autoCheckUpdates ? "On" : "Off", 18, 124, 0.45f, settingsItem == 1 ? colors.accentDark : colors.ink);
-            UI::DrawText("Extensive errors", 18, 140, 0.36f, colors.muted);
+            UI::DrawText("Debug mode", 18, 140, 0.36f, colors.muted);
             UI::DrawText(Settings::Current().extensiveErrors ? "On" : "Off", 18, 153, 0.45f, settingsItem == 2 ? colors.accentDark : colors.ink);
             UI::DrawText("Store download limit", 18, 170, 0.36f, colors.muted);
             const bool unlimited = Settings::Current().storeDownloadLimitMiB == 0;
