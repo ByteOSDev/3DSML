@@ -50,7 +50,7 @@ bool Get(const char* url,const char* agent,unsigned long maxBytes,DataCallback c
  curl_easy_setopt(curl,CURLOPT_ERRORBUFFER,errorBuffer); curl_easy_setopt(curl,CURLOPT_WRITEFUNCTION,WriteData); curl_easy_setopt(curl,CURLOPT_WRITEDATA,&t);
  CURLcode code=CURLE_OK;
  for(int attempt=0;attempt<3;++attempt) {
-  errorBuffer[0]='\\0';
+  errorBuffer[0]='\0';
   code=curl_easy_perform(curl);
   if(code!=CURLE_COULDNT_RESOLVE_HOST && code!=CURLE_COULDNT_RESOLVE_PROXY) break;
   if(attempt<2) svcSleepThread(500000000LL);
