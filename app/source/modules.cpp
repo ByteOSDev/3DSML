@@ -515,8 +515,7 @@ namespace
         if (std::fclose(file) != 0)
             sink.writeFailed = true;
 
-        bool success = requestOk && !sink.writeFailed && sink.downloaded > 0 &&
-            sink.downloaded > 0;
+        bool success = requestOk && !sink.writeFailed && sink.downloaded > 0;
         if (success)
         {
             std::remove(outputPath);
