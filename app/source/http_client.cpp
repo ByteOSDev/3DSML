@@ -1,6 +1,7 @@
 #include "http_client.hpp"
 #include "network.hpp"
 #include <curl/curl.h>
+#include <3ds.h>
 #include <cstdio>
 #include <cstring>
 namespace {
@@ -41,17 +42,26 @@ bool Get(const char* url,const char* agent,unsigned long maxBytes,DataCallback c
  curl_easy_setopt(curl,CURLOPT_SSLVERSION,CURL_SSLVERSION_TLSv1_2); curl_easy_setopt(curl,CURLOPT_SSL_VERIFYPEER,1L);
  curl_easy_setopt(curl,CURLOPT_SSL_VERIFYHOST,2L); curl_easy_setopt(curl,CURLOPT_CAINFO,CA_BUNDLE_PATH);
  curl_easy_setopt(curl,CURLOPT_CONNECTTIMEOUT,20L); curl_easy_setopt(curl,CURLOPT_TIMEOUT,900L);
+ curl_easy_setopt(curl,CURLOPT_IPRESOLVE,CURL_IPRESOLVE_V4); curl_easy_setopt(curl,CURLOPT_DNS_CACHE_TIMEOUT,0L);
  curl_easy_setopt(curl,CURLOPT_LOW_SPEED_LIMIT,1L); curl_easy_setopt(curl,CURLOPT_LOW_SPEED_TIME,90L);
  curl_easy_setopt(curl,CURLOPT_ACCEPT_ENCODING,"");
  if(progress) { curl_easy_setopt(curl,CURLOPT_NOPROGRESS,0L); curl_easy_setopt(curl,CURLOPT_XFERINFOFUNCTION,ProgressData); curl_easy_setopt(curl,CURLOPT_XFERINFODATA,&t); }
  curl_easy_setopt(curl,CURLOPT_BUFFERSIZE,16384L); curl_easy_setopt(curl,CURLOPT_NOSIGNAL,1L);
  curl_easy_setopt(curl,CURLOPT_ERRORBUFFER,errorBuffer); curl_easy_setopt(curl,CURLOPT_WRITEFUNCTION,WriteData); curl_easy_setopt(curl,CURLOPT_WRITEDATA,&t);
- CURLcode code=curl_easy_perform(curl); info.curlCode=(int)code; info.downloaded=t.received; info.callbackAborted=t.aborted;
+ CURLcode code=CURLE_OK;
+ for(int attempt=0;attempt<3;++attempt) {
+  errorBuffer[0]='\\0';
+  code=curl_easy_perform(curl);
+  if(code!=CURLE_COULDNT_RESOLVE_HOST && code!=CURLE_COULDNT_RESOLVE_PROXY) break;
+  if(attempt<2) svcSleepThread(500000000LL);
+ }
+ info.curlCode=(int)code; info.downloaded=t.received; info.callbackAborted=t.aborted;
  curl_easy_getinfo(curl,CURLINFO_RESPONSE_CODE,&info.httpStatus); curl_easy_getinfo(curl,CURLINFO_SSL_VERIFYRESULT,&info.tlsVerifyResult);
  curl_easy_getinfo(curl,CURLINFO_REDIRECT_COUNT,&info.redirectCount); curl_off_t contentLength=-1; curl_easy_getinfo(curl,CURLINFO_CONTENT_LENGTH_DOWNLOAD_T,&contentLength); info.contentLength=static_cast<long long>(contentLength);
  char* effective=nullptr; if(curl_easy_getinfo(curl,CURLINFO_EFFECTIVE_URL,&effective)==CURLE_OK && effective) std::snprintf(info.effectiveUrl,sizeof(info.effectiveUrl),"%s",effective);
  if(errorBuffer[0]) std::snprintf(info.error,sizeof(info.error),"%s",errorBuffer);
  else if(t.aborted) std::snprintf(info.error,sizeof(info.error),"Response exceeded limit or callback failed");
+ else if(code==CURLE_COULDNT_RESOLVE_HOST || code==CURLE_COULDNT_RESOLVE_PROXY) std::snprintf(info.error,sizeof(info.error),"DNS lookup failed after 3 attempts; check Wi-Fi connection and console DNS settings");
  else if(code!=CURLE_OK) std::snprintf(info.error,sizeof(info.error),"%s",curl_easy_strerror(code));
  curl_easy_cleanup(curl); return code==CURLE_OK && info.httpStatus==200 && !t.aborted && t.received>0;
 }
