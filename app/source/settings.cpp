@@ -709,7 +709,7 @@ namespace Settings
         while (file && downloaded < MAX_UPDATE_SIZE)
         {
             u32 read = 0;
-            result = httpcDownloadData(&context, buffer, sizeof(buffer), &read);
+            result = httpcDownloadData(&context, buffer, sizeof(updateDownloadBuffer), &read);
             if (read)
             {
                 emptyReads = 0;
