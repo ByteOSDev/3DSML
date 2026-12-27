@@ -3,7 +3,7 @@
 ## Beta 2 Store, DNS, Luma backup, and navigation checks
 
 - [ ] Confirm Settings > General displays the Store size field and adjacent No limit control.
-- [ ] Confirm No limit is selected by default, the size field is grayed out while enabled, and selecting it again restores the previous finite value (32 MiB).
+- [ ] Confirm No limit is selected by default, the size field is grayed out while enabled, and selecting it again restores the last finite value.
 - [ ] Enter finite limits in MiB and verify downloads below the limit complete while downloads exceeding it fail cleanly and remove their partial files.
 - [ ] Enable No limit and test a large legitimate homebrew repository/file download; confirm the transfer is constrained only by available SD space and platform limits.
 - [ ] Load a catalogue larger than 4 MiB and confirm parsing succeeds when memory is available; confirm the UI still reports the 512-entry display cap when reached.
