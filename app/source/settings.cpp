@@ -395,7 +395,7 @@ namespace Settings
         C2D_SceneBegin(UI::TopRightTarget());
         UI::SetStereoOffset(stereoDepth);
         UI::DrawStatusBar();
-        UI::DrawText("3DSML update", 18, 52, 0.82f, colors.ink);
+        UI::DrawText("System updater", 18, 52, 0.82f, colors.ink);
         UI::DrawText("Downloading update package", 18, 91, 0.48f, colors.muted);
         C2D_TargetClear(UI::BottomTarget(), colors.background);
         C2D_SceneBegin(UI::BottomTarget());
@@ -728,11 +728,12 @@ namespace Settings
         bool requestOk = false;
         {
             UpdateScreenOffGuard screenOff;
+            const bool previousHome = aptIsHomeAllowed();
             aptSetHomeAllowed(false);
             requestOk = HttpClient::Get(url, "3DSML updater",
                 16UL * 1024UL * 1024UL, WriteUpdateFile, &sink, &diagnostics,
                 UpdateTransferProgress, &sink);
-            aptSetHomeAllowed(true);
+            aptSetHomeAllowed(previousHome);
         }
         if (std::fclose(file) != 0)
             sink.writeFailed = true;
@@ -774,10 +775,11 @@ namespace Settings
         bool requestOk = false;
         {
             UpdateScreenOffGuard screenOff;
+            const bool previousHome = aptIsHomeAllowed();
             aptSetHomeAllowed(false);
             requestOk = HttpClient::Get(url, "3DSML Luma updater", 4UL * 1024UL * 1024UL,
                 WriteUpdateFile, &sink, &diagnostics, UpdateTransferProgress, &sink);
-            aptSetHomeAllowed(true);
+            aptSetHomeAllowed(previousHome);
         }
         if (std::fclose(file) != 0) sink.writeFailed = true;
         bool valid = requestOk && !sink.writeFailed && sink.downloaded >= 256;
