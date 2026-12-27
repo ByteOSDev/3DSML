@@ -6,7 +6,7 @@
 namespace TitleDatabase
 {
     struct Entry { u64 titleId; const char* productCode; const char* name; };
-    // Offline North American title-name lookup, generated from the public 3dsdb list.
+    // Offline North American title-name lookup generated from https://github.com/hax0kartik/3dsdb.
     static const Entry entries[] = {
         {0x0004000E001E2B00ULL, "CTR-U-A4AE", "Fragrant Story Update Ver. 1.1"},
         {0x0004000E00030800ULL, "CTR-U-AMKE", "Mario KartTM 7 Update Ver. 1.2"},
