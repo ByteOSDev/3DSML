@@ -165,6 +165,262 @@ namespace
 
     void BuildChildPath(char* output, unsigned outputSize, const char* path, const char* name);
     bool IsCia(const char* name);
+    bool DownloadStoreFile(const char* url, const char* outputPath);
+
+    void CopyString(char* destination, unsigned capacity, const char* source)
+    {
+        if (!destination || capacity == 0)
+            return;
+        std::snprintf(destination, capacity, "%s", source ? source : "");
+    }
+
+    void SetStatus(const char* value)
+    {
+        std::snprintf(statusMessage, sizeof(statusMessage), "%.63s", value);
+    }
+
+    void ScanNetworkRepair()
+    {
+        const std::time_t now = std::time(nullptr);
+        const std::tm* local = std::localtime(&now);
+        networkRepairClockOk = local && local->tm_year + 1900 >= 2024 &&
+            local->tm_year + 1900 <= 2037;
+        if (local)
+            std::strftime(networkRepairDate, sizeof(networkRepairDate),
+                "%Y-%m-%d %H:%M:%S", local);
+        else
+            std::snprintf(networkRepairDate, sizeof(networkRepairDate), "Unavailable");
+
+        constexpr const char* caPath = "sdmc:/config/ssl/cacert.pem";
+        struct stat info = {};
+        networkRepairCaPresent = stat(caPath, &info) == 0 &&
+            S_ISREG(info.st_mode) && info.st_size > 0;
+        networkRepairCaSize = networkRepairCaPresent ?
+            static_cast<u64>(info.st_size) : 0;
+        networkRepairCaCount = 0;
+        networkRepairCaMalformed = false;
+
+        if (networkRepairCaPresent && networkRepairCaSize <= 4ULL * 1024ULL * 1024ULL)
+        {
+            FILE* file = std::fopen(caPath, "rb");
+            if (!file)
+                networkRepairCaMalformed = true;
+            else
+            {
+                char line[512] = {};
+                bool inside = false;
+                unsigned blocks = 0;
+                while (std::fgets(line, sizeof(line), file))
+                {
+                    if (std::strstr(line, "-----BEGIN CERTIFICATE-----"))
+                    {
+                        if (inside) networkRepairCaMalformed = true;
+                        inside = true;
+                    }
+                    else if (std::strstr(line, "-----END CERTIFICATE-----"))
+                    {
+                        if (!inside) networkRepairCaMalformed = true;
+                        else
+                        {
+                            ++blocks;
+                            inside = false;
+                        }
+                    }
+                }
+                if (inside || blocks == 0) networkRepairCaMalformed = true;
+                networkRepairCaCount = blocks;
+                std::fclose(file);
+            }
+        }
+        else if (networkRepairCaPresent)
+            networkRepairCaMalformed = true;
+
+        networkRepairChecked = true;
+    }
+
+    void DrawNetworkRepair(const UI::Palette& colors)
+    {
+        UI::DrawText("Network repair", 14, 8, 0.72f, colors.ink);
+        if (networkRepairHelp == 1)
+        {
+            UI::DrawText("Clock synchronization", 14, 40, 0.52f, colors.accentDark);
+            UI::DrawText("Open Rosalina:", 14, 73, 0.46f, colors.ink);
+            UI::DrawText("L + DOWN + SELECT", 14, 97, 0.46f, colors.ink);
+            UI::DrawText("Choose Miscellaneous options.", 14, 129, 0.39f, colors.ink);
+            UI::DrawText("Select Update date and time via NTP.", 14, 153, 0.36f, colors.ink);
+            UI::DrawText("Use your current UTC offset.", 14, 179, 0.39f, colors.muted);
+            UI::DrawText("B  Back", 14, 219, 0.44f, colors.accentDark);
+            return;
+        }
+        if (networkRepairHelp == 2)
+        {
+            UI::DrawText("CA bundle recovery", 14, 40, 0.52f, colors.accentDark);
+            UI::DrawText("Expected file:", 14, 72, 0.43f, colors.muted);
+            UI::DrawText("sdmc:/config/ssl/cacert.pem", 14, 97, 0.37f, colors.ink);
+            UI::DrawText("Replace only from a trusted source.", 14, 133, 0.36f, colors.ink);
+            UI::DrawText("Back up the old file first.", 14, 158, 0.40f, colors.ink);
+            UI::DrawText("TLS verification is never bypassed.", 14, 184, 0.34f, colors.muted);
+            UI::DrawText("B  Back", 14, 219, 0.44f, colors.accentDark);
+            return;
+        }
+
+        UI::DrawText(networkRepairChecked ? networkRepairDate : "Clock: press A to scan",
+            14, 39, 0.43f, colors.ink);
+        if (networkRepairChecked)
+            UI::DrawText(networkRepairClockOk ? "Clock date looks correct" :
+                "Clock date looks incorrect; use Rosalina NTP", 14, 65, 0.36f,
+                networkRepairClockOk ? colors.accentDark : colors.muted);
+        if (!networkRepairChecked)
+            UI::DrawText("CA bundle: not checked", 14, 101, 0.42f, colors.muted);
+        else if (!networkRepairCaPresent)
+            UI::DrawText("CA bundle: MISSING", 14, 101, 0.44f, colors.accentDark);
+        else
+        {
+            char caLine[48] = {};
+            std::snprintf(caLine, sizeof(caLine), "CA bundle: %s",
+                networkRepairCaMalformed ? "INVALID FORMAT" : "found");
+            UI::DrawText(caLine, 14, 101, 0.42f,
+                networkRepairCaMalformed ? colors.accentDark : colors.ink);
+            char countLine[48] = {};
+            std::snprintf(countLine, sizeof(countLine), "%u PEM certificates",
+                networkRepairCaCount);
+            UI::DrawText(countLine, 14, 126, 0.42f, colors.ink);
+            char sizeLine[48] = {};
+            std::snprintf(sizeLine, sizeof(sizeLine), "File size: %lu KB",
+                static_cast<unsigned long>((networkRepairCaSize + 512) / 1024));
+            UI::DrawText(sizeLine, 14, 151, 0.42f, colors.muted);
+        }
+        UI::DrawText("A  Scan clock + CA file", 14, 177, 0.40f, colors.accentDark);
+        UI::DrawText("X  Clock help   Y  CA help", 14, 199, 0.36f, colors.ink);
+        UI::DrawText("B  Back", 14, 221, 0.38f, colors.muted);
+    }
+    void LoadImportedThemes()
+    {
+        importedThemeCount = importedThemeSelected = importedThemeScroll = 0;
+        DIR* directory = opendir("sdmc:/3ds/3DSML/themes");
+        if (!directory) return;
+        struct dirent* item = nullptr;
+        while ((item = readdir(directory)) && importedThemeCount < 16)
+        {
+            if (!item->d_name[0] || item->d_name[0] == '.') continue;
+            char folder[224] = {};
+            std::snprintf(folder, sizeof(folder), "sdmc:/3ds/3DSML/themes/%.47s", item->d_name);
+            struct stat info = {};
+            if (stat(folder, &info) != 0 || !S_ISDIR(info.st_mode)) continue;
+            char sentinel[256] = {};
+            std::snprintf(sentinel, sizeof(sentinel), "%s/.incomplete", folder);
+            if (stat(sentinel, &info) == 0) continue;
+            std::snprintf(importedThemeNames[importedThemeCount++], 48, "%.47s", item->d_name);
+        }
+        closedir(directory);
+        for (int i = 0; i < importedThemeCount; ++i)
+            for (int j = i + 1; j < importedThemeCount; ++j)
+                if (std::strcmp(importedThemeNames[i], importedThemeNames[j]) > 0)
+                {
+                    char temp[48] = {};
+                    std::memcpy(temp, importedThemeNames[i], 48);
+                    std::memcpy(importedThemeNames[i], importedThemeNames[j], 48);
+                    std::memcpy(importedThemeNames[j], temp, 48);
+                }
+    }
+
+    bool DeleteImportedTheme(int index)
+    {
+        if (index < 0 || index >= importedThemeCount) return false;
+        char folder[224] = {};
+        std::snprintf(folder, sizeof(folder), "sdmc:/3ds/3DSML/themes/%.47s", importedThemeNames[index]);
+        const char* names[] = {".incomplete","body_LZ.bin","music.bcstm","preview.png","background_top.png",
+            "background_bottom.png","background_top.rgb565","background_bottom.rgb565","preview.rgb565","theme.ini"};
+        for (unsigned i = 0; i < sizeof(names)/sizeof(names[0]); ++i)
+        {
+            char path[256] = {};
+            std::snprintf(path, sizeof(path), "%s/%s", folder, names[i]);
+            std::remove(path);
+        }
+        const bool removed = rmdir(folder) == 0;
+        ImportedThemePrefs::ClearReferences(importedThemeNames[index]);
+        LoadImportedThemes();
+        return removed;
+    }
+
+    void ImportAnemoneTheme()
+    {
+        char url[256] = {}, error[112] = {};
+        UI::DrawLoadingScreen("Anemone import", "Opening outer camera");
+        if (!ThemeQR::ScanHttpsUrl(url, sizeof(url), error, sizeof(error)))
+        {
+            SetStatus(error);
+            return;
+        }
+        mkdir("sdmc:/3ds", 0777);
+        mkdir("sdmc:/3ds/3DSML", 0777);
+        mkdir("sdmc:/3ds/3DSML/themes", 0777);
+        const char* zipPath = "sdmc:/3ds/3DSML/theme-import.zip";
+        UI::DrawLoadingScreen("Anemone import", "Downloading theme ZIP");
+        if (!DownloadStoreFile(url, zipPath))
+        {
+            SetStatus(storeMessage);
+            std::remove(zipPath);
+            return;
+        }
+        char output[224] = {};
+        bool found = false;
+        for (unsigned slot = 1; slot <= 99; ++slot)
+        {
+            std::snprintf(output, sizeof(output), "sdmc:/3ds/3DSML/themes/Anemone Theme %02u", slot);
+            struct stat info = {};
+            if (stat(output, &info) != 0) { found = true; break; }
+        }
+        if (!found)
+        {
+            SetStatus("Theme storage is full");
+            std::remove(zipPath);
+            return;
+        }
+        UI::DrawLoadingScreen("Anemone import", "Validating theme archive");
+        const char* folderName = std::strrchr(output, '/');
+        folderName = folderName ? folderName + 1 : "Anemone Theme";
+        const bool imported = ThemeAssets::ImportAnemoneZip(zipPath, output, folderName,
+            url, error, sizeof(error));
+        std::remove(zipPath);
+        if (!imported) SetStatus(error);
+        else { LoadImportedThemes(); SetStatus("Anemone theme imported"); }
+    }
+
+
+    void DrawStoreTransferProgress(const char*, u32 downloaded, u32 total)
+    {
+        const UI::Palette& colors = UI::Colors();
+        char sizeText[64] = {};
+        if (total)
+            std::snprintf(sizeText, sizeof(sizeText), "%lu / %lu KB",
+                static_cast<unsigned long>(downloaded / 1024),
+                static_cast<unsigned long>(total / 1024));
+        else
+            std::snprintf(sizeText, sizeof(sizeText), "%lu KB received",
+                static_cast<unsigned long>(downloaded / 1024));
+
+        UI::BeginFrame();
+        C2D_TargetClear(UI::BottomTarget(), colors.background);
+        C2D_SceneBegin(UI::BottomTarget());
+        UI::DrawText("Store download", 18, 24, 0.72f, colors.ink);
+        UI::DrawText("Receiving a file from the catalog", 18, 65, 0.34f, colors.muted);
+        UI::FillRect(18, 112, 284, 14, colors.line);
+        float fraction = 0.0f;
+        if (total)
+        {
+            fraction = static_cast<float>(downloaded) / static_cast<float>(total);
+            if (fraction > 1.0f) fraction = 1.0f;
+        }
+        else
+            fraction = static_cast<float>((downloaded / 16384) % 8 + 1) / 10.0f;
+        UI::FillRect(18, 112, 284.0f * fraction, 14, colors.accent);
+        UI::DrawText(sizeText, 18, 145, 0.42f, colors.ink);
+        UI::DrawText(total ? "Receiving data..." : "Receiving data (size unknown)...",
+            18, 172, 0.36f, colors.muted);
+        UI::EndFrame();
+    }
+
     struct StoreFileSink
     {
         FILE* file;
