@@ -86,6 +86,7 @@ namespace
     int updaterSelection = 0;
     bool updatePrompt = false;
     bool lumaUpdatePrompt = false;
+    bool lumaRestorePrompt = false;
     bool networkRepairOpen = false;
     bool networkRepairChecked = false;
     bool networkRepairClockOk = false;
@@ -150,7 +151,7 @@ namespace
         char title[40];
         char author[32];
         char version[20];
-        char fileUrl[192];
+        char fileUrl[512];
     };
     constexpr int MAX_STORE_ENTRIES = 512;
     StoreEntry storeEntries[MAX_STORE_ENTRIES] = {};
@@ -486,7 +487,9 @@ namespace
 
     bool DownloadStoreFile(const char* url, const char* outputPath)
     {
-        constexpr unsigned long MAX_STORE_DOWNLOAD = 32UL * 1024UL * 1024UL;
+        const unsigned long configuredLimit = Settings::Current().storeDownloadLimitMiB;
+        const unsigned long maxStoreDownload = configuredLimit == 0 ? 0xFFFFFFFFUL :
+            configuredLimit * 1024UL * 1024UL;
         char temporaryPath[224] = {};
         std::snprintf(temporaryPath, sizeof(temporaryPath), "%s.part", outputPath);
         FILE* file = std::fopen(temporaryPath, "wb");
@@ -505,7 +508,7 @@ namespace
             const bool previousHome = aptIsHomeAllowed();
             aptSetHomeAllowed(false);
             requestOk = HttpClient::Get(url, "3DSML Store",
-                MAX_STORE_DOWNLOAD, WriteStoreFile, &sink, &diagnostics,
+                maxStoreDownload, WriteStoreFile, &sink, &diagnostics,
                 StoreTransferProgress, &sink);
             aptSetHomeAllowed(previousHome);
         }
@@ -667,10 +670,9 @@ namespace
             std::snprintf(storeMessage, sizeof(storeMessage), "Download a catalog first");
             return;
         }
-        constexpr unsigned CATALOG_LIMIT = 4 * 1024 * 1024;
         if (std::fseek(file, 0, SEEK_END) != 0) { std::fclose(file); storeLoaded = false; std::snprintf(storeMessage, sizeof(storeMessage), "Cannot inspect catalog size"); storeErrorPending = true; return; }
         const long catalogSize = std::ftell(file);
-        if (catalogSize <= 0 || static_cast<unsigned long>(catalogSize) > CATALOG_LIMIT) { std::fclose(file); storeLoaded = false; std::snprintf(storeMessage, sizeof(storeMessage), "Catalog is empty or exceeds 4 MiB"); storeErrorPending = true; return; }
+        if (catalogSize <= 0) { std::fclose(file); storeLoaded = false; std::snprintf(storeMessage, sizeof(storeMessage), "Catalog is empty"); storeErrorPending = true; return; }
         std::rewind(file);
         char* data = static_cast<char*>(std::malloc(static_cast<size_t>(catalogSize) + 1));
         if (!data)
@@ -746,7 +748,7 @@ namespace
                 const char* fileKey = std::strstr(search, "\"file\"");
                 if (!fileKey || fileKey >= objectEnd)
                     break;
-                char candidate[192] = {};
+                char candidate[512] = {};
                 if (JsonStringAfter(fileKey, objectEnd, "file", candidate, sizeof(candidate)) &&
                     std::strncmp(candidate, "https://", 8) == 0 &&
                     ((storeFormat == 0 && std::strstr(candidate, ".3dsx")) ||
@@ -836,6 +838,34 @@ namespace
                 "sdmc:/3ds/3DSML/store/universal-db-current.unistore");
             LoadStoreCatalog();
         }
+    }
+
+    void EditStoreDownloadLimit()
+    {
+        if (Settings::Current().storeDownloadLimitMiB == 0)
+        {
+            std::snprintf(storeMessage, sizeof(storeMessage), "Enable a finite limit before editing the size");
+            return;
+        }
+        char value[16] = {};
+        std::snprintf(value, sizeof(value), "%lu",
+            static_cast<unsigned long>(Settings::Current().storeDownloadLimitMiB));
+        SwkbdState keyboard = {};
+        swkbdInit(&keyboard, SWKBD_TYPE_NUMPAD, 2, -1);
+        swkbdSetHintText(&keyboard, "Maximum download size in MiB (1-4096)");
+        swkbdSetButton(&keyboard, SWKBD_BUTTON_LEFT, "Cancel", false);
+        swkbdSetButton(&keyboard, SWKBD_BUTTON_RIGHT, "Save", true);
+        if (swkbdInputText(&keyboard, value, sizeof(value)) != SWKBD_BUTTON_RIGHT)
+            return;
+        char* end = nullptr;
+        const unsigned long parsed = std::strtoul(value, &end, 10);
+        if (!value[0] || !end || *end || parsed < 1 || parsed > 4096)
+        {
+            std::snprintf(storeMessage, sizeof(storeMessage), "Enter a value from 1 to 4096 MiB");
+            return;
+        }
+        Settings::SetStoreDownloadLimitMiB(static_cast<u32>(parsed));
+        std::snprintf(storeMessage, sizeof(storeMessage), "Store download limit saved");
     }
 
     void AddStoreUrl()
@@ -2734,16 +2764,24 @@ namespace
         UI::FillRect(8, 44, 300, 1, colors.line);
         if (settingsSection == 0)
         {
-            UI::DrawText("Version", 18, 54, 0.39f, colors.muted);
-            UI::DrawText(Settings::VersionName(), 18, 70, 0.49f, colors.ink);
-            UI::DrawText("Animations", 18, 94, 0.40f, colors.muted);
-            UI::DrawText(Settings::Current().animations ? "On" : "Off", 18, 109, 0.51f, settingsItem == 0 ? colors.accentDark : colors.ink);
-            UI::DrawText("Auto update check", 18, 132, 0.40f, colors.muted);
-            UI::DrawText(Settings::Current().autoCheckUpdates ? "On" : "Off", 18, 147, 0.51f, settingsItem == 1 ? colors.accentDark : colors.ink);
-            UI::DrawText("Extensive errors", 18, 170, 0.40f, colors.muted);
-            UI::DrawText(Settings::Current().extensiveErrors ? "On" : "Off", 18, 185, 0.51f, settingsItem == 2 ? colors.accentDark : colors.ink);
-            UI::DrawText("Detailed HTTPS, TLS, redirect and transfer diagnostics.", 18, 207, 0.30f, colors.muted);
-            UI::DrawText("UP/DOWN Focus   A Toggle   B Back", 18, 225, 0.30f, colors.accentDark);
+            UI::DrawText("Version", 18, 49, 0.36f, colors.muted);
+            UI::DrawText(Settings::VersionName(), 18, 63, 0.45f, colors.ink);
+            UI::DrawText("Animations", 18, 82, 0.36f, colors.muted);
+            UI::DrawText(Settings::Current().animations ? "On" : "Off", 18, 95, 0.45f, settingsItem == 0 ? colors.accentDark : colors.ink);
+            UI::DrawText("Auto update check", 18, 111, 0.36f, colors.muted);
+            UI::DrawText(Settings::Current().autoCheckUpdates ? "On" : "Off", 18, 124, 0.45f, settingsItem == 1 ? colors.accentDark : colors.ink);
+            UI::DrawText("Extensive errors", 18, 140, 0.36f, colors.muted);
+            UI::DrawText(Settings::Current().extensiveErrors ? "On" : "Off", 18, 153, 0.45f, settingsItem == 2 ? colors.accentDark : colors.ink);
+            UI::DrawText("Store download limit", 18, 170, 0.36f, colors.muted);
+            const bool unlimited = Settings::Current().storeDownloadLimitMiB == 0;
+            UI::FillRect(18, 184, 154, 22, unlimited ? colors.line : colors.panel);
+            char limitText[32] = {};
+            if (unlimited) std::snprintf(limitText, sizeof(limitText), "Disabled");
+            else std::snprintf(limitText, sizeof(limitText), "%lu MiB", static_cast<unsigned long>(Settings::Current().storeDownloadLimitMiB));
+            UI::DrawText(limitText, 25, 190, 0.42f, unlimited ? colors.muted : (settingsItem == 3 ? colors.accentDark : colors.ink));
+            UI::DrawButton(unlimited ? "NO LIMIT: ON" : "NO LIMIT: OFF", 180, 183, 128, settingsItem == 4);
+            UI::DrawText("Unlimited removes the size cap; SD space still applies.", 18, 210, 0.28f, colors.muted);
+            UI::DrawText("A Edit size   A No-limit button   B Back", 18, 226, 0.28f, colors.accentDark);
         }
         else if (settingsSection == 1)
         {
@@ -2953,8 +2991,9 @@ namespace Modules
             UI::DrawButton(channelLabel, 12, 76, 296, updaterSelection == 1);
             UI::DrawButton("Update Luma3DS", 12, 109, 296, updaterSelection == 2);
             UI::DrawButton("Network repair", 12, 142, 296, updaterSelection == 3);
-            UI::DrawText(Settings::UpdateMessage(), 18, 180, 0.30f, colors.accentDark);
-            UI::DrawText("A Select   X Check 3DSML   B Back", 10, 219, 0.36f, colors.muted);
+            UI::DrawButton("Restore Luma backup", 12, 175, 296, updaterSelection == 4);
+            UI::DrawText(Settings::UpdateMessage(), 18, 207, 0.28f, colors.accentDark);
+            UI::DrawText("A Select   X Check 3DSML   B Back", 10, 228, 0.32f, colors.muted);
             if (lumaUpdatePrompt)
             {
                 UI::FillRect(18, 70, 284, 105, colors.line);
@@ -2962,6 +3001,14 @@ namespace Modules
                 UI::DrawText("Update Luma3DS?", 32, 84, 0.58f, colors.ink);
                 UI::DrawText("Replaces SD:/boot.firm only.", 32, 112, 0.38f, colors.muted);
                 UI::DrawText("A Update   B Cancel", 32, 146, 0.46f, colors.accentDark);
+            }
+            if (lumaRestorePrompt)
+            {
+                UI::FillRect(18, 70, 284, 105, colors.line);
+                UI::FillRect(20, 72, 280, 101, colors.panel);
+                UI::DrawText("Restore Luma backup?", 32, 84, 0.56f, colors.ink);
+                UI::DrawText("Uses the newest timestamped backup.", 32, 112, 0.34f, colors.muted);
+                UI::DrawText("A Restore   B Cancel", 32, 146, 0.46f, colors.accentDark);
             }
             if (updatePrompt)
             {
@@ -3299,12 +3346,21 @@ namespace Modules
             if (settingsSection == 0)
             {
                 if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
-                if (pressed & KEY_DOWN && settingsItem < 2) ++settingsItem;
-                if (pressed & KEY_A)
+                if (pressed & KEY_DOWN && settingsItem < 4) ++settingsItem;
+                if ((pressed & KEY_A) && settingsItem == 3)
+                    EditStoreDownloadLimit();
+                else if ((pressed & KEY_A) && settingsItem == 4)
+                {
+                    const u32 current = Settings::Current().storeDownloadLimitMiB;
+                    Settings::SetStoreDownloadLimitMiB(current == 0 ? 32 : 0);
+                    std::snprintf(storeMessage, sizeof(storeMessage), current == 0 ?
+                        "Store size limit set to 32 MiB" : "Store size limit disabled");
+                }
+                else if (pressed & KEY_A)
                 {
                     if (settingsItem == 0) Settings::SetAnimations(!Settings::Current().animations);
                     else if (settingsItem == 1) Settings::ToggleAutoCheckUpdates();
-                    else Settings::ToggleExtensiveErrors();
+                    else if (settingsItem == 2) Settings::ToggleExtensiveErrors();
                     Settings::Save();
                 }
             }
@@ -3537,8 +3593,22 @@ namespace Modules
                 }
                 return app;
             }
+            if (lumaRestorePrompt)
+            {
+                if (pressed & KEY_B) lumaRestorePrompt = false;
+                else if (pressed & KEY_A)
+                {
+                    lumaRestorePrompt = false;
+                    UI::DrawLoadingScreen("Luma3DS restore", "Validating and restoring latest backup");
+                    if (!Settings::RestoreLumaBackup())
+                        UI::ShowPopup("Luma3DS restore failed", Settings::UpdateMessage());
+                    else
+                        UI::ShowPopup("Luma3DS backup restored", Settings::UpdateMessage());
+                }
+                return app;
+            }
             if (pressed & KEY_UP && updaterSelection > 0) --updaterSelection;
-            if (pressed & KEY_DOWN && updaterSelection < 3) ++updaterSelection;
+            if (pressed & KEY_DOWN && updaterSelection < 4) ++updaterSelection;
             if (pressed & KEY_A && updaterSelection == 0)
             {
                 UI::DrawLoadingScreen("Updater", "Checking 3DSML releases");
@@ -3558,6 +3628,8 @@ namespace Modules
                 networkRepairHelp = 0;
                 ScanNetworkRepair();
             }
+            if (pressed & KEY_A && updaterSelection == 4)
+                lumaRestorePrompt = true;
             if (pressed & KEY_X)
             {
                 UI::DrawLoadingScreen("Updater", "Checking 3DSML releases");
@@ -3775,12 +3847,37 @@ namespace Modules
                 if (pressed & (KEY_A | KEY_B)) UI::DismissPopup();
                 return app;
             }
-            if (pressed & KEY_UP && storeSelected > 0)
+            const u32 held = hidKeysHeld();
+            const u32 direction = (held & KEY_CPAD_DOWN) ? KEY_CPAD_DOWN :
+                (held & KEY_CPAD_UP) ? KEY_CPAD_UP :
+                (held & KEY_DOWN) ? KEY_DOWN : (held & KEY_UP) ? KEY_UP : 0;
+            static u32 previousDirection = 0;
+            static int repeatFrames = 0;
+            bool moveUp = (pressed & (KEY_UP | KEY_CPAD_UP)) != 0;
+            bool moveDown = (pressed & (KEY_DOWN | KEY_CPAD_DOWN)) != 0;
+            if (direction == 0) { previousDirection = 0; repeatFrames = 0; }
+            else if (!(pressed & direction))
+            {
+                if (direction != previousDirection) repeatFrames = 0;
+                ++repeatFrames;
+                const bool circlePad = direction == KEY_CPAD_UP || direction == KEY_CPAD_DOWN;
+                const int initialDelay = circlePad ? 7 : 14;
+                const int repeatEvery = circlePad ? 2 : 4;
+                if (repeatFrames >= initialDelay && (repeatFrames - initialDelay) % repeatEvery == 0)
+                {
+                    moveUp = direction == KEY_UP || direction == KEY_CPAD_UP;
+                    moveDown = !moveUp;
+                }
+            }
+            if (direction != previousDirection && (pressed & direction))
+                repeatFrames = 0;
+            previousDirection = direction;
+            if (moveUp && storeSelected > 0)
             {
                 --storeSelected;
                 if (storeSelected < storeScroll) storeScroll = storeSelected;
             }
-            if (pressed & KEY_DOWN && storeSelected + 1 < storeEntryCount)
+            if (moveDown && storeSelected + 1 < storeEntryCount)
             {
                 ++storeSelected;
                 if (storeSelected >= storeScroll + 8) storeScroll = storeSelected - 7;
