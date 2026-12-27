@@ -346,9 +346,14 @@ namespace Settings
         Save();
     }
 
-    static Result OpenGithubRequest(httpcContext* context, const char* url, u32* status)
+    static Result OpenGithubRequest(httpcContext* context, const char* url, u32* status,
+        bool* contextOpen)
     {
+        if (contextOpen)
+            *contextOpen = false;
         Result result = httpcOpenContext(context, HTTPC_METHOD_GET, url, 1);
+        if (R_SUCCEEDED(result) && contextOpen)
+            *contextOpen = true;
         if (R_SUCCEEDED(result))
             result = Network::AddTrustedCertificates(context);
         if (R_SUCCEEDED(result))
@@ -414,19 +419,22 @@ namespace Settings
             return false;
         }
         httpcContext context = {};
+        bool contextOpen = false;
         u32 status = 0;
-        Result result = OpenGithubRequest(&context, url, &status);
+        Result result = OpenGithubRequest(&context, url, &status, &contextOpen);
         u32 contentSize = 0;
         if (R_SUCCEEDED(result) && status == 200)
             httpcGetDownloadSizeState(&context, nullptr, &contentSize);
         if (contentSize >= capacity && contentSize != 0)
         {
-            httpcCloseContext(&context);
+            if (contextOpen)
+                httpcCloseContext(&context);
             httpcExit();
             std::snprintf(updateMessage, sizeof(updateMessage), "GitHub release list exceeds size limit");
             return false;
         }
         u32 downloaded = 0;
+        unsigned emptyReads = 0;
         while (R_SUCCEEDED(result) && status == 200 && downloaded < capacity - 1)
         {
             u32 read = 0;
@@ -435,17 +443,27 @@ namespace Settings
             result = httpcDownloadData(&context,
                 reinterpret_cast<u8*>(response + downloaded), requestSize, &read);
             downloaded += read;
-            if (read == 0)
-                break;
             if (R_FAILED(result) && result !=
                 static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
                 break;
             if (result == static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
+            {
+                if (read == 0)
+                {
+                    if (++emptyReads > 300)
+                        break;
+                    svcSleepThread(10000000);
+                }
+                else
+                    emptyReads = 0;
                 continue;
-            break;
+            }
+            if (read == 0 || R_SUCCEEDED(result))
+                break;
         }
         response[downloaded < capacity ? downloaded : capacity - 1] = '\0';
-        httpcCloseContext(&context);
+        if (contextOpen)
+            httpcCloseContext(&context);
         httpcExit();
         if (R_FAILED(result))
         {
@@ -669,7 +687,8 @@ namespace Settings
 
         httpcContext context = {};
         u32 status = 0;
-        Result result = OpenGithubRequest(&context, url, &status);
+        bool contextOpen = false;
+        Result result = OpenGithubRequest(&context, url, &status, &contextOpen);
         for (int redirectCount = 0; R_SUCCEEDED(result) &&
             status >= 300 && status < 400 && redirectCount < 3; ++redirectCount)
         {
@@ -681,10 +700,12 @@ namespace Settings
                 result = -1;
                 break;
             }
-            httpcCloseContext(&context);
+            if (contextOpen)
+                httpcCloseContext(&context);
             context = {};
+            contextOpen = false;
             status = 0;
-            result = OpenGithubRequest(&context, redirect, &status);
+            result = OpenGithubRequest(&context, redirect, &status, &contextOpen);
         }
 
         constexpr u32 MAX_UPDATE_SIZE = 8 * 1024 * 1024;
@@ -695,7 +716,8 @@ namespace Settings
         {
             std::snprintf(updateMessage, sizeof(updateMessage),
                 "Update exceeds 8 MB safety limit");
-            httpcCloseContext(&context);
+            if (contextOpen)
+                httpcCloseContext(&context);
             httpcExit();
             return false;
         }
@@ -705,6 +727,8 @@ namespace Settings
         u8* buffer = updateDownloadBuffer;
         u32 downloaded = 0;
         bool writeFailed = false;
+        if (R_SUCCEEDED(result) && status == 200 && !file)
+            writeFailed = true;
         unsigned emptyReads = 0;
         while (file && downloaded < MAX_UPDATE_SIZE)
         {
@@ -740,7 +764,8 @@ namespace Settings
 
         if (file && std::fclose(file) != 0)
             writeFailed = true;
-        httpcCloseContext(&context);
+        if (contextOpen)
+            httpcCloseContext(&context);
         httpcExit();
 
         bool success = !writeFailed && downloaded > 0 &&
@@ -759,6 +784,18 @@ namespace Settings
                 "CIA downloaded to updates folder");
         else if (writeFailed)
             std::snprintf(updateMessage, sizeof(updateMessage), "SD card write failed");
+        else if (R_FAILED(result) &&
+            result != static_cast<Result>(HTTPC_RESULTCODE_DOWNLOADPENDING))
+        {
+            if (static_cast<u32>(result) == 0xDBA0A03C ||
+                static_cast<u32>(result) == 0xD8A0A03C)
+                Network::FormatCertificateLoadDiagnostics(updateMessage,
+                    sizeof(updateMessage), result);
+            else
+                std::snprintf(updateMessage, sizeof(updateMessage),
+                    "Update request failed: 0x%08lX",
+                    static_cast<unsigned long>(result));
+        }
         else if (status != 200)
             std::snprintf(updateMessage, sizeof(updateMessage), "HTTP status: %lu",
                 static_cast<unsigned long>(status));
