@@ -3776,6 +3776,7 @@ namespace Modules
             if (pressed & KEY_L) { storeErrorPending = false; ProcessStoreQueue(); if (storeErrorPending) UI::ShowPopup("Store download failed", storeMessage); }
             if (pressed & KEY_Y)
             {
+                storeQueueCount = 0;
                 storeFormat = storeFormat == 0 ? 1 : 0;
                 storeErrorPending = false;
                 UI::DrawLoadingScreen("Store", "Refreshing catalog entries");
