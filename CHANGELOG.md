@@ -12,6 +12,7 @@
 - Improved diagnostic popup text sizing, wrapping, scroll indicators, and control hints for the 3DS bottom screen.
 
 ### Beta 9 follow-up fixes
+- Fix a transfer-chunk sizing bug in both Store and Updater: `sizeof(buffer)` measured the pointer (4 bytes on 3DS) instead of the 16 KiB backing array. Downloads now pass the actual array capacity to `httpcDownloadData`, restoring intended chunked transfer throughput and avoiding pathological tiny reads.
 - Prioritize Sectigo Public Server Authentication CA DV E36 in addition to Sectigo E46 and USERTrust ECC. The earlier `G+`/`S+` diagnostic did not confirm that the E36 issuing CA was registered; the new `I` field reports it separately.
 - Move large certificate-loader scratch buffers and Store/Updater 16 KiB transfer buffers out of the limited 3DS stack to address the symbolicated Store catalogue-download crash path.
 - Fix UniStore JSON string escape handling so escaped quotes, backslashes, and common Unicode escapes no longer truncate or corrupt catalogue fields.
