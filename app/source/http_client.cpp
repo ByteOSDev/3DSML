@@ -82,7 +82,7 @@ void FormatError(char* out,std::size_t cap,const Diagnostics& d,bool extensive) 
   d.curlCode==CURLE_AGAIN ||
   (d.curlCode==0 && d.error[0] &&
    std::strstr(d.error,"SOC/libcurl initialization failed")!=nullptr);
- if(!d.httpStatus && connectivityFailure) {
+ if(!extensive && !d.httpStatus && connectivityFailure) {
   std::snprintf(out,cap,"No internet connection. Turn Wi-Fi on and connect to a network with internet access, then try again.");
   return;
  }
