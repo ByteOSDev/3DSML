@@ -176,6 +176,7 @@ namespace
     void BuildChildPath(char* output, unsigned outputSize, const char* path, const char* name);
     bool IsCia(const char* name);
     bool DownloadStoreFile(const char* url, const char* outputPath);
+    bool InstallCia(const char* path);
 
     void CopyString(char* destination, unsigned capacity, const char* source)
     {
