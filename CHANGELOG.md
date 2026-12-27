@@ -1,5 +1,28 @@
 # Version history
 
+## 0.4.0 Beta 9 — v0.4.0-beta.9
+
+### Added
+- Added an offline YACM title-name database with 5,923 unique title IDs combined from the US, GB, JP, KR, and TW 3dsdb lists. Installed titles now resolve to readable names by title ID instead of displaying product codes as their names.
+- Added a QR Scanner tab to YACM. It uses the outer camera and existing QR decoder to display printable text payloads, including non-URL QR codes. Theme importing continues to require HTTPS URLs.
+
+### Improved
+- YACM title lookup uses a sorted title-ID table and binary search. Product codes remain available in title details; unmatched titles show a category fallback.
+- Diagnostic popups can scroll with either the D-pad or Circle Pad in the launcher, Settings, Updater, and Store. A/B dismisses the popup.
+- Improved diagnostic popup text sizing, wrapping, scroll indicators, and control hints for the 3DS bottom screen.
+
+### Networking status
+- Added the latest TLS diagnostic interpretation to the network audit. USERTrust ECC (G32) and Sectigo E46 (S94) both register successfully, but updater/Store HTTPS verification still fails with `0xD8A0A03C`.
+- The SSL service continues to reject additional certificate registrations with `0xD8A0A001`. The observed 40 accepted certificates suggest a possible service-side capacity/state constraint, but do not establish a documented hard limit.
+- HTTPS certificate verification remains enabled. No trust-validation bypass or unverified certificate was added.
+
+### Validation
+- The title database and QR scanner require a fresh devkitARM build and testing on an Original 3DS.
+- Verify QR scanning with plain text and URL payloads, camera errors, repeated scans, and navigation between YACM tabs.
+- Verify known installed titles show readable names and unknown titles use the fallback.
+- Verify popup scrolling with D-pad and Circle Pad in the launcher, Settings, Updater, and Store.
+- Physical Original 3DS validation remains outstanding. A successful compile alone does not prove camera, UI, title metadata, or TLS behavior.
+
 ## 0.4.0 Beta 8 — v0.4.0-beta.8
 
 ### Improved
