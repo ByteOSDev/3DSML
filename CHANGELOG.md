@@ -3,7 +3,7 @@
 ## 0.5.0 Beta 2 — v0.5.0-beta.2
 
 ### Added
-- Added a configurable Store download-size limit in Settings > General. The value is entered in MiB, and a separate No limit control disables the size cap and grays out the size field. No limit is the default; actual SD-card capacity and the 3DS file-size/address-space limits still apply.
+- Added a configurable Store download-size limit in Settings > General. The value is entered in MiB, and a separate No limit control disables the size cap and grays out the size field. No limit is the default; toggling it back off restores the last finite value. Actual SD-card capacity and the 3DS file-size/address-space limits still apply.
 - Added timestamped Luma3DS boot.firm backups at sdmc:/3ds/3DSML/luma_backups/{YYYY-MM-DD_HH-MM-SS}/boot.firm.
 - Added an Updater action to restore the newest timestamped Luma3DS backup. The selected backup is checked for a FIRM header and copied to a temporary file before replacing the current SD root boot.firm.
 - Added held-button repeat scrolling in Store lists. D-pad repeat is slower; Circle Pad repeat is faster.
@@ -18,7 +18,7 @@
 - A persistent CURL=6 still means the console cannot resolve the requested hostname; retries cannot correct a disconnected Wi-Fi network or broken DNS configuration.
 - The No limit option removes the configured transfer-size ceiling, not physical SD-card, filesystem, 32-bit address-space, or available-memory limits.
 - Catalogue parsing still stores at most 512 matching entries in the Store list and needs enough free memory to load the catalogue.
-- Restore currently selects the newest timestamped backup automatically; it does not provide a picker for older backups.
+- Restore currently selects the newest timestamped backup that passes the FIRM-header check automatically; it does not provide a picker for older backups.
 - The Luma updater changes only sdmc:/boot.firm; it does not update CTRNAND or other Luma files. Keep a separate SD-card backup and physically test on a spare/test SD card first.
 - Beta 2 requires a clean CI build and physical Original 3DS testing. Compilation alone does not validate network DNS, backup/restore behavior, or button-repeat timing.
 
