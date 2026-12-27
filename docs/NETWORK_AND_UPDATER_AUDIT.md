@@ -8,6 +8,8 @@
 
 ### Findings from the new report and source review
 
+- A separate transfer bug was found in both Store and Updater: the code passed `sizeof(buffer)` after assigning the static array to a pointer. On the 3DS this evaluates to 4 bytes, not 16 KiB. Both paths now pass `sizeof(storeDownloadBuffer)` / `sizeof(updateDownloadBuffer)` so the HTTP client receives the real chunk capacity.
+
 - The uploaded Store crash dump is a compact 244-byte exception record. I matched its code addresses against the Beta 9 CI ELF: `0x001112F0` resolves to `Network::AddTrustedCertificates`, and `0x00110A1C` resolves inside `AddLumaPemBundle`. This places the crash in the certificate-loading path used by the Store catalogue download.
 - A source-level stack-pressure issue was found in both download paths. Store and Updater each reserved a 16 KiB transfer buffer on the call stack. During the request, the certificate loader nested additional large PEM scratch arrays (8 KiB encoded data plus a 6 KiB DER buffer, and another 8 KiB scan buffer in the nested priority-certificate scan). This can exceed the small 3DS application stack once HTTP/libctru frames are included.
 - The Store and Updater transfer buffers and certificate-loader scratch buffers have been moved to static storage. The loader is synchronous and is not called concurrently, so these scratch buffers are not shared between simultaneous requests.
