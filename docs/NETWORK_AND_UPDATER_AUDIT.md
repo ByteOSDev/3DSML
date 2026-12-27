@@ -180,3 +180,26 @@ These are source-level corrections only. They still require compilation and phys
 - Clock synchronization is handed off to Luma3DS Rosalina: open the Rosalina menu, choose Miscellaneous options, then Update date and time via NTP.
 - Automatic CA replacement is intentionally not implemented while TLS verification is failing. A replacement bundle must be obtained from a trusted source; 3DSML must not bypass TLS verification to bootstrap its own trust store.
 - Physical Original 3DS validation remains required.
+
+
+## Beta 8 follow-up: priority roots present, TLS still fails
+
+User-reported diagnostic after priority loading:
+
+    TLS D8A0A03C B5-0 P35/118/118 D0 O0 A83 E D8A0A001
+    G32+
+    S94+
+    F35:1386:D8A0A001
+    F36:1425:D8A0A001
+    F37:953:D8A0A001
+    F38:886:D8A0A001
+
+Interpretation:
+
+- The HTTPS request still fails certificate verification (0xD8A0A03C).
+- All five built-in roots were added (B5-0). The PEM parser decoded all 118 certificates without decode/size failures (P35/118/118, D0, O0).
+- USERTrust ECC at PEM position 32 and Sectigo E46 at position 94 were both found and successfully registered (G32+, S94+). The Beta 8 priority-loading change is doing what it was designed to do.
+- 83 other certificate-registration attempts failed with 0xD8A0A001; the first four samples are at PEM positions 35–38. This is an HTTP-module result, but its exact meaning is not documented in the available 3DS service references.
+- Exactly 40 certificates were accepted in total (five built-in plus 35 PEM). This is consistent with a service-side capacity/state constraint, but it does not prove a universal 40-certificate limit. The documented limit of two applies to RootCertChain objects, not the number of certificates within one chain.
+
+The current evidence does not establish why GitHub's chain is still rejected even though both prioritized certificates were added. Possible remaining causes include a different chain/anchor than the one previously observed, an untrusted or unsupported intermediate, or behavior in the 3DS TLS verifier. Do not disable certificate verification or blindly add more roots. The next useful diagnostic is to capture the certificate chain presented by the exact failing host at the time of the request and compare every issuer/subject and signature relationship with the installed bundle; the current counters alone cannot identify the missing link.
