@@ -1,3 +1,14 @@
+## 0.6.0 Beta 6 — v0.6.0-beta.6
+
+### Fixed
+- Prevented OpenDSP from initializing on Original 3DS/2DS systems. The crash dump mapped PC 0x001281DC to OpenDSP's find_mailbox() routine, where it dereferenced the converted DSP-RAM address 0x1FF41A00 and triggered an ARM11 data abort.
+- Added a runtime New 3DS check before allowing OpenDSP. Existing OpenDSP preferences are automatically migrated to the DSP firmware dump when available, or to disabled audio when no dump exists.
+- Updated the startup audio selector and Console settings to identify OpenDSP as unavailable on Original 3DS hardware.
+
+### Compatibility note
+- OpenDSP's upstream project currently documents testing on New Nintendo 3DS with Luma3DS, not Original 3DS. The dump confirms an invalid CPU access in its mailbox path on this Original 3DS; the exact underlying mapping incompatibility still needs upstream investigation. OpenDSP remains available on New 3DS, but is blocked on Original 3DS to prevent another boot crash.
+- On Original 3DS, use a DSP firmware dump for audio or select no sound. The application can now reach the UI without attempting the failing OpenDSP initialization.
+
 ## 0.6.0 Beta 5 — v0.6.0-beta.5
 
 ### Added
