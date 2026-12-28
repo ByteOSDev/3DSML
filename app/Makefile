@@ -33,25 +33,8 @@ ASFLAGS := -g $(ARCH)
 LDFLAGS = -specs=3dsx.specs -g $(ARCH)
 LIBS := -lopendsp -lcitro2d -lcitro3d -lcurl -lmbedtls -lmbedx509 -lmbedcrypto -lz -lctru -lm
 
-# Optional streaming decoder ports. The base build remains usable when the
-# packages are not installed; installing 3ds-libvorbisidec and 3ds-mpg123
-# enables Ogg Vorbis and MP3 playback respectively.
-DECODER_PKG_CONFIG := $(DEVKITPRO)/portlibs/3ds/bin/arm-none-eabi-pkg-config
-VORBIS_CFLAGS := $(shell $(DECODER_PKG_CONFIG) --cflags vorbisidec 2>/dev/null)
-VORBIS_LIBS := $(shell $(DECODER_PKG_CONFIG) --libs vorbisidec 2>/dev/null)
-MPG123_PACKAGE := $(shell $(DECODER_PKG_CONFIG) --exists mpg123 2>/dev/null && echo mpg123 || $(DECODER_PKG_CONFIG) --exists libmpg123 2>/dev/null && echo libmpg123)
-MPG123_CFLAGS := $(shell $(DECODER_PKG_CONFIG) --cflags $(MPG123_PACKAGE) 2>/dev/null)
-MPG123_LIBS := $(shell $(DECODER_PKG_CONFIG) --libs $(MPG123_PACKAGE) 2>/dev/null)
-ifneq ($(strip $(VORBIS_LIBS)),)
-CFLAGS += $(VORBIS_CFLAGS) -DTHREEDSML_HAS_VORBIS
-CXXFLAGS += $(VORBIS_CFLAGS) -DTHREEDSML_HAS_VORBIS
-LIBS += $(VORBIS_LIBS)
-endif
-ifneq ($(strip $(MPG123_LIBS)),)
-CFLAGS += $(MPG123_CFLAGS) -DTHREEDSML_HAS_MPG123
-CXXFLAGS += $(MPG123_CFLAGS) -DTHREEDSML_HAS_MPG123
-LIBS += $(MPG123_LIBS)
-endif
+# OpenDSP builds its bundled MP3 and Ogg/Vorbis decoders as part of the pinned
+# library build. No separately installed compressed-audio decoder ports are needed.
 
 # Use explicit devkitPro library paths instead of relying on CTRULIB.
 OPENDSP_DIR := $(TOPDIR)/opendsp
