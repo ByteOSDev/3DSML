@@ -1,3 +1,17 @@
+## 0.6.0 Beta 5 — v0.6.0-beta.5
+
+### Added
+- Added an Updater action to back up Luma3DS files on demand.
+- Full backups copy the entire SD-card `/luma/` directory recursively, the root `/boot.firm`, and `/config/ssl/cacert.pem` when present.
+- Backups are stored in timestamped folders under `sdmc:/3ds/3DSML/luma_full_backups/`. Copied regular files are checked against their source sizes, and incomplete backups are marked so they are not mistaken for completed backups.
+- Luma3DS updates now show a safety confirmation and must complete a full Luma backup before the updater downloads or replaces `boot.firm`. If the full backup fails, the update is stopped.
+
+### Safety notes
+- The existing updater still validates the downloaded FIRM header and creates its own timestamped `boot.firm` rollback copy before replacement.
+- The full backup covers SD-card Luma files; it does not back up or modify a CTRNAND copy or NAND contents. Keep a separate copy of the SD card on another device before system-file changes.
+- The existing Restore Luma backup action restores the boot.firm rollback file; full-folder backups remain available for manual recovery/copying.
+- Physical Original 3DS testing is required before treating backup/restore or updater behavior as validated.
+
 ## 0.6.0 Beta 4 — v0.6.0-beta.4
 
 ### Added
