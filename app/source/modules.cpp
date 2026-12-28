@@ -776,6 +776,7 @@ namespace
             std::snprintf(storeMessage, sizeof(storeMessage), "Catalog has no storeContent object");
             storeErrorPending = true; return;
         }
+        const char* end = data + length;
 
         auto parseEntry = [&](const char* appBegin, const char* appEnd)
         {
@@ -1870,7 +1871,7 @@ namespace
         if (drawingPointCount >= 512)
             return;
         const int previous = drawingPointCount - 1;
-        if (previous >= 0 && !IsStrokeBreak(drawingPoints[previous])
+        if (previous >= 0 && !IsStrokeBreak(drawingPoints[previous]))
         {
             const int dx = static_cast<int>(x) - drawingPoints[previous].x;
             const int dy = static_cast<int>(y) - drawingPoints[previous].y;
@@ -3307,17 +3308,6 @@ namespace
         else
             std::snprintf(output, outputSize, "%llu B",
                 static_cast<unsigned long long>(bytes));
-    }
-
-    void DrawTabs(const UI::Palette& colors, int active)
-    {
-        UI::DrawButton("FILES", 6, 16, 48, active == VIEW_BROWSER);
-        UI::DrawButton("TITLES", 56, 16, 52, active == VIEW_TITLES);
-        UI::DrawButton("SD", 110, 16, 36, active == VIEW_STORAGE);
-        UI::DrawButton("QUEUE", 148, 16, 48, active == VIEW_QUEUE);
-        UI::DrawButton("RECV", 198, 16, 48, active == VIEW_TRANSFER);
-        UI::DrawButton("QR", 248, 16, 64, active == VIEW_QR);
-        UI::FillRect(8, 44, 304, 1, colors.line);
     }
 
     void DrawBrowser(const char* path)
