@@ -34,7 +34,7 @@ namespace
 
         int selection = AudioBackend::PreferredMode() == AudioBackend::Mode::OpenDSP ? 0 :
             AudioBackend::PreferredMode() == AudioBackend::Mode::FirmwareDump ? 1 : 2;
-        bool dontShow = AudioBackend::DontShowAgain();
+        bool dontShow = selection != 2; // Default to skipping this setup on later boots unless the user chooses Ignore.
         bool showDumpHelp = false;
         bool complete = false;
         bool accepted = false;
@@ -109,26 +109,26 @@ namespace
             UI::SetStereoOffset(0.0f);
             if (showDumpHelp)
             {
-                UI::DrawText("DSP firmware dump (recommended)", 14, 12, 0.48f, colors.ink);
-                UI::DrawText("3DSML cannot safely dump system firmware by itself.", 14, 39, 0.32f, colors.muted);
+                UI::DrawText("DSP firmware dump", 14, 12, 0.52f, colors.ink);
+                UI::DrawText("OpenDSP is recommended: no dump is needed.", 14, 39, 0.40f, colors.muted);
                 UI::DrawText("On your 3DS, open the Rosalina menu:", 14, 68, 0.36f, colors.ink);
                 UI::DrawText("L + Down + SELECT (default shortcut)", 14, 91, 0.34f, colors.accentDark);
                 UI::DrawText("Choose Miscellaneous options, then", 14, 117, 0.34f, colors.ink);
                 UI::DrawText("Dump DSP firmware. It creates:", 14, 139, 0.34f, colors.ink);
                 UI::DrawText("sdmc:/3ds/dspfirm.cdc", 14, 163, 0.36f, colors.accentDark);
-                UI::DrawText("Then relaunch 3DSML. A re-check  B Back", 14, 215, 0.30f, colors.muted);
+                UI::DrawText("Then relaunch 3DSML. A re-check  B Back", 14, 215, 0.36f, colors.muted);
             }
             else
             {
                 const char* labels[3] = {
-                    "OpenDSP  [EASY]",
-                    "DSP firmware dump  [RECOMMENDED]",
+                    "OpenDSP  [RECOMMENDED]",
+                    "DSP firmware dump  [ALTERNATIVE]",
                     "Ignore / no sound  [NOT RECOMMENDED]"
                 };
                 const char* descriptions[3] = {
-                    "Open-source DSP; no firmware dump required.",
+                    "Recommended: no dump needed; enables built-in MP3/Ogg.",
                     dumpExists ? "Uses your existing dspfirm.cdc file." :
-                        "Uses Rosalina to create a personal DSP dump.",
+                        "Uses a DSP dump created with Rosalina.",
                     "Turns off all 3DSML sound for this session."
                 };
                 for (int i = 0; i < 3; ++i)
@@ -294,6 +294,8 @@ int main(int, char**)
                     UI::DrawLoadingScreen("Store", "Opening the homebrew catalog");
                 else if (selected == Launcher::App::Updater)
                     UI::DrawLoadingScreen("Updater", "Opening update checker");
+                else
+                    UI::DrawLoadingScreen(Launcher::Name(selected), "Opening application");
                 inModule = true;
                 Settings::SetLastApp(static_cast<u8>(selected));
                 Settings::Save();
