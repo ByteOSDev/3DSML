@@ -92,6 +92,7 @@ namespace
     bool updatePrompt = false;
     bool updateRestartPrompt = false;
     bool lumaUpdatePrompt = false;
+    bool lumaBackupPrompt = false;
     bool lumaRestorePrompt = false;
     bool networkRepairOpen = false;
     bool networkRepairChecked = false;
@@ -4001,12 +4002,13 @@ namespace Modules
             char channelLabel[48] = {};
             std::snprintf(channelLabel, sizeof(channelLabel), "Channel: %s",
                 Settings::UpdateChannelName());
-            UI::DrawButton(channelLabel, 12, 76, 296, updaterSelection == 1);
-            UI::DrawButton("Update Luma3DS", 12, 109, 296, updaterSelection == 2);
-            UI::DrawButton("Network repair", 12, 142, 296, updaterSelection == 3);
-            UI::DrawButton("Restore Luma backup", 12, 175, 296, updaterSelection == 4);
-            UI::DrawText(Settings::UpdateMessage(), 18, 207, 0.28f, colors.accentDark);
-            UI::DrawText("A Select   X Check 3DSML   B Back", 10, 228, 0.32f, colors.muted);
+            UI::DrawButton(channelLabel, 12, 71, 296, updaterSelection == 1);
+            UI::DrawButton("Update Luma3DS", 12, 71, 296, updaterSelection == 2);
+            UI::DrawButton("Backup Luma files", 12, 99, 296, updaterSelection == 3);
+            UI::DrawButton("Network repair", 12, 127, 296, updaterSelection == 4);
+            UI::DrawButton("Restore Luma backup", 12, 155, 296, updaterSelection == 5);
+            UI::DrawText(Settings::UpdateMessage(), 18, 191, 0.27f, colors.accentDark);
+            UI::DrawText("A Select   X Check 3DSML   B Back", 10, 224, 0.32f, colors.muted);
             if (updatePrompt)
             {
                 UI::FillRect(12, 65, 296, 112, colors.line);
@@ -4029,9 +4031,19 @@ namespace Modules
             {
                 UI::FillRect(18, 70, 284, 105, colors.line);
                 UI::FillRect(20, 72, 280, 101, colors.panel);
-                UI::DrawText("Update Luma3DS?", 32, 84, 0.58f, colors.ink);
-                UI::DrawText("Replaces SD:/boot.firm only.", 32, 112, 0.38f, colors.muted);
-                UI::DrawText("A Update   B Cancel", 32, 146, 0.46f, colors.accentDark);
+                UI::DrawText("Update Luma3DS?", 32, 80, 0.56f, colors.ink);
+                UI::DrawText("First backs up /luma, boot.firm,", 32, 105, 0.35f, colors.muted);
+                UI::DrawText("and the Luma SSL CA bundle.", 32, 124, 0.35f, colors.muted);
+                UI::DrawText("A Backup + update   B Cancel", 32, 151, 0.39f, colors.accentDark);
+            }
+            if (lumaBackupPrompt)
+            {
+                UI::FillRect(18, 70, 284, 105, colors.line);
+                UI::FillRect(20, 72, 280, 101, colors.panel);
+                UI::DrawText("Back up Luma files?", 32, 84, 0.56f, colors.ink);
+                UI::DrawText("Copies /luma, boot.firm, and", 32, 112, 0.35f, colors.muted);
+                UI::DrawText("config/ssl/cacert.pem if present.", 32, 130, 0.34f, colors.muted);
+                UI::DrawText("A Back up   B Cancel", 32, 151, 0.40f, colors.accentDark);
             }
             if (lumaRestorePrompt)
             {
@@ -4713,9 +4725,31 @@ namespace Modules
                 else if (pressed & KEY_A)
                 {
                     lumaUpdatePrompt = false;
-                    UI::DrawLoadingScreen("Luma3DS updater", "Downloading and validating boot.firm");
-                    if (!Settings::DownloadLumaUpdate()) UI::ShowPopup("Luma3DS update failed", Settings::UpdateMessage());
-                    else UI::ShowPopup("Luma3DS updated", Settings::UpdateMessage());
+                    UI::DrawLoadingScreen("Luma3DS safety backup", "Copying Luma files before update");
+                    if (!Settings::BackupLumaFiles())
+                        UI::ShowPopup("Luma backup failed", Settings::UpdateMessage());
+                    else
+                    {
+                        UI::DrawLoadingScreen("Luma3DS updater", "Downloading and validating boot.firm");
+                        if (!Settings::DownloadLumaUpdate())
+                            UI::ShowPopup("Luma3DS update failed", Settings::UpdateMessage());
+                        else
+                            UI::ShowPopup("Luma3DS updated", Settings::UpdateMessage());
+                    }
+                }
+                return app;
+            }
+            if (lumaBackupPrompt)
+            {
+                if (pressed & KEY_B) lumaBackupPrompt = false;
+                else if (pressed & KEY_A)
+                {
+                    lumaBackupPrompt = false;
+                    UI::DrawLoadingScreen("Luma3DS backup", "Copying Luma files to the SD card");
+                    if (!Settings::BackupLumaFiles())
+                        UI::ShowPopup("Luma backup failed", Settings::UpdateMessage());
+                    else
+                        UI::ShowPopup("Luma backup complete", Settings::UpdateMessage());
                 }
                 return app;
             }
@@ -4734,7 +4768,7 @@ namespace Modules
                 return app;
             }
             if (pressed & KEY_UP && updaterSelection > 0) --updaterSelection;
-            if (pressed & KEY_DOWN && updaterSelection < 4) ++updaterSelection;
+            if (pressed & KEY_DOWN && updaterSelection < 5) ++updaterSelection;
             if (pressed & KEY_A && updaterSelection == 0)
             {
                 UI::DrawLoadingScreen("Updater", "Checking 3DSML releases");
@@ -4748,13 +4782,14 @@ namespace Modules
             if (pressed & KEY_A && updaterSelection == 1)
                 Settings::ToggleUpdateChannel();
             if (pressed & KEY_A && updaterSelection == 2) lumaUpdatePrompt = true;
-            if (pressed & KEY_A && updaterSelection == 3)
+            if (pressed & KEY_A && updaterSelection == 3) lumaBackupPrompt = true;
+            if (pressed & KEY_A && updaterSelection == 4)
             {
                 networkRepairOpen = true;
                 networkRepairHelp = 0;
                 ScanNetworkRepair();
             }
-            if (pressed & KEY_A && updaterSelection == 4)
+            if (pressed & KEY_A && updaterSelection == 5)
                 lumaRestorePrompt = true;
             if (pressed & KEY_X)
             {
