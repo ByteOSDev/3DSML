@@ -1101,10 +1101,22 @@ namespace
             SetStatus("CIA could not be opened");
             return false;
         }
-        Handle ciaHandle = 0;
-        Result result = AM_StartCiaInstall(MEDIATYPE_SD, &ciaHandle);
+        // AM must be initialized for every install path, including the updater.
+        // YACM title browsing initializes AM only temporarily, so do not rely on
+        // a previous screen having left the service open.
+        Result result = amInit();
         if (R_FAILED(result))
         {
+            std::fclose(file);
+            std::snprintf(statusMessage, sizeof(statusMessage),
+                "AM service init failed: 0x%08lX", static_cast<unsigned long>(result));
+            return false;
+        }
+        Handle ciaHandle = 0;
+        result = AM_StartCiaInstall(MEDIATYPE_SD, &ciaHandle);
+        if (R_FAILED(result))
+        {
+            amExit();
             std::fclose(file);
             std::snprintf(statusMessage, sizeof(statusMessage),
                 "CIA install start failed: 0x%08lX", static_cast<unsigned long>(result));
@@ -1125,6 +1137,7 @@ namespace
                 std::fclose(file);
                 AM_CancelCIAInstall(ciaHandle);
                 svcCloseHandle(ciaHandle);
+                amExit();
                 aptSetHomeAllowed(true);
                 installActive = false;
                 SetStatus("CIA install cancelled");
@@ -1152,6 +1165,7 @@ namespace
         {
             AM_CancelCIAInstall(ciaHandle);
             svcCloseHandle(ciaHandle);
+            amExit();
             aptSetHomeAllowed(true);
             installActive = false;
             SetStatus("CIA data write failed");
@@ -1159,6 +1173,7 @@ namespace
         }
         result = AM_FinishCiaInstall(ciaHandle);
         svcCloseHandle(ciaHandle);
+        amExit();
         aptSetHomeAllowed(true);
         installActive = false;
         if (R_FAILED(result))
