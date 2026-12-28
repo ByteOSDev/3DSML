@@ -3413,33 +3413,33 @@ namespace
                 static_cast<unsigned long long>(title.titleId));
             FormatSize(title.size, size, sizeof(size));
             std::snprintf(version, sizeof(version), "%u", title.version);
-            UI::DrawText("Title details", 16, 51, 0.60f, colors.ink);
+            UI::DrawText("Title details", 16, 18, 0.60f, colors.ink);
             char displayName[48] = {};
             std::snprintf(displayName, sizeof(displayName), "%.46s", TitleDisplayName(title));
-            UI::DrawText(displayName, 18, 82, 0.45f, colors.accentDark);
-            UI::DrawText("Product code", 18, 108, 0.38f, colors.muted);
-            UI::DrawText(title.productCode, 130, 108, 0.38f, colors.ink);
-            UI::DrawText("Title ID", 18, 137, 0.40f, colors.muted);
-            UI::DrawText(id, 18, 156, 0.42f, colors.ink);
-            UI::DrawText("Version", 18, 181, 0.40f, colors.muted);
-            UI::DrawText(version, 110, 181, 0.42f, colors.ink);
-            UI::DrawText("Size", 18, 201, 0.40f, colors.muted);
-            UI::DrawText(size, 110, 201, 0.42f, colors.ink);
+            UI::DrawText(displayName, 18, 49, 0.45f, colors.accentDark);
+            UI::DrawText("Product code", 18, 75, 0.38f, colors.muted);
+            UI::DrawText(title.productCode, 130, 75, 0.38f, colors.ink);
+            UI::DrawText("Title ID", 18, 104, 0.40f, colors.muted);
+            UI::DrawText(id, 18, 123, 0.42f, colors.ink);
+            UI::DrawText("Version", 18, 148, 0.40f, colors.muted);
+            UI::DrawText(version, 110, 148, 0.42f, colors.ink);
+            UI::DrawText("Size", 18, 168, 0.40f, colors.muted);
+            UI::DrawText(size, 110, 168, 0.42f, colors.ink);
             UI::DrawText("B back", 16, 224, 0.34f, colors.accentDark);
             return;
         }
         char titleHeading[48] = {};
         std::snprintf(titleHeading, sizeof(titleHeading), "Installed titles (%d)", installedTitleCount);
-        UI::DrawText(titleHeading, 16, 51, 0.48f, colors.ink);
+        UI::DrawText(titleHeading, 16, 18, 0.48f, colors.ink);
         UI::DrawText(hideNumericTitles ? "Numeric IDs hidden" : "All titles shown",
-            176, 51, 0.36f, colors.muted);
+            176, 18, 0.36f, colors.muted);
         for (int i = titleScroll; i < installedTitleCount && i < titleScroll + 10; ++i)
         {
-            const float rowTop = 66.0f + (i - titleScroll) * 14.0f;
+            const float rowTop = 43.0f + (i - titleScroll) * 16.0f;
             const float textY = rowTop + 2.0f;
             const InstalledTitle& title = installedTitles[i];
             if (i == selectedTitle)
-                UI::DrawSelection(8, rowTop, 304, 14);
+                UI::DrawSelection(8, rowTop, 304, 15);
 
             // A compact, deterministic placeholder tile is shown until the
             // title's encrypted SMDH artwork can be read through AM/FS.
