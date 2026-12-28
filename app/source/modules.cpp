@@ -1037,24 +1037,30 @@ namespace
 
     void DrawHelp(const UI::Palette& colors)
     {
-        const char* titles[6] = { "Getting started", "Rosalina", "GodMode9",
-            "Installing apps", "Themes", "Safety" };
-        const char* lines[6][4] = {
-            { "Use .3dsx with Homebrew Launcher.", "Use .cia with a CIA installer.", "START or X quits from the launcher.", "Read each screen's controls." },
-            { "L + Down + Select opens Rosalina.", "Use it for screenshots and system tools.", "Key combos can differ by setup.", "Check Luma3DS documentation too." },
-            { "Hold START while booting for GodMode9.", "Use Scripts for supported backups.", "Never delete system files casually.", "Keep a verified NAND backup safe." },
-            { "Copy .3dsx files into /3ds/.", "Install owned/test CIA files carefully.", "Check the console model and path.", "Cancel transfers with the shown key." },
-            { "Use Anemone for HOME Menu themes.", "Keep theme packs from trusted sources.", "Back up the SD card first.", "Restart HOME Menu after changes." },
-            { "Only use software you own or may share.", "Keep backups before system changes.", "Do not interrupt installs without guidance.", "Physical testing is always required." }
+        const char* titles[8] = { "Getting started", "Rosalina", "GodMode9 basics",
+            "Dump a game cartridge", "Create a NAND backup", "Installing apps", "Themes", "Safety" };
+        const char* lines[8][5] = {
+            { "Use .3dsx with Homebrew Launcher.", "Use .cia with a CIA installer.", "START or X quits from the launcher.", "Read each screen's controls.", "" },
+            { "L + Down + Select opens Rosalina.", "Use it for screenshots and system tools.", "Key combos can differ by setup.", "Check Luma3DS documentation too.", "" },
+            { "Power off the console first.", "Hold START while powering on.", "Choose GodMode9 in the chainloader if shown.", "Do not change NAND files casually.", "" },
+            { "Insert the game cartridge.", "Boot GodMode9 with START held.", "Open [C:] GAMECART.", "Select the game's .trim.3ds or .nds file.", "Choose Copy to 0:/gm9/out." },
+            { "Keep at least 1.3 GB free on SD.", "Boot GodMode9; HOME > Scripts...", "GM9Megascript > Backup Options.", "Choose SysNAND Backup and confirm.", "Copy /gm9/out backups to 2 safe places." },
+            { "Copy .3dsx files into /3ds/.", "Use a CIA installer for .cia files.", "Check compatibility and available SD space.", "Keep the console powered during installs.", "" },
+            { "Use Anemone for HOME Menu themes.", "Keep theme packs from trusted sources.", "Back up the SD card first.", "Restart HOME Menu after changes.", "" },
+            { "Only use software you own or may share.", "Keep backups before system changes.", "Do not interrupt installs without guidance.", "Physical testing is always required.", "" }
         };
         UI::DrawText("Help", 18, 18, 0.72f, colors.ink);
         UI::DrawText(titles[helpSection], 18, 56, 0.58f, colors.accentDark);
-        for (int i = 0; i < 4; ++i)
-            UI::DrawText(lines[helpSection][i], 18, 91 + i * 24, 0.40f, colors.ink);
+        for (int i = 0; i < 5; ++i)
+            if (lines[helpSection][i][0])
+                UI::DrawText(lines[helpSection][i], 14, 82 + i * 21, 0.34f, colors.ink);
         char pageText[24] = {};
-        std::snprintf(pageText, sizeof(pageText), "Page %d/6", helpSection + 1);
-        UI::DrawText(pageText, 248, 18, 0.38f, colors.muted);
-        UI::DrawText("LEFT/RIGHT topics   B back", 16, 219, 0.36f, colors.muted);
+        std::snprintf(pageText, sizeof(pageText), "%d/8", helpSection + 1);
+        UI::DrawText(pageText, 270, 18, 0.36f, colors.muted);
+        for (int i = 0; i < 8; ++i)
+            UI::FillRect(139.0f + i * 7.0f, 204, 4, 4,
+                i == helpSection ? colors.accentDark : colors.line);
+        UI::DrawText("LEFT/RIGHT pages   B back", 16, 222, 0.34f, colors.muted);
     }
 
     bool IsStrokeBreak(const DrawingPoint& point)
@@ -4202,15 +4208,12 @@ namespace Modules
         }
         if (app == Launcher::App::Help)
         {
-            if ((pressed & (KEY_LEFT | KEY_L)) && helpSection > 0)
-                --helpSection;
-            if ((pressed & (KEY_RIGHT | KEY_R)) && helpSection < 5)
-                ++helpSection;
-            if (touchPressed && touch.py >= 55 && touch.py < 210)
+            if ((pressed & (KEY_LEFT | KEY_L)) && helpSection > 0) --helpSection;
+            if ((pressed & (KEY_RIGHT | KEY_R)) && helpSection < 7) ++helpSection;
+            if (touchPressed && touch.py >= 196 && touch.py < 213)
             {
-                const int topic = (static_cast<int>(touch.py) - 55) / 26;
-                if (topic >= 0 && topic < 6)
-                    helpSection = topic;
+                const int page = (static_cast<int>(touch.px) - 136) / 7;
+                if (page >= 0 && page < 8) helpSection = page;
             }
         }
         if ((pressed & KEY_B && !UI::PopupVisible()) ||
