@@ -86,11 +86,12 @@ These are project goals, not claims about features in the current beta.
 Required HTTPS networking ports for Beta 10 and newer:
 
 ```sh
-sudo dkp-pacman -S --needed 3ds-curl 3ds-mbedtls 3ds-zlib
+sudo dkp-pacman -S --needed 3ds-curl 3ds-mbedtls 3ds-zlib 3ds-libarchive
 ```
 
 These packages provide the libcurl, mbedTLS, and zlib libraries used by the
-Updater and Store. The build checks for them and stops with an installation
+Updater and Store, plus libarchive for UniStore ZIP/7z extraction. The build
+checks for the required headers and libraries and stops with an installation
 message if any are missing.
 
 Optional compressed-audio support:
