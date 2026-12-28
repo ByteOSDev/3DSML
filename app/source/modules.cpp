@@ -2936,11 +2936,11 @@ namespace
         }
         else if (settingsSection == 1)
         {
-            UI::DrawText("Color preset", 18, 57, 0.42f, colors.muted);
+            UI::DrawText("Color preset", 18, 57, 0.46f, colors.muted);
             if (settingsItem == 0) UI::DrawSelection(14, 69, 220, 21);
-            UI::DrawText(Settings::ThemeName(), 18, 74, 0.62f,
+            UI::DrawText(Settings::ThemeName(), 18, 74, 0.46f,
                 settingsItem == 0 ? colors.panel : colors.ink);
-            UI::DrawText("UP/DOWN Focus  LEFT/RIGHT Change  Y Imported", 18, 96, 0.29f, colors.accentDark);
+            UI::DrawText("UP/DOWN Focus  LEFT/RIGHT Change  Y Imported", 18, 96, 0.36f, colors.accentDark);
             UI::DrawText("Launcher layout", 18, 119, 0.42f, colors.muted);
             UI::DrawButton("REGULAR", 18, 137, 88, Settings::Current().layout == Settings::Layout::Regular);
             UI::DrawButton("LIST", 112, 137, 88, Settings::Current().layout == Settings::Layout::List);
@@ -2978,17 +2978,17 @@ namespace
         {
             UI::DrawText("Audio method", 18, 62, 0.42f, colors.muted);
             const AudioBackend::Mode mode = AudioBackend::PreferredMode();
-            const char* modeName = mode == AudioBackend::Mode::OpenDSP ? "OpenDSP [EASY]" :
-                mode == AudioBackend::Mode::FirmwareDump ? "DSP dump [RECOMMENDED]" :
+            const char* modeName = mode == AudioBackend::Mode::OpenDSP ? "OpenDSP [RECOMMENDED]" :
+                mode == AudioBackend::Mode::FirmwareDump ? "DSP dump [ALTERNATIVE]" :
                     "No sound [NOT RECOMMENDED]";
             UI::DrawText(modeName, 18, 82, 0.49f, settingsItem == 0 ? colors.accentDark : colors.ink);
-            UI::DrawText("A / LEFT / RIGHT changes the startup audio choice.", 18, 106, 0.31f, colors.muted);
+            UI::DrawText("A / LEFT / RIGHT changes the startup audio choice.", 18, 106, 0.38f, colors.muted);
             UI::DrawText("Don't show audio setup at boot", 18, 143, 0.40f, colors.muted);
             UI::DrawText(AudioBackend::DontShowAgain() ? "On" : "Off", 18, 162, 0.50f,
                 settingsItem == 1 ? colors.accentDark : colors.ink);
-            UI::DrawText("OpenDSP hides the prompt after it is selected.", 18, 187, 0.30f, colors.muted);
-            UI::DrawText("DSP dump keeps prompting until a dump is found.", 18, 203, 0.30f, colors.muted);
-            UI::DrawText("A / LEFT / RIGHT  Change   B Back", 18, 223, 0.31f, colors.accentDark);
+            UI::DrawText("OpenDSP is easier to set up and supports built-in MP3/Ogg.", 18, 187, 0.36f, colors.muted);
+            UI::DrawText("DSP dump is an alternative using dspfirm.cdc.", 18, 203, 0.36f, colors.muted);
+            UI::DrawText("A / LEFT / RIGHT  Change   B Back", 18, 223, 0.38f, colors.accentDark);
         }
         else
         {
@@ -3003,13 +3003,13 @@ namespace
                 const u8 assigned = Settings::Current().moduleThemes[i];
                 const char* themeName = assigned == 255 ? "Global" :
                     Settings::ThemeLabel(static_cast<Settings::Theme>(assigned));
-                UI::DrawText(moduleName, 18, y, 0.35f,
+                UI::DrawText(moduleName, 18, y, 0.43f,
                     i == settingsItem ? colors.panel : colors.ink);
-                UI::DrawText(themeName, 184, y, 0.35f,
+                UI::DrawText(themeName, 184, y, 0.43f,
                     i == settingsItem ? colors.panel : colors.accentDark);
             }
-            UI::DrawText("A / LEFT / RIGHT  Change theme", 18, 225, 0.30f, colors.accentDark);
-            UI::DrawText("X  Use global theme", 18, 210, 0.30f, colors.muted);
+            UI::DrawText("A / LEFT / RIGHT  Change theme", 18, 225, 0.38f, colors.accentDark);
+            UI::DrawText("X  Use global theme", 18, 210, 0.38f, colors.muted);
         }
     }
 }
@@ -3273,6 +3273,7 @@ namespace Modules
                 LoadDirectory(currentPath);
             if (actionMenu == ActionMenu::Title)
             {
+                if (pressed & KEY_B) { actionMenu = ActionMenu::None; actionConfirm = false; return app; }
                 if (pressed & KEY_UP && actionSelection > 0) { --actionSelection; actionConfirm = false; }
                 if (pressed & KEY_DOWN && actionSelection < 1) { ++actionSelection; actionConfirm = false; }
                 if (touchPressed && touch.py >= 72 && touch.py < 122)
@@ -3293,6 +3294,7 @@ namespace Modules
             }
             if (actionMenu == ActionMenu::Cia || actionMenu == ActionMenu::File)
             {
+                if (pressed & KEY_B) { actionMenu = ActionMenu::None; actionConfirm = false; return app; }
                 const bool themeBody = actionMenu == ActionMenu::File &&
                     selectedEntry < entryCount && IsBodyLZ(entries[selectedEntry].name);
                 const int maxAction = actionMenu == ActionMenu::Cia ? 5 :
@@ -3603,7 +3605,11 @@ namespace Modules
                     if (settingsItem == 0)
                     {
                         const unsigned next = (static_cast<unsigned>(AudioBackend::PreferredMode()) + 1) % 3;
-                        AudioBackend::SetPreferredMode(static_cast<AudioBackend::Mode>(next));
+                        const AudioBackend::Mode nextMode = static_cast<AudioBackend::Mode>(next);
+                        UI::DrawLoadingScreen("Console audio", nextMode == AudioBackend::Mode::OpenDSP ?
+                            "Selecting recommended OpenDSP" : nextMode == AudioBackend::Mode::FirmwareDump ?
+                            "Selecting DSP firmware dump" : "Disabling 3DSML audio");
+                        AudioBackend::SetPreferredMode(nextMode);
                     }
                     else
                         AudioBackend::SetDontShowAgain(!AudioBackend::DontShowAgain());
