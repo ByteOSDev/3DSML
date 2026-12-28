@@ -11,6 +11,8 @@
 #include "title_database.hpp"
 
 #include <dirent.h>
+#include <archive.h>
+#include <archive_entry.h>
 #include <algorithm>
 #include <3ds/applets/swkbd.h>
 #include <arpa/inet.h>
@@ -155,6 +157,8 @@ namespace
         char label[56];
         char fileUrl[384];
         char size[16];
+        u32 scriptOffset;
+        u32 scriptLength;
         bool supported;
     };
     constexpr int MAX_STORE_OPTIONS = 8;
@@ -674,6 +678,30 @@ namespace
             if (value == '"') inString = true;
             else if (value == '{') ++depth;
             else if (value == '}' && --depth == 0) return cursor + 1;
+        }
+        return nullptr;
+    }
+
+    const char* JsonArrayEnd(const char* begin, const char* limit)
+    {
+        if (!begin || begin >= limit || *begin != '[')
+            return nullptr;
+        int depth = 0;
+        bool inString = false;
+        bool escaped = false;
+        for (const char* cursor = begin; cursor < limit; ++cursor)
+        {
+            const char value = *cursor;
+            if (inString)
+            {
+                if (escaped) escaped = false;
+                else if (value == '\\') escaped = true;
+                else if (value == '"') inString = false;
+                continue;
+            }
+            if (value == '"') inString = true;
+            else if (value == '[') ++depth;
+            else if (value == ']' && --depth == 0) return cursor + 1;
         }
         return nullptr;
     }
