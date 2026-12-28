@@ -26,7 +26,7 @@ VERSION_MINOR := $(word 2,$(subst ., ,$(VERSION_CORE)))
 VERSION_MICRO := $(word 3,$(subst ., ,$(VERSION_CORE)))
 
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
-CFLAGS := -g -Wall -O2 -DQUIRC_FLOAT_TYPE=float -DQUIRC_USE_TGMATH -mword-relocations -ffunction-sections $(ARCH) -D__3DS__ -I$(DEVKITPRO)/libctru/include -I$(DEVKITPRO)/citro2d/include -I$(DEVKITPRO)/citro3d/include
+CFLAGS := -g -Wall -O2 -DQUIRC_FLOAT_TYPE=float -DQUIRC_USE_TGMATH -mword-relocations -ffunction-sections $(ARCH) -D__3DS__ -I$(DEVKITPRO)/libctru/include -I$(DEVKITPRO)/citro2d/include -I$(DEVKITPRO)/citro3d/include -I$(DEVKITPRO)/portlibs/3ds/include
 CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 CXXFLAGS += -DTHREEDSML_VERSION=\"$(PROJECT_VERSION)\"
 ASFLAGS := -g $(ARCH)
@@ -93,7 +93,7 @@ all: curl-deps $(OUTPUT).3dsx
 # OpenDSP is pinned to a reviewed commit. It replaces the dumped Nintendo DSP
 # firmware in-process; 3DSML never writes or replaces sdmc:/3ds/dspfirm.cdc.
 curl-deps:
-	@if [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libcurl.a" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libmbedtls.a" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libmbedx509.a" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libmbedcrypto.a" ]; then echo "error: install 3ds-curl 3ds-mbedtls 3ds-zlib with dkp-pacman"; exit 1; fi
+	@if [ ! -f "$(DEVKITPRO)/portlibs/3ds/include/curl/curl.h" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libcurl.a" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libmbedtls.a" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libmbedx509.a" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libmbedcrypto.a" ]; then echo "error: 3DS HTTPS development files are incomplete."; echo "Install/repair them with: sudo dkp-pacman -S --needed 3ds-curl 3ds-mbedtls 3ds-zlib"; echo "Expected header: $(DEVKITPRO)/portlibs/3ds/include/curl/curl.h"; exit 1; fi
 
 opendsp:
 	@if [ ! -d "$(OPENDSP_DIR)/.git" ]; then git clone https://github.com/Cellenseres/OpenDSP.git "$(OPENDSP_DIR)"; fi
