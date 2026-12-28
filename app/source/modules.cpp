@@ -4003,11 +4003,11 @@ namespace Modules
             std::snprintf(channelLabel, sizeof(channelLabel), "Channel: %s",
                 Settings::UpdateChannelName());
             UI::DrawButton(channelLabel, 12, 71, 296, updaterSelection == 1);
-            UI::DrawButton("Update Luma3DS", 12, 71, 296, updaterSelection == 2);
-            UI::DrawButton("Backup Luma files", 12, 99, 296, updaterSelection == 3);
-            UI::DrawButton("Network repair", 12, 127, 296, updaterSelection == 4);
-            UI::DrawButton("Restore Luma backup", 12, 155, 296, updaterSelection == 5);
-            UI::DrawText(Settings::UpdateMessage(), 18, 191, 0.27f, colors.accentDark);
+            UI::DrawButton("Update Luma3DS", 12, 99, 296, updaterSelection == 2);
+            UI::DrawButton("Backup Luma files", 12, 127, 296, updaterSelection == 3);
+            UI::DrawButton("Network repair", 12, 155, 296, updaterSelection == 4);
+            UI::DrawButton("Restore Luma backup", 12, 183, 296, updaterSelection == 5);
+            UI::DrawText(Settings::UpdateMessage(), 18, 211, 0.25f, colors.accentDark);
             UI::DrawText("A Select   X Check 3DSML   B Back", 10, 224, 0.32f, colors.muted);
             if (updatePrompt)
             {
