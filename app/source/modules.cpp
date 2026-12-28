@@ -1201,10 +1201,8 @@ namespace
     {
         if (drawingPointCount >= 512)
             return;
-        int previous = drawingPointCount - 1;
-        while (previous >= 0 && IsStrokeBreak(drawingPoints[previous]))
-            --previous;
-        if (previous >= 0)
+        const int previous = drawingPointCount - 1;
+        if (previous >= 0 && !IsStrokeBreak(drawingPoints[previous])
         {
             const int dx = static_cast<int>(x) - drawingPoints[previous].x;
             const int dy = static_cast<int>(y) - drawingPoints[previous].y;
@@ -2663,8 +2661,9 @@ namespace
             std::snprintf(displayPath, sizeof(displayPath), "...%s", path + pathLength - 32);
         else
             std::snprintf(displayPath, sizeof(displayPath), "%s", path);
-        UI::DrawText(displayPath, 16, 51, 0.40f, colors.accentDark);
-        UI::DrawText(ciaOnly ? "CIA only" : "All files", 224, 51, 0.38f, colors.muted);
+        UI::DrawText("File browser", 16, 17, 0.58f, colors.ink);
+        UI::DrawText(displayPath, 16, 48, 0.36f, colors.accentDark);
+        UI::DrawText(ciaOnly ? "CIA only" : "All files", 224, 48, 0.34f, colors.muted);
         for (int i = entryScroll; i < entryCount && i < entryScroll + 10; ++i)
         {
             const float y = 70.0f + (i - entryScroll) * 14.0f;
@@ -2714,12 +2713,12 @@ namespace
         char freeText[24] = {};
         FormatSize(total, totalText, sizeof(totalText));
         FormatSize(free, freeText, sizeof(freeText));
-        UI::DrawText("SD card overview", 20, 58, 0.55f, colors.ink);
-        UI::DrawText("Total", 20, 88, 0.42f, colors.muted);
-        UI::DrawText(totalText, 170, 88, 0.52f, colors.ink);
-        UI::DrawText("Free", 20, 116, 0.42f, colors.muted);
-        UI::DrawText(freeText, 170, 116, 0.52f, colors.ink);
-        UI::DrawText("This view reads metadata only; no scan is cached.", 20, 148,
+        UI::DrawText("SD storage", 20, 18, 0.58f, colors.ink);
+        UI::DrawText("Total", 20, 55, 0.42f, colors.muted);
+        UI::DrawText(totalText, 170, 55, 0.52f, colors.ink);
+        UI::DrawText("Free", 20, 83, 0.42f, colors.muted);
+        UI::DrawText(freeText, 170, 83, 0.52f, colors.ink);
+        UI::DrawText("This view reads metadata only; no scan is cached.", 20, 115,
             0.38f, colors.muted);
     }
 
@@ -2812,16 +2811,16 @@ namespace
     void DrawTransfer()
     {
         const UI::Palette& colors = UI::Colors();
-        UI::DrawText("Nearby transfer", 16, 51, 0.58f, colors.ink);
-        UI::DrawText("CIA files can be sent between trusted devices", 16, 82,
+        UI::DrawText("Nearby transfer", 16, 18, 0.58f, colors.ink);
+        UI::DrawText("CIA files can be sent between trusted devices", 16, 49,
             0.38f, colors.muted);
-        UI::DrawText("Choose Receive to wait for an incoming CIA.", 16, 108,
+        UI::DrawText("Choose Receive to wait for an incoming CIA.", 16, 75,
             0.38f, colors.ink);
-        UI::DrawText("Installed-title metadata is shown in Titles.", 16, 136,
+        UI::DrawText("Installed-title metadata is shown in Titles.", 16, 103,
             0.38f, colors.muted);
-        UI::DrawText("Full installed-title export requires an AM export API", 16, 164,
+        UI::DrawText("Full installed-title export requires an AM export API", 16, 131,
             0.34f, colors.muted);
-        UI::DrawText("that is not available in this libctru target.", 16, 179,
+        UI::DrawText("that is not available in this libctru target.", 16, 146,
             0.34f, colors.muted);
         UI::DrawText("A start   B back", 16, 219, 0.38f, colors.accentDark);
     }
@@ -2829,11 +2828,11 @@ namespace
     void DrawQrScanner()
     {
         const UI::Palette& colors = UI::Colors();
-        UI::DrawText("QR code scanner", 16, 54, 0.58f, colors.ink);
-        UI::DrawText(qrStatus, 16, 83, 0.40f, colors.accentDark);
+        UI::DrawText("QR code scanner", 16, 18, 0.58f, colors.ink);
+        UI::DrawText(qrStatus, 16, 49, 0.40f, colors.accentDark);
         if (qrHasResult)
         {
-            UI::DrawText("Decoded text:", 16, 110, 0.38f, colors.muted);
+            UI::DrawText("Decoded text:", 16, 77, 0.38f, colors.muted);
             const unsigned length = static_cast<unsigned>(std::strlen(qrResult));
             for (unsigned line = 0; line < 5; ++line)
             {
@@ -2842,28 +2841,28 @@ namespace
                 char chunk[49] = {};
                 const unsigned count = length - offset < 48 ? length - offset : 48;
                 std::memcpy(chunk, qrResult + offset, count);
-                UI::DrawText(chunk, 16, 132 + line * 15, 0.34f, colors.ink);
+                UI::DrawText(chunk, 16, 99 + line * 15, 0.34f, colors.ink);
             }
         }
         else
-            UI::DrawText("No QR payload scanned yet.", 16, 118, 0.40f, colors.muted);
+            UI::DrawText("No QR payload scanned yet.", 16, 85, 0.40f, colors.muted);
         UI::DrawText("A Scan with the outer camera", 16, 219, 0.36f, colors.accentDark);
     }
 
     void DrawQueue()
     {
         const UI::Palette& colors = UI::Colors();
-        UI::DrawText("CIA install queue", 20, 58, 0.55f, colors.ink);
+        UI::DrawText("CIA install queue", 20, 18, 0.58f, colors.ink);
         UI::DrawText(installConfirm ? "Press A again to install the first item" :
-            "A Install first   X Clear queue", 20, 84, 0.38f, colors.muted);
+            "A Install first   X Clear queue", 20, 46, 0.38f, colors.muted);
         for (int i = 0; i < queueCount; ++i)
         {
             const char* slash = std::strrchr(queuedFiles[i], '/');
-            UI::DrawText(slash ? slash + 1 : queuedFiles[i], 22, 112 + i * 18,
+            UI::DrawText(slash ? slash + 1 : queuedFiles[i], 22, 75 + i * 18,
                 0.38f, colors.ink);
         }
         if (queueCount == 0)
-            UI::DrawText("Queue is empty", 22, 112, 0.42f, colors.muted);
+            UI::DrawText("Queue is empty", 22, 75, 0.42f, colors.muted);
         UI::DrawText("B Browser   YACM validates each CIA through AM", 20, 219,
             0.34f, colors.accentDark);
     }
@@ -3098,12 +3097,6 @@ namespace
             UI::DrawButton("REGULAR", 18, 137, 88, Settings::Current().layout == Settings::Layout::Regular);
             UI::DrawButton("LIST", 112, 137, 88, Settings::Current().layout == Settings::Layout::List);
             UI::DrawButton("GRID", 206, 137, 88, Settings::Current().layout == Settings::Layout::Grid);
-            if (settingsItem == 1)
-            {
-                const float focusX = Settings::Current().layout == Settings::Layout::Regular ? 18.0f :
-                    Settings::Current().layout == Settings::Layout::List ? 112.0f : 206.0f;
-                UI::DrawSelection(focusX, 137, 88, 25);
-            }
             if (Settings::Current().layout == Settings::Layout::Grid)
             {
                 UI::DrawText("Grid icon rows", 18, 171, 0.42f, colors.muted);
@@ -3272,8 +3265,6 @@ namespace Modules
                     0.34f, colors.accentDark);
                 return;
             }
-            if (actionMenu == ActionMenu::None)
-                DrawTabs(colors, yacmView);
             if (yacmView == VIEW_BROWSER)
                 DrawBrowser(path);
             else if (yacmView == VIEW_TITLES)
@@ -3402,6 +3393,9 @@ namespace Modules
     Launcher::App Update(Launcher::App app, u32 pressed, bool touchPressed,
         bool touchDown, const touchPosition& touch, char* path, unsigned pathSize)
     {
+        // START is the global emergency return-to-launcher control. Handle it
+        // before popup and per-app input so every app responds consistently.
+
         // Handle diagnostic popups before module-specific navigation. Without
         // this gate, Up/Down are consumed by each module's own list controls.
         if (UI::PopupVisible())
@@ -3414,6 +3408,33 @@ namespace Modules
 
         if ((pressed & KEY_START) && !installActive)
             return Launcher::App::Count;
+        if (app == Launcher::App::YACM && (pressed & KEY_B))
+        {
+            if (actionMenu != ActionMenu::None)
+            {
+                actionMenu = ActionMenu::None;
+                actionConfirm = false;
+                return app;
+            }
+            if (yacmView == VIEW_BROWSER &&
+                std::strcmp(currentPath, "sdmc:/") != 0)
+            {
+                ParentDirectory();
+                CopyString(path, pathSize, currentPath);
+                return app;
+            }
+            if (yacmView == VIEW_START)
+                return Launcher::App::Count;
+            if (yacmView == VIEW_TITLES && titleDetails)
+            {
+                titleDetails = false;
+                return app;
+            }
+            yacmView = VIEW_START;
+            titleDetails = false;
+            installConfirm = false;
+            return app;
+        }
         if (app == Launcher::App::YACM)
         {
             if (std::strcmp(currentPath, path) != 0)
@@ -4224,8 +4245,16 @@ namespace Modules
                         HOMEBREW_LAUNCHER_LOADER, MEDIATYPE_SD);
                     if (R_SUCCEEDED(result))
                     {
+                        // Returning from an APT application jump can leave the
+                        // suspended process with invalid graphics/service state.
+                        // Save a safe selection and terminate this process so
+                        // the next launch starts with fresh resources.
+                        Settings::SetLastApp(static_cast<u8>(Launcher::App::Settings));
+                        Settings::Save();
                         u8 hmac[0x20] = {};
                         result = APT_DoApplicationJump(nullptr, 0, hmac);
+                        if (R_SUCCEEDED(result))
+                            svcExitProcess();
                     }
                     if (R_FAILED(result))
                         std::snprintf(powerMessage, sizeof(powerMessage),
