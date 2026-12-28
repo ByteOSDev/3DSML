@@ -232,7 +232,17 @@ int main(int, char**)
         if (touchDown)
             hidTouchRead(&touch);
 
-        if (updatePromptActive)
+        // Let START leave any open module before update prompts or popups
+        // consume the same button. The install routine remains atomic/cancellable
+        // and is allowed to finish before returning to the launcher.
+        if (inModule && (pressed & KEY_START) && !Modules::IsInstallActive())
+        {
+            inModule = false;
+            selected = static_cast<Launcher::App>(Settings::Current().lastApp);
+            Launcher::SetSelected(selected);
+        }
+
+        if (updatePromptActive && !inModule)
         {
             if (pressed & KEY_B)
                 updatePromptActive = false;
