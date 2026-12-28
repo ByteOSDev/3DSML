@@ -17,7 +17,18 @@ namespace
     {
         AudioBackend::LoadPreferences();
         AudioBackend::Mode chosen = AudioBackend::PreferredMode();
+        const bool openDspSupported = AudioBackend::OpenDSPSupported();
         bool showPrompt = AudioBackend::ShouldShowBootPrompt();
+
+        // Never call OpenDSP on an Original 3DS: its mailbox address currently
+        // resolves to an unmapped DSP-RAM page and causes an ARM11 data abort.
+        if (!openDspSupported && chosen == AudioBackend::Mode::OpenDSP)
+        {
+            chosen = AudioBackend::FirmwareDumpExists() ?
+                AudioBackend::Mode::FirmwareDump : AudioBackend::Mode::Disabled;
+            AudioBackend::SetMode(chosen);
+            showPrompt = chosen == AudioBackend::Mode::Disabled;
+        }
 
         if (!showPrompt)
         {
@@ -34,6 +45,8 @@ namespace
 
         int selection = AudioBackend::PreferredMode() == AudioBackend::Mode::OpenDSP ? 0 :
             AudioBackend::PreferredMode() == AudioBackend::Mode::FirmwareDump ? 1 : 2;
+        if (!openDspSupported && selection == 0)
+            selection = AudioBackend::FirmwareDumpExists() ? 1 : 2;
         bool dontShow = selection != 2; // Default on for a real audio choice; off for Ignore.
         bool dontShowManuallyChanged = false;
         bool showDumpHelp = false;
@@ -60,8 +73,10 @@ namespace
             }
             else
             {
-                if (pressed & KEY_UP) selection = (selection + 2) % 3;
-                if (pressed & KEY_DOWN) selection = (selection + 1) % 3;
+                if (pressed & KEY_UP)
+                    selection = !openDspSupported ? (selection == 1 ? 2 : 1) : (selection + 2) % 3;
+                if (pressed & KEY_DOWN)
+                    selection = !openDspSupported ? (selection == 1 ? 2 : 1) : (selection + 1) % 3;
                 if ((pressed & (KEY_UP | KEY_DOWN)) && !dontShowManuallyChanged)
                     dontShow = selection != 2;
                 if (pressed & KEY_X)
@@ -102,7 +117,9 @@ namespace
             UI::DrawThemeBackground(true);
             UI::DrawStatusBar();
             UI::DrawCenteredText("3DSML audio setup", 200, 62, 0.78f, colors.ink);
-            UI::DrawCenteredText("OpenDSP recommended for simple setup + MP3/Ogg", 200, 101, 0.36f, colors.muted);
+            UI::DrawCenteredText(openDspSupported ?
+                "OpenDSP recommended for simple setup + MP3/Ogg" :
+                "Original 3DS: use DSP dump or disable audio", 200, 101, 0.36f, colors.muted);
 
             C2D_SceneBegin(UI::TopRightTarget());
             UI::SetStereoOffset(bootStereoDepth);
@@ -117,7 +134,9 @@ namespace
             if (showDumpHelp)
             {
                 UI::DrawText("DSP firmware dump", 14, 12, 0.52f, colors.ink);
-                UI::DrawText("OpenDSP is recommended: no dump is needed.", 14, 39, 0.40f, colors.muted);
+                UI::DrawText(openDspSupported ?
+                    "OpenDSP is recommended: no dump is needed." :
+                    "OpenDSP is not supported on this Original 3DS yet.", 14, 39, 0.40f, colors.muted);
                 UI::DrawText("On your 3DS, open the Rosalina menu:", 14, 68, 0.36f, colors.ink);
                 UI::DrawText("L + Down + SELECT (default shortcut)", 14, 91, 0.34f, colors.accentDark);
                 UI::DrawText("Choose Miscellaneous options, then", 14, 117, 0.34f, colors.ink);
@@ -128,12 +147,13 @@ namespace
             else
             {
                 const char* labels[3] = {
-                    "OpenDSP  [RECOMMENDED]",
+                    openDspSupported ? "OpenDSP  [RECOMMENDED]" : "OpenDSP  [UNAVAILABLE ON O3DS]",
                     "DSP firmware dump  [ALTERNATIVE]",
                     "Ignore / no sound  [NOT RECOMMENDED]"
                 };
                 const char* descriptions[3] = {
-                    "Recommended: no dump needed; enables built-in MP3/Ogg.",
+                    openDspSupported ? "No dump needed; enables built-in MP3/Ogg." :
+                        "Disabled: OpenDSP currently crashes on Original 3DS.",
                     dumpExists ? "Uses your existing dspfirm.cdc file." :
                         "Uses a DSP dump created with Rosalina.",
                     "Turns off all 3DSML sound for this session."
