@@ -1,12 +1,18 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.6.0-beta.4`
-**Status:** Beta 0.6-4 development build; multi-step UniStore installs; YACM, Notes, launcher navigation, and Homebrew Launcher return fixes; physical hardware validation pending
+**Current version:** `0.6.0-beta.5`
+**Status:** Beta 0.6-5 development build; multi-step UniStore installs; YACM, Notes, launcher navigation, and Homebrew Launcher return fixes; physical hardware validation pending
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
 3DS Multipurpose Loader is a planned collection of utilities for Nintendo 3DS. It is designed around a two-screen interface inspired by the Nintendo 3DS and DSi menus. It is not intended to replace the system HOME Menu.
 
 ## Current build status
+
+### Beta 5 updates
+
+- Added full Luma3DS SD backup support in Updater. Manual backups include the entire `/luma/` directory, root `boot.firm`, and `config/ssl/cacert.pem` when present, with file-size verification and incomplete-backup markers.
+- Added a dedicated **Backup Luma files** action. Every Luma update now requires a successful full backup before downloading/replacing `boot.firm`; the existing timestamped boot-file rollback backup remains in place.
+- Full backups are stored separately under `sdmc:/3ds/3DSML/luma_full_backups/`; the existing Restore Luma backup action continues to restore the boot.firm rollback copy.
 
 ### Beta 4 updates
 
