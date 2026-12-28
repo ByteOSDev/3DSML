@@ -31,7 +31,7 @@ CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 CXXFLAGS += -DTHREEDSML_VERSION=\"$(PROJECT_VERSION)\"
 ASFLAGS := -g $(ARCH)
 LDFLAGS = -specs=3dsx.specs -g $(ARCH)
-LIBS := -lopendsp -lcitro2d -lcitro3d -lcurl -lmbedtls -lmbedx509 -lmbedcrypto -larchive -lbz2 -llzma -lz -lctru -lm
+LIBS := -lopendsp -lcitro2d -lcitro3d -lcurl -lmbedtls -lmbedx509 -lmbedcrypto -larchive -llz4 -lzstd -lbz2 -llzma -lz -lctru -lm
 
 # OpenDSP builds its bundled MP3 and Ogg/Vorbis decoders as part of the pinned
 # library build. No separately installed compressed-audio decoder ports are needed.
@@ -94,7 +94,7 @@ all: curl-deps $(OUTPUT).3dsx
 # firmware in-process; 3DSML never writes or replaces sdmc:/3ds/dspfirm.cdc.
 curl-deps:
 	@if [ ! -f "$(DEVKITPRO)/portlibs/3ds/include/curl/curl.h" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libcurl.a" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libmbedtls.a" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libmbedx509.a" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libmbedcrypto.a" ]; then echo "error: 3DS HTTPS development files are incomplete."; echo "Install/repair them with: sudo dkp-pacman -S --needed 3ds-curl 3ds-mbedtls 3ds-zlib"; echo "Expected header: $(DEVKITPRO)/portlibs/3ds/include/curl/curl.h"; exit 1; fi
-	@if [ ! -f "$(DEVKITPRO)/portlibs/3ds/include/archive.h" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libarchive.a" ]; then echo "error: UniStore archive extraction requires libarchive."; echo "Install it with: sudo dkp-pacman -S --needed 3ds-libarchive"; echo "Expected header: $(DEVKITPRO)/portlibs/3ds/include/archive.h"; exit 1; fi
+	@if [ ! -f "$(DEVKITPRO)/portlibs/3ds/include/archive.h" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libarchive.a" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/include/lz4.h" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/liblz4.a" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/include/zstd.h" ] || [ ! -f "$(DEVKITPRO)/portlibs/3ds/lib/libzstd.a" ]; then echo "error: UniStore archive extraction requires libarchive, LZ4, and Zstandard."; echo "Install them with: sudo dkp-pacman -S --needed 3ds-libarchive 3ds-lz4"; echo "Expected headers: archive.h, lz4.h, zstd.h"; exit 1; fi
 
 opendsp:
 	@if [ ! -d "$(OPENDSP_DIR)/.git" ]; then git clone https://github.com/Cellenseres/OpenDSP.git "$(OPENDSP_DIR)"; fi
