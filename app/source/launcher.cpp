@@ -88,10 +88,11 @@ namespace
         }
         else if (appIndex == 5)
         {
-            UI::FillRect(centerX - 6, centerY - 2, 12, 8, ink);
-            UI::DrawLine(centerX - 3, centerY - 2, centerX - 2, centerY - 5, 1.5f, ink);
-            UI::DrawLine(centerX - 2, centerY - 5, centerX + 2, centerY - 5, 1.5f, ink);
-            UI::DrawLine(centerX + 2, centerY - 5, centerX + 3, centerY - 2, 1.5f, ink);
+            UI::FillRect(centerX - 7, centerY - 1, 14, 9, ink);
+            UI::DrawLine(centerX - 4, centerY - 1, centerX - 4, centerY - 5, 2.0f, ink);
+            UI::DrawLine(centerX - 4, centerY - 5, centerX + 4, centerY - 5, 2.0f, ink);
+            UI::DrawLine(centerX + 4, centerY - 5, centerX + 4, centerY - 1, 2.0f, ink);
+            UI::FillRect(centerX - 4, centerY + 2, 8, 1, background);
         }
         else if (appIndex == 6)
         {
@@ -365,11 +366,12 @@ namespace Launcher
             }
             else if (appIndex == 5) // shopping bag
             {
-                UI::FillRect(iconX - 14, iconY - 5, 28, 19, iconInk);
-                UI::DrawLine(iconX - 8, iconY - 5, iconX - 6, iconY - 12, 3.0f, iconInk);
-                UI::DrawLine(iconX - 6, iconY - 12, iconX + 6, iconY - 12, 3.0f, iconInk);
-                UI::DrawLine(iconX + 6, iconY - 12, iconX + 8, iconY - 5, 3.0f, iconInk);
-                UI::FillRect(iconX - 2, iconY + 1, 4, 8, colors[appIndex]);
+                UI::FillRect(iconX - 14, iconY - 4, 28, 19, iconInk);
+                UI::DrawLine(iconX - 8, iconY - 4, iconX - 8, iconY - 13, 3.0f, iconInk);
+                UI::DrawLine(iconX - 8, iconY - 13, iconX + 8, iconY - 13, 3.0f, iconInk);
+                UI::DrawLine(iconX + 8, iconY - 13, iconX + 8, iconY - 4, 3.0f, iconInk);
+                UI::FillRect(iconX - 10, iconY + 1, 20, 2, colors[appIndex]);
+                UI::FillRect(iconX - 2, iconY + 6, 4, 5, colors[appIndex]);
             }
             else if (appIndex == 6) // crisp, geometrically centered help mark
             {
