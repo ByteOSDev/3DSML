@@ -1,3 +1,14 @@
+## Unreleased
+
+### Added
+- Replaced optional system-installed Ogg Vorbis and MP3 decoder ports with the MP3 and Ogg streaming decoders bundled in the pinned OpenDSP library. These formats no longer depend on separate devkitPro decoder packages.
+- Added OpenDSP-backed compressed-audio playback with stream lifecycle handling and an ARM11 MP3 decoder selection when the console is using the stock DSP firmware-dump mode.
+
+### Limitations
+- MP3 support targets MPEG-1 Layer III at 32, 44.1, and 48 kHz.
+- M4A/MP4 containers are not supported yet. The bundled AAC decoder accepts ADTS AAC streams, not AAC tracks stored inside an MP4 container.
+- Physical Original 3DS playback testing is still required.
+
 ## 0.5.0 Beta 2 — v0.5.0-beta.2
 
 ### Added
