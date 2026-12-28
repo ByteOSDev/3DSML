@@ -929,6 +929,13 @@ namespace
     {
         if (!storeLoaded || storeSelected < 0 || storeSelected >= storeEntryCount) return false;
         if (storeQueueCount >= MAX_STORE_QUEUE) { std::snprintf(storeMessage, sizeof(storeMessage), "Download queue is full"); return false; }
+        if (storeOptionSelected < 0 ||
+            storeOptionSelected >= storeEntries[storeSelected].optionCount ||
+            !storeEntries[storeSelected].options[storeOptionSelected].supported)
+        {
+            std::snprintf(storeMessage, sizeof(storeMessage), "This catalog option needs a script installer");
+            return false;
+        }
         const int packedOption = storeSelected * MAX_STORE_OPTIONS + storeOptionSelected;
         for (int i=0;i<storeQueueCount;++i) if (storeQueue[i] == packedOption) { std::snprintf(storeMessage, sizeof(storeMessage), "Already in download queue"); return false; }
         storeQueue[storeQueueCount++] = packedOption;
@@ -1134,10 +1141,10 @@ namespace
 
     void DrawHelp(const UI::Palette& colors)
     {
-        const char* titles[10] = { "Getting started", "Rosalina", "GodMode9 basics",
+        const char* titles[11] = { "Getting started", "Rosalina", "GodMode9 basics",
             "Dump a game cartridge", "Finish the cartridge dump", "NAND backup: create",
-            "NAND backup: copy safely", "Installing apps", "Themes", "Safety" };
-        const char* lines[10][5] = {
+            "NAND backup: copy safely", "NAND backup: store safely", "Installing apps", "Themes", "Safety" };
+        const char* lines[11][5] = {
             { "Use .3dsx with Homebrew Launcher.", "Use .cia with a CIA installer.", "START or X quits from the launcher.", "Read each screen's controls.", "" },
             { "L + Down + Select opens Rosalina.", "Use it for screenshots and system tools.", "Key combos can differ by setup.", "Check Luma3DS documentation too.", "" },
             { "Power off the console first.", "Hold START while powering on.", "Choose GodMode9 in the chainloader if shown.", "Do not change NAND files casually.", "" },
@@ -1145,6 +1152,7 @@ namespace
             { "Wait for the copy to finish.", "The dump is saved in /gm9/out/.", "Hold R + START to power off.", "Copy the dump to your computer.", "Only dump games you own." },
             { "Have at least 1.3 GB free on SD.", "Boot GodMode9; press HOME.", "Choose Scripts > GM9Megascript.", "Open Backup Options > SysNAND Backup.", "Press A to confirm and wait." },
             { "Press A to continue; B to return.", "Choose Exit; relock writes if prompted.", "Open [S:] SYSNAND VIRTUAL.", "Select essential.exefs > Copy to 0:/gm9/out.", "Power off with R + START." },
+            { "Put the SD card in your computer.", "Copy the SysNAND .bin and .sha files.", "Also copy essential.exefs from /gm9/out/.", "Keep two verified copies in separate places.", "Delete large SD copies only after checking." },
             { "Copy .3dsx files into /3ds/.", "Use a CIA installer for .cia files.", "Check compatibility and available SD space.", "Keep the console powered during installs.", "" },
             { "Use Anemone for HOME Menu themes.", "Keep theme packs from trusted sources.", "Back up the SD card first.", "Restart HOME Menu after changes.", "" },
             { "Only use software you own or may share.", "Keep backups before system changes.", "Never share NAND or essential.exefs backups.", "Do not interrupt installs without guidance.", "" }
@@ -1155,10 +1163,10 @@ namespace
             if (lines[helpSection][i][0])
                 UI::DrawText(lines[helpSection][i], 14, 82 + i * 21, 0.34f, colors.ink);
         char pageText[24] = {};
-        std::snprintf(pageText, sizeof(pageText), "%d/10", helpSection + 1);
+        std::snprintf(pageText, sizeof(pageText), "%d/11", helpSection + 1);
         UI::DrawText(pageText, 266, 18, 0.36f, colors.muted);
-        for (int i = 0; i < 10; ++i)
-            UI::FillRect(131.0f + i * 6.0f, 204, 4, 4,
+        for (int i = 0; i < 11; ++i)
+            UI::FillRect(128.0f + i * 6.0f, 204, 4, 4,
                 i == helpSection ? colors.accentDark : colors.line);
         UI::DrawText("LEFT/RIGHT pages   B back", 16, 222, 0.34f, colors.muted);
     }
@@ -1262,6 +1270,11 @@ namespace
             if (R_FAILED(result) || written != read)
             {
                 success = false;
+                std::snprintf(statusMessage, sizeof(statusMessage),
+                    "CIA write failed: 0x%08lX (%lu/%lu bytes)",
+                    static_cast<unsigned long>(result),
+                    static_cast<unsigned long>(written),
+                    static_cast<unsigned long>(read));
                 break;
             }
             offset += written;
@@ -4356,11 +4369,11 @@ namespace Modules
         if (app == Launcher::App::Help)
         {
             if ((pressed & (KEY_LEFT | KEY_L)) && helpSection > 0) --helpSection;
-            if ((pressed & (KEY_RIGHT | KEY_R)) && helpSection < 9) ++helpSection;
+            if ((pressed & (KEY_RIGHT | KEY_R)) && helpSection < 10) ++helpSection;
             if (touchPressed && touch.py >= 196 && touch.py < 213)
             {
-                const int page = (static_cast<int>(touch.px) - 128) / 6;
-                if (page >= 0 && page < 10) helpSection = page;
+                const int page = (static_cast<int>(touch.px) - 125) / 6;
+                if (page >= 0 && page < 11) helpSection = page;
             }
         }
         if ((pressed & KEY_B && !UI::PopupVisible()) ||
