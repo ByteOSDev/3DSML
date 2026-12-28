@@ -1,13 +1,25 @@
-## Unreleased
+## 0.6.0 Beta 4 — v0.6.0-beta.4
 
 ### Added
 - Replaced optional system-installed Ogg Vorbis and MP3 decoder ports with the MP3 and Ogg streaming decoders bundled in the pinned OpenDSP library. These formats no longer depend on separate devkitPro decoder packages.
 - Added OpenDSP-backed compressed-audio playback with stream lifecycle handling. MP3/Ogg streaming requires the OpenDSP audio mode; WAV/BCSTM remain available with the stock DSP firmware-dump mode.
 
+### Added
+- Store parses the current UniStore object-based catalog layout and groups each homebrew item with its available download options.
+- Added an option picker for CIA, 3DSX, and additional catalog variants. Removed the old global Y-button CIA/3DSX format toggle.
+- Added a Store navigation hub for browsing entries, selecting saved catalogs, reviewing the download queue, and adding catalog URLs.
+- Added Help page indicators and expanded offline GodMode9 tutorials for cartridge dumps and NAND backups.
+- CIA installation now initializes the AM service for every install flow, including 3DSML updater installation, and reports read/write errors with more detail.
+
+### Changed
+- Store download queues now identify a specific catalog option rather than only an app entry.
+- Store supports direct HTTPS .cia and .3dsx files from catalog options.
+
 ### Limitations
+- Multi-step UniStore scripts such as GitHub release asset resolution, 7z extraction, and install/delete sequences are displayed as options but are not executed yet. Only direct HTTPS CIA/3DSX downloads are currently handled.
 - MP3 support targets MPEG-1 Layer III at 32, 44.1, and 48 kHz.
 - M4A/MP4 containers are not supported yet. The bundled AAC decoder accepts ADTS AAC streams, not AAC tracks stored inside an MP4 container.
-- Physical Original 3DS playback testing is still required.
+- CIA installation, Store option parsing, and GodMode9 Help require physical Original 3DS testing.
 
 ## 0.5.0 Beta 2 — v0.5.0-beta.2
 
