@@ -858,6 +858,43 @@ namespace
                 {
                     const char* nestedEnd = JsonObjectEnd(optionCursor, appEnd);
                     if (!nestedEnd) break;
+                    if (std::strcmp(optionName, "info") != 0)
+                    {
+                        const char* scriptKey = std::strstr(optionCursor, "\"script\"");
+                        const char* scriptArray = scriptKey && scriptKey < nestedEnd ?
+                            std::strchr(scriptKey, '[') : nullptr;
+                        const char* scriptEnd = scriptArray && scriptArray < nestedEnd ?
+                            JsonArrayEnd(scriptArray, nestedEnd) : nullptr;
+                        if (scriptEnd && entry.optionCount < MAX_STORE_OPTIONS)
+                        {
+                            StoreOption& option = entry.options[entry.optionCount++];
+                            std::snprintf(option.label, sizeof(option.label), "%.55s", optionName);
+                            option.scriptOffset = static_cast<u32>(scriptArray - data);
+                            option.scriptLength = static_cast<u32>(scriptEnd - scriptArray);
+                            option.supported = option.scriptLength > 2;
+                            JsonStringAfter(optionCursor, nestedEnd, "size",
+                                option.size, sizeof(option.size));
+                            const char* step = scriptArray + 1;
+                            while (step < scriptEnd)
+                            {
+                                while (step < scriptEnd && (*step == ' ' || *step == '\t' ||
+                                    *step == '\r' || *step == '\n' || *step == ',')) ++step;
+                                if (step >= scriptEnd || *step == ']') break;
+                                if (*step != '{') { ++step; continue; }
+                                const char* stepEnd = JsonObjectEnd(step, scriptEnd);
+                                if (!stepEnd) break;
+                                char type[32] = {}, candidate[384] = {};
+                                JsonStringAfter(step, stepEnd, "type", type, sizeof(type));
+                                JsonStringAfter(step, stepEnd, "file", candidate, sizeof(candidate));
+                                if (std::strcmp(type, "downloadFile") == 0 &&
+                                    std::strncmp(candidate, "https://", 8) == 0 &&
+                                    !option.fileUrl[0])
+                                    std::snprintf(option.fileUrl, sizeof(option.fileUrl),
+                                        "%s", candidate);
+                                step = stepEnd;
+                            }
+                        }
+                    }
                     optionCursor = nestedEnd;
                 }
                 else if (optionCursor < appEnd && *optionCursor == '[')
