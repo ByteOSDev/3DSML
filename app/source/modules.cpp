@@ -758,92 +758,143 @@ namespace
             storeErrorPending = true; return;
         }
 
-        StoreEntry pending = {};
-        const char* cursor = root + 1;
-        const char* end = data + length;
-        while (cursor < end && storeEntryCount < MAX_STORE_ENTRIES)
+        auto parseEntry = [&](const char* appBegin, const char* appEnd)
         {
-            while (cursor < end && (*cursor == ' ' || *cursor == '\t' ||
-                *cursor == '\r' || *cursor == '\n' || *cursor == ',')) ++cursor;
-            if (cursor >= end || *cursor == '}') break;
-            if (*cursor != '"') { ++cursor; continue; }
-
-            char key[96] = {};
-            ++cursor;
-            unsigned keyLength = 0;
-            while (cursor < end && *cursor != '"')
+            if (storeEntryCount >= MAX_STORE_ENTRIES)
+                return;
+            StoreEntry entry = {};
+            const char* info = std::strstr(appBegin, "\"info\"");
+            const char* infoObject = info && info < appEnd ? std::strchr(info, '{') : nullptr;
+            const char* infoEnd = infoObject ? JsonObjectEnd(infoObject, appEnd) : nullptr;
+            if (infoEnd)
             {
-                char value = *cursor++;
-                if (value == '\\' && cursor < end) value = *cursor++;
-                if (keyLength + 1 < sizeof(key)) key[keyLength++] = value;
+                JsonStringAfter(infoObject, infoEnd, "title", entry.title, sizeof(entry.title));
+                JsonStringAfter(infoObject, infoEnd, "author", entry.author, sizeof(entry.author));
+                JsonStringAfter(infoObject, infoEnd, "version", entry.version, sizeof(entry.version));
             }
-            if (cursor >= end) break;
-            ++cursor;
-            while (cursor < end && (*cursor == ' ' || *cursor == '\t' || *cursor == '\r' || *cursor == '\n')) ++cursor;
-            if (cursor >= end || *cursor != ':') break;
-            ++cursor;
-            while (cursor < end && (*cursor == ' ' || *cursor == '\t' || *cursor == '\r' || *cursor == '\n')) ++cursor;
-            if (cursor >= end || *cursor != '{') { ++cursor; continue; }
 
-            const char* objectEnd = JsonObjectEnd(cursor, end);
-            if (!objectEnd) break;
-            if (std::strcmp(key, "info") == 0)
+            const char* optionCursor = appBegin + 1;
+            while (optionCursor < appEnd && entry.optionCount < MAX_STORE_OPTIONS)
             {
-                JsonStringAfter(cursor, objectEnd, "title", pending.title, sizeof(pending.title));
-                JsonStringAfter(cursor, objectEnd, "author", pending.author, sizeof(pending.author));
-                JsonStringAfter(cursor, objectEnd, "version", pending.version, sizeof(pending.version));
-                if (pending.title[0] && pending.optionCount > 0)
-                    storeEntries[storeEntryCount++] = pending;
-                pending = {};
-            }
-            else
-            {
-                StoreOption option = {};
-                std::snprintf(option.label, sizeof(option.label), "%.71s", key);
-                JsonStringAfter(cursor, objectEnd, "size", option.size, sizeof(option.size));
-                const char* script = std::strstr(cursor, "\"script\"");
-                const char* array = script && script < objectEnd ? std::strchr(script, '[') : nullptr;
-                if (array && array < objectEnd)
+                while (optionCursor < appEnd && (*optionCursor == ' ' ||
+                    *optionCursor == '\t' || *optionCursor == '\r' ||
+                    *optionCursor == '\n' || *optionCursor == ',')) ++optionCursor;
+                if (optionCursor >= appEnd || *optionCursor == '}') break;
+                if (*optionCursor != '"') { ++optionCursor; continue; }
+
+                char optionName[96] = {};
+                ++optionCursor;
+                unsigned nameLength = 0;
+                while (optionCursor < appEnd && *optionCursor != '"')
                 {
-                    const char* step = array + 1;
-                    while (step < objectEnd)
+                    char value = *optionCursor++;
+                    if (value == '\\' && optionCursor < appEnd) value = *optionCursor++;
+                    if (nameLength + 1 < sizeof(optionName))
+                        optionName[nameLength++] = value;
+                }
+                if (optionCursor >= appEnd) break;
+                ++optionCursor;
+                while (optionCursor < appEnd && (*optionCursor == ' ' ||
+                    *optionCursor == '\t' || *optionCursor == '\r' ||
+                    *optionCursor == '\n')) ++optionCursor;
+                if (optionCursor >= appEnd || *optionCursor != ':') break;
+                ++optionCursor;
+                while (optionCursor < appEnd && (*optionCursor == ' ' ||
+                    *optionCursor == '\t' || *optionCursor == '\r' ||
+                    *optionCursor == '\n')) ++optionCursor;
+
+                if (optionCursor < appEnd && *optionCursor == '[' &&
+                    std::strcmp(optionName, "info") != 0)
+                {
+                    const char* scriptEnd = JsonArrayEnd(optionCursor, appEnd);
+                    if (!scriptEnd) break;
+                    StoreOption& option = entry.options[entry.optionCount++];
+                    std::snprintf(option.label, sizeof(option.label), "%.55s", optionName);
+                    option.scriptOffset = static_cast<u32>(optionCursor - data);
+                    option.scriptLength = static_cast<u32>(scriptEnd - optionCursor);
+                    option.supported = option.scriptLength > 2;
+                    JsonStringAfter(optionCursor, scriptEnd, "size", option.size, sizeof(option.size));
+
+                    const char* step = optionCursor + 1;
+                    while (step < scriptEnd)
                     {
-                        while (step < objectEnd && (*step == ' ' || *step == '\t' ||
+                        while (step < scriptEnd && (*step == ' ' || *step == '\t' ||
                             *step == '\r' || *step == '\n' || *step == ',')) ++step;
-                        if (step >= objectEnd || *step == ']') break;
+                        if (step >= scriptEnd || *step == ']') break;
                         if (*step != '{') { ++step; continue; }
-                        const char* stepEnd = JsonObjectEnd(step, objectEnd);
+                        const char* stepEnd = JsonObjectEnd(step, scriptEnd);
                         if (!stepEnd) break;
-                        char type[32] = {}, candidate[512] = {};
+                        char type[32] = {}, candidate[384] = {};
                         JsonStringAfter(step, stepEnd, "type", type, sizeof(type));
                         JsonStringAfter(step, stepEnd, "file", candidate, sizeof(candidate));
                         if (std::strcmp(type, "downloadFile") == 0 &&
                             std::strncmp(candidate, "https://", 8) == 0 && !option.fileUrl[0])
-                        {
-                            const char* extension = std::strrchr(candidate, '.');
-                            const char* query = extension ? std::strpbrk(extension, "?#") : nullptr;
-                            char suffix[8] = {};
-                            if (extension)
-                            {
-                                size_t count = query ? static_cast<size_t>(query - extension) :
-                                    std::strlen(extension);
-                                if (count < sizeof(suffix))
-                                    std::memcpy(suffix, extension, count);
-                            }
-                            if (std::strcmp(suffix, ".cia") == 0 ||
-                                std::strcmp(suffix, ".3dsx") == 0)
-                            {
-                                std::snprintf(option.fileUrl, sizeof(option.fileUrl), "%s", candidate);
-                                option.supported = true;
-                            }
-                        }
+                            std::snprintf(option.fileUrl, sizeof(option.fileUrl), "%s", candidate);
                         step = stepEnd;
                     }
+                    optionCursor = scriptEnd;
                 }
-                if (pending.optionCount < MAX_STORE_OPTIONS)
-                    pending.options[pending.optionCount++] = option;
+                else if (optionCursor < appEnd && *optionCursor == '{')
+                {
+                    const char* nestedEnd = JsonObjectEnd(optionCursor, appEnd);
+                    if (!nestedEnd) break;
+                    optionCursor = nestedEnd;
+                }
+                else if (optionCursor < appEnd && *optionCursor == '[')
+                {
+                    const char* nestedEnd = JsonArrayEnd(optionCursor, appEnd);
+                    if (!nestedEnd) break;
+                    optionCursor = nestedEnd;
+                }
+                else
+                {
+                    while (optionCursor < appEnd && *optionCursor != ',' &&
+                        *optionCursor != '}') ++optionCursor;
+                }
             }
-            cursor = objectEnd;
+            if (entry.title[0] && entry.optionCount > 0)
+                storeEntries[storeEntryCount++] = entry;
+        };
+
+        if (*root == '[')
+        {
+            const char* cursor = root + 1;
+            while (cursor < end && storeEntryCount < MAX_STORE_ENTRIES)
+            {
+                while (cursor < end && (*cursor == ' ' || *cursor == '\t' ||
+                    *cursor == '\r' || *cursor == '\n' || *cursor == ',')) ++cursor;
+                if (cursor >= end || *cursor == ']') break;
+                if (*cursor != '{') { ++cursor; continue; }
+                const char* appEnd = JsonObjectEnd(cursor, end);
+                if (!appEnd) break;
+                parseEntry(cursor, appEnd);
+                cursor = appEnd;
+            }
+        }
+        else
+        {
+            const char* cursor = root + 1;
+            while (cursor < end && storeEntryCount < MAX_STORE_ENTRIES)
+            {
+                while (cursor < end && (*cursor == ' ' || *cursor == '\t' ||
+                    *cursor == '\r' || *cursor == '\n' || *cursor == ',')) ++cursor;
+                if (cursor >= end || *cursor == '}') break;
+                if (*cursor != '"') { ++cursor; continue; }
+                while (cursor < end && *cursor != '"') ++cursor;
+                if (cursor >= end) break;
+                ++cursor;
+                while (cursor < end && (*cursor == ' ' || *cursor == '\t' ||
+                    *cursor == '\r' || *cursor == '\n')) ++cursor;
+                if (cursor >= end || *cursor != ':') break;
+                ++cursor;
+                while (cursor < end && (*cursor == ' ' || *cursor == '\t' ||
+                    *cursor == '\r' || *cursor == '\n')) ++cursor;
+                if (cursor >= end || *cursor != '{') { ++cursor; continue; }
+                const char* appEnd = JsonObjectEnd(cursor, end);
+                if (!appEnd) break;
+                parseEntry(cursor, appEnd);
+                cursor = appEnd;
+            }
         }
         std::free(data);
         storeLoaded = storeEntryCount > 0;
