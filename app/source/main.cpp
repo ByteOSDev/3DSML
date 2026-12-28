@@ -95,7 +95,7 @@ namespace
             UI::DrawThemeBackground(true);
             UI::DrawStatusBar();
             UI::DrawCenteredText("3DSML audio setup", 200, 62, 0.78f, colors.ink);
-            UI::DrawCenteredText("Choose an audio method", 200, 101, 0.42f, colors.muted);
+            UI::DrawCenteredText("OpenDSP recommended for simple setup + MP3/Ogg", 200, 101, 0.36f, colors.muted);
 
             C2D_SceneBegin(UI::TopRightTarget());
             UI::SetStereoOffset(bootStereoDepth);
@@ -138,12 +138,12 @@ namespace
                     const u32 ink = selection == i ? colors.panel : colors.ink;
                     const u32 muted = selection == i ? colors.panel : colors.muted;
                     UI::DrawText(labels[i], 15, y + 4, 0.37f, ink);
-                    UI::DrawText(descriptions[i], 15, y + 25, 0.29f, muted);
+                    UI::DrawText(descriptions[i], 15, y + 25, 0.34f, muted);
                 }
                 UI::DrawText(dumpExists ? "DSP dump detected." : "No DSP dump detected.", 14, 184, 0.32f, colors.accentDark);
                 UI::DrawText(dontShow ? "[X] Don't show again: ON" :
                     "[ ] Don't show again: OFF", 14, 202, 0.32f, colors.ink);
-                UI::DrawText("UP/DOWN Select  A Confirm  X Toggle", 14, 221, 0.28f, colors.muted);
+                UI::DrawText("UP/DOWN Select  A Confirm  X Toggle", 14, 221, 0.36f, colors.muted);
             }
             UI::SetStereoOffset(0.0f);
             UI::EndFrame();
