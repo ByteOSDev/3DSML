@@ -2950,7 +2950,6 @@ namespace
                 const float focusX = Settings::Current().layout == Settings::Layout::Regular ? 18.0f :
                     Settings::Current().layout == Settings::Layout::List ? 112.0f : 206.0f;
                 UI::DrawSelection(focusX, 137, 88, 25);
-                UI::DrawCenteredText(Settings::LayoutName(), focusX + 44, 143, 0.42f, colors.panel);
             }
             if (Settings::Current().layout == Settings::Layout::Grid)
             {
