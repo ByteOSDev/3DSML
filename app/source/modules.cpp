@@ -1356,6 +1356,7 @@ namespace
         bool installed = false;
         bool downloaded = false;
         bool stopRequested = false;
+        int skipSteps = 0;
         const char* cursor = script + 1;
         const char* scriptEnd = script + bytes;
         unsigned stepNumber = 0;
@@ -1378,6 +1379,12 @@ namespace
             JsonStringAfter(cursor, stepEnd, "repo", repo, sizeof(repo));
             JsonStringAfter(cursor, stepEnd, "message", message, sizeof(message));
             ++stepNumber;
+            if (skipSteps > 0)
+            {
+                --skipSteps;
+                cursor = stepEnd;
+                continue;
+            }
             if (message[0])
                 std::snprintf(storeMessage, sizeof(storeMessage), "%.120s", message);
 
@@ -1468,8 +1475,9 @@ namespace
             }
             else if (std::strcmp(type, "promptMessage") == 0)
             {
-                if (message[0])
-                    UI::ShowPopup(entry.title, message);
+                const int count = JsonIntegerAfter(cursor, stepEnd, "count", 0);
+                if (!AskStorePrompt(entry.title, message))
+                    skipSteps = count;
             }
             else if (std::strcmp(type, "exit") == 0)
             {
