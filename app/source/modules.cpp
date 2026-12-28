@@ -1042,32 +1042,85 @@ namespace
 
     void DrawStore(const UI::Palette& colors)
     {
-        UI::DrawText("Store", 18, 18, 0.72f, colors.ink);
-        char queueLabel[40] = {};
-        std::snprintf(queueLabel, sizeof(queueLabel), "%s | Queue: %d", storeFormat == 0 ? "3DSX" : "CIA", storeQueueCount);
-        UI::DrawText(queueLabel, 18, 45, 0.46f, colors.accentDark);
-        if (!storeLoaded)
+        UI::DrawText("Store", 18, 16, 0.72f, colors.ink);
+        if (storeOptionsOpen && storeSelected >= 0 && storeSelected < storeEntryCount)
         {
-            UI::DrawText("A Download Universal-DB", 16, 84, 0.42f, colors.ink);
-            UI::DrawText("X Add HTTPS catalog", 16, 111, 0.42f, colors.ink);
+            const StoreEntry& entry = storeEntries[storeSelected];
+            UI::DrawText(entry.title, 14, 43, 0.40f, colors.accentDark);
+            for (int row = 0; row < 8 && row < entry.optionCount; ++row)
+            {
+                const float y = 69.0f + row * 17.0f;
+                if (row == storeOptionSelected) UI::DrawSelection(8, y - 2, 304, 16);
+                UI::DrawText(entry.options[row].label, 14, y, 0.35f,
+                    row == storeOptionSelected ? colors.panel : colors.ink);
+                UI::DrawText(entry.options[row].supported ? "Ready" : "Script",
+                    250, y, 0.30f, row == storeOptionSelected ? colors.panel : colors.muted);
+            }
+            UI::DrawText("A Download   X Queue   B Back", 10, 220, 0.32f, colors.accentDark);
+        }
+        else if (storeView == 0)
+        {
+            const char* items[4] = { "Browse catalog", "Select catalog", "Download queue", "Add catalog URL" };
+            for (int i = 0; i < 4; ++i)
+            {
+                const float y = 65.0f + i * 29.0f;
+                if (i == storeMenuSelection) UI::DrawSelection(12, y - 3, 296, 23);
+                UI::DrawText(items[i], 22, y, 0.46f,
+                    i == storeMenuSelection ? colors.panel : colors.ink);
+            }
+            UI::DrawText(storeLoaded ? storeMessage : "No catalog loaded", 14, 190, 0.32f, colors.muted);
+            UI::DrawText("UP/DOWN Select   A Open", 12, 220, 0.33f, colors.accentDark);
+        }
+        else if (storeView == 1)
+        {
+            UI::DrawText("Catalog entries", 14, 42, 0.36f, colors.muted);
+            for (int row = 0; row < 8; ++row)
+            {
+                const int index = storeScroll + row;
+                if (index >= storeEntryCount) break;
+                const float y = 66.0f + row * 17.0f;
+                if (index == storeSelected) UI::DrawSelection(8, y - 2, 304, 16);
+                UI::DrawText(storeEntries[index].title, 13, y, 0.36f,
+                    index == storeSelected ? colors.panel : colors.ink);
+                UI::DrawText(storeEntries[index].version, 245, y, 0.30f,
+                    index == storeSelected ? colors.panel : colors.muted);
+            }
+            UI::DrawText("A Options   X Refresh   B Menu", 10, 220, 0.32f, colors.accentDark);
+        }
+        else if (storeView == 2)
+        {
+            const char* catalogs[2] = { "Universal-DB", "Custom catalog" };
+            for (int i = 0; i < 2; ++i)
+            {
+                const float y = 80.0f + i * 34.0f;
+                if (i == storeMenuSelection) UI::DrawSelection(12, y - 3, 296, 24);
+                UI::DrawText(catalogs[i], 22, y, 0.46f,
+                    i == storeMenuSelection ? colors.panel : colors.ink);
+            }
+            UI::DrawText("A Select   X Add URL   B Menu", 10, 220, 0.32f, colors.accentDark);
         }
         else
         {
-            for (int index = storeScroll; index < storeEntryCount && index < storeScroll + 8; ++index)
+            UI::DrawText("Download queue", 14, 42, 0.38f, colors.muted);
+            for (int row = 0; row < 7 && row < storeQueueCount; ++row)
             {
-                const StoreEntry& entry = storeEntries[index];
-                const float y = 66 + (index - storeScroll) * 17;
-                if (index == storeSelected)
-                    UI::DrawSelection(8, y - 2, 304, 15);
-                UI::DrawText(entry.title, 14, y, 0.42f,
-                    index == storeSelected ? colors.panel : colors.ink);
-                UI::DrawText(entry.version, 238, y, 0.36f,
-                    index == storeSelected ? colors.panel : colors.muted);
+                const int packed = storeQueue[row];
+                const int appIndex = packed / MAX_STORE_OPTIONS;
+                const int optionIndex = packed % MAX_STORE_OPTIONS;
+                const float y = 67.0f + row * 18.0f;
+                if (row == storeQueueSelection) UI::DrawSelection(8, y - 2, 304, 16);
+                if (appIndex >= 0 && appIndex < storeEntryCount &&
+                    optionIndex < storeEntries[appIndex].optionCount)
+                {
+                    UI::DrawText(storeEntries[appIndex].title, 12, y, 0.33f,
+                        row == storeQueueSelection ? colors.panel : colors.ink);
+                    UI::DrawText(storeEntries[appIndex].options[optionIndex].label,
+                        178, y, 0.28f, row == storeQueueSelection ? colors.panel : colors.muted);
+                }
             }
+            UI::DrawText("A Download next   X Clear   B Menu", 8, 220, 0.30f, colors.accentDark);
         }
-        UI::DrawText(storeMessage, 16, 202, 0.38f, colors.accentDark);
-        UI::DrawText("A Queue  L Download next  Y Format  X Catalog  B Back", 8, 219,
-            0.31f, colors.muted);
+        UI::DrawText(storeMessage, 12, 198, 0.29f, colors.muted);
         if (storeInstallPrompt)
         {
             UI::FillRect(12, 72, 296, 100, colors.line);
@@ -1075,9 +1128,7 @@ namespace
             UI::DrawText("Download complete", 26, 84, 0.58f, colors.ink);
             UI::DrawText(storeDownloadedFormat == 1 ?
                 "Install the CIA now?" : "Copy 3DSX into /3ds now?", 26, 111, 0.40f, colors.ink);
-            UI::DrawText(storeDownloadedFormat == 1 ?
-                "A Install   B Keep CIA only" : "A Install   B Keep download only",
-                26, 143, 0.36f, colors.accentDark);
+            UI::DrawText("A Continue   B Keep download", 26, 143, 0.36f, colors.accentDark);
         }
     }
 
@@ -4183,73 +4234,119 @@ namespace Modules
                 }
                 return app;
             }
-            const u32 held = hidKeysHeld();
-            const u32 direction = (held & KEY_CPAD_DOWN) ? KEY_CPAD_DOWN :
-                (held & KEY_CPAD_UP) ? KEY_CPAD_UP :
-                (held & KEY_DOWN) ? KEY_DOWN : (held & KEY_UP) ? KEY_UP : 0;
-            static u32 previousDirection = 0;
-            static int repeatFrames = 0;
-            bool moveUp = (pressed & (KEY_UP | KEY_CPAD_UP)) != 0;
-            bool moveDown = (pressed & (KEY_DOWN | KEY_CPAD_DOWN)) != 0;
-            if (direction == 0) { previousDirection = 0; repeatFrames = 0; }
-            else if (!(pressed & direction))
+            if (storeOptionsOpen)
             {
-                if (direction != previousDirection) repeatFrames = 0;
-                ++repeatFrames;
-                const bool circlePad = direction == KEY_CPAD_UP || direction == KEY_CPAD_DOWN;
-                const int initialDelay = circlePad ? 7 : 14;
-                const int repeatEvery = circlePad ? 2 : 4;
-                if (repeatFrames >= initialDelay && (repeatFrames - initialDelay) % repeatEvery == 0)
+                const StoreEntry& entry = storeEntries[storeSelected];
+                if (pressed & KEY_B) storeOptionsOpen = false;
+                else if (pressed & KEY_UP && storeOptionSelected > 0) --storeOptionSelected;
+                else if (pressed & KEY_DOWN && storeOptionSelected + 1 < entry.optionCount) ++storeOptionSelected;
+                else if (pressed & KEY_A)
                 {
-                    moveUp = direction == KEY_UP || direction == KEY_CPAD_UP;
-                    moveDown = !moveUp;
+                    storeErrorPending = false;
+                    DownloadSelectedStoreEntry();
+                    if (storeErrorPending) UI::ShowPopup("Store option unavailable", storeMessage);
+                }
+                else if (pressed & KEY_X)
+                {
+                    if (!QueueSelectedStoreEntry()) UI::ShowPopup("Store queue", storeMessage);
+                }
+                return app;
+            }
+            if (storeView == 0)
+            {
+                if (pressed & KEY_UP && storeMenuSelection > 0) --storeMenuSelection;
+                if (pressed & KEY_DOWN && storeMenuSelection < 3) ++storeMenuSelection;
+                if (pressed & KEY_A)
+                {
+                    if (storeMenuSelection == 0)
+                    {
+                        if (!storeLoaded)
+                        {
+                            storeErrorPending = false;
+                            UI::DrawLoadingScreen("Store", "Downloading Universal-DB");
+                            DownloadDefaultStore();
+                            if (storeErrorPending) UI::ShowPopup("Store catalog error", storeMessage);
+                        }
+                        else storeView = 1;
+                    }
+                    else if (storeMenuSelection == 1) { storeView = 2; storeMenuSelection = 0; }
+                    else if (storeMenuSelection == 2) { storeView = 3; storeQueueSelection = 0; }
+                    else
+                    {
+                        storeErrorPending = false;
+                        AddStoreUrl();
+                        if (storeErrorPending) UI::ShowPopup("Catalog operation failed", storeMessage);
+                    }
                 }
             }
-            if (direction != previousDirection && (pressed & direction))
-                repeatFrames = 0;
-            previousDirection = direction;
-            if (moveUp && storeSelected > 0)
+            else if (storeView == 1)
             {
-                --storeSelected;
-                if (storeSelected < storeScroll) storeScroll = storeSelected;
+                if (pressed & KEY_UP && storeSelected > 0) { --storeSelected; if (storeSelected < storeScroll) storeScroll = storeSelected; }
+                if (pressed & KEY_DOWN && storeSelected + 1 < storeEntryCount) { ++storeSelected; if (storeSelected >= storeScroll + 8) storeScroll = storeSelected - 7; }
+                if (pressed & KEY_A && storeLoaded) { storeOptionsOpen = true; storeOptionSelected = 0; }
+                if (pressed & KEY_X)
+                {
+                    storeErrorPending = false;
+                    UI::DrawLoadingScreen("Store", "Refreshing catalog");
+                    LoadStoreCatalog();
+                    if (storeErrorPending) UI::ShowPopup("Catalog error", storeMessage);
+                }
+                if (pressed & KEY_B) storeView = 0;
+                if (touchPressed && touch.py >= 62 && touch.py < 198)
+                {
+                    const int index = storeScroll + (static_cast<int>(touch.py) - 66) / 17;
+                    if (index >= storeScroll && index < storeEntryCount && index < storeScroll + 8)
+                    {
+                        storeSelected = index;
+                        storeOptionsOpen = true;
+                        storeOptionSelected = 0;
+                    }
+                }
             }
-            if (moveDown && storeSelected + 1 < storeEntryCount)
+            else if (storeView == 2)
             {
-                ++storeSelected;
-                if (storeSelected >= storeScroll + 8) storeScroll = storeSelected - 7;
+                if (pressed & KEY_UP && storeMenuSelection > 0) --storeMenuSelection;
+                if (pressed & KEY_DOWN && storeMenuSelection < 1) ++storeMenuSelection;
+                if (pressed & KEY_A)
+                {
+                    const char* selectedPath = storeMenuSelection == 0 ?
+                        "sdmc:/3ds/3DSML/store/universal-db-current.unistore" :
+                        "sdmc:/3ds/3DSML/store/custom.unistore";
+                    struct stat catalogInfo = {};
+                    if (stat(selectedPath, &catalogInfo) == 0)
+                    {
+                        std::snprintf(storePath, sizeof(storePath), "%s", selectedPath);
+                        storeErrorPending = false;
+                        LoadStoreCatalog();
+                        storeView = 1;
+                    }
+                    else std::snprintf(storeMessage, sizeof(storeMessage), "That catalog is not downloaded yet");
+                }
+                if (pressed & KEY_X)
+                {
+                    storeErrorPending = false;
+                    AddStoreUrl();
+                    if (storeErrorPending) UI::ShowPopup("Catalog operation failed", storeMessage);
+                }
+                if (pressed & KEY_B) { storeView = 0; storeMenuSelection = 1; }
             }
-            if (pressed & KEY_A && storeLoaded) QueueSelectedStoreEntry();
-            if (pressed & KEY_L) { storeErrorPending = false; ProcessStoreQueue(); if (storeErrorPending) UI::ShowPopup("Store download failed", storeMessage); }
-            if (pressed & KEY_Y)
+            else
             {
-                storeQueueCount = 0;
-                storeFormat = storeFormat == 0 ? 1 : 0;
-                storeErrorPending = false;
-                UI::DrawLoadingScreen("Store", "Refreshing catalog entries");
-                LoadStoreCatalog();
-                if (storeErrorPending)
-                    UI::ShowPopup("Store catalog error", storeMessage);
-            }
-            else if ((pressed & KEY_A) && !storeLoaded)
-            {
-                storeErrorPending = false;
-                UI::DrawLoadingScreen("Store", "Downloading the catalog");
-                DownloadDefaultStore();
-                if (storeErrorPending) UI::ShowPopup("Store operation failed", storeMessage);
-            }
-            else if (pressed & KEY_X)
-            {
-                storeErrorPending = false;
-                UI::DrawLoadingScreen("Store", "Preparing catalog address");
-                AddStoreUrl();
-                if (storeErrorPending)
-                    UI::ShowPopup("Catalog operation failed", storeMessage);
-            }
-            if (touchPressed && touch.py >= 62 && touch.py < 198)
-            {
-                const int index = storeScroll + (static_cast<int>(touch.py) - 66) / 17;
-                if (index >= storeScroll && index < storeEntryCount && index < storeScroll + 8)
-                    storeSelected = index;
+                if (pressed & KEY_UP && storeQueueSelection > 0) --storeQueueSelection;
+                if (pressed & KEY_DOWN && storeQueueSelection + 1 < storeQueueCount) ++storeQueueSelection;
+                if (pressed & KEY_X) { storeQueueCount = 0; storeQueueSelection = 0; std::snprintf(storeMessage, sizeof(storeMessage), "Download queue cleared"); }
+                if (pressed & KEY_A)
+                {
+                    if (storeQueueCount > 0)
+                    {
+                        storeErrorPending = false;
+                        ProcessStoreQueue();
+                        if (storeErrorPending) UI::ShowPopup("Store download failed", storeMessage);
+                        if (storeQueueSelection >= storeQueueCount) storeQueueSelection = storeQueueCount > 0 ? storeQueueCount - 1 : 0;
+                    }
+                    else std::snprintf(storeMessage, sizeof(storeMessage), "Download queue is empty");
+                }
+                if (pressed & KEY_B) { storeView = 0; storeMenuSelection = 2; }
             }
         }
         if (app == Launcher::App::Help)
