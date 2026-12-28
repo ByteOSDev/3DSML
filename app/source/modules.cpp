@@ -150,12 +150,21 @@ namespace
         "https://raw.githubusercontent.com/Universal-Team/db/master/docs/unistore/universal-db.unistore";
     char storeMessage[1024] = "Universal-DB ready";
     bool storeErrorPending = false;
+    struct StoreOption
+    {
+        char label[72];
+        char fileUrl[512];
+        char size[24];
+        bool supported;
+    };
+    constexpr int MAX_STORE_OPTIONS = 12;
     struct StoreEntry
     {
         char title[40];
         char author[32];
         char version[20];
-        char fileUrl[512];
+        StoreOption options[MAX_STORE_OPTIONS];
+        int optionCount;
     };
     constexpr int MAX_STORE_ENTRIES = 512;
     StoreEntry storeEntries[MAX_STORE_ENTRIES] = {};
@@ -165,10 +174,14 @@ namespace
     int storeQueueCount = 0;
     int storeSelected = 0;
     int storeScroll = 0;
-    int storeFormat = 0; // 0 = 3DSX, 1 = CIA
     bool storeLoaded = false;
     bool storeScanned = false;
     bool storeInstallPrompt = false;
+    bool storeOptionsOpen = false;
+    int storeOptionSelected = 0;
+    int storeMenuSelection = 0;
+    int storeView = 0; // 0 hub, 1 browse, 2 catalogs, 3 queue
+    int storeQueueSelection = 0;
     int storeDownloadedFormat = 0;
     char storeDownloadedPath[224] = {};
     char storeDownloadedTitle[64] = {};
@@ -678,106 +691,123 @@ namespace
             std::snprintf(storeMessage, sizeof(storeMessage), "Download a catalog first");
             return;
         }
-        if (std::fseek(file, 0, SEEK_END) != 0) { std::fclose(file); storeLoaded = false; std::snprintf(storeMessage, sizeof(storeMessage), "Cannot inspect catalog size"); storeErrorPending = true; return; }
+        if (std::fseek(file, 0, SEEK_END) != 0)
+        {
+            std::fclose(file); storeLoaded = false;
+            std::snprintf(storeMessage, sizeof(storeMessage), "Cannot inspect catalog size");
+            storeErrorPending = true; return;
+        }
         const long catalogSize = std::ftell(file);
-        if (catalogSize <= 0) { std::fclose(file); storeLoaded = false; std::snprintf(storeMessage, sizeof(storeMessage), "Catalog is empty"); storeErrorPending = true; return; }
+        if (catalogSize <= 0 || catalogSize > 2 * 1024 * 1024)
+        {
+            std::fclose(file); storeLoaded = false;
+            std::snprintf(storeMessage, sizeof(storeMessage), "Catalog size is invalid or exceeds 2 MiB");
+            storeErrorPending = true; return;
+        }
         std::rewind(file);
         char* data = static_cast<char*>(std::malloc(static_cast<size_t>(catalogSize) + 1));
         if (!data)
         {
-            std::fclose(file);
-            storeLoaded = false;
+            std::fclose(file); storeLoaded = false;
             std::snprintf(storeMessage, sizeof(storeMessage), "Not enough memory for catalog");
-            storeErrorPending = true;
-            return;
+            storeErrorPending = true; return;
         }
         const size_t length = std::fread(data, 1, static_cast<size_t>(catalogSize), file);
         std::fclose(file);
         data[length] = '\0';
         if (length != static_cast<size_t>(catalogSize))
         {
-            std::free(data);
-            storeLoaded = false;
-            std::snprintf(storeMessage, sizeof(storeMessage), "Catalog is too large");
-            storeErrorPending = true;
-            return;
-        }
-        const char* firstContent = data;
-        while (firstContent < data + length &&
-            (*firstContent == ' ' || *firstContent == '\t' ||
-             *firstContent == '\r' || *firstContent == '\n'))
-            ++firstContent;
-        if (firstContent < data + length && *firstContent == '<')
-        {
-            std::free(data);
-            storeLoaded = false;
-            std::snprintf(storeMessage, sizeof(storeMessage),
-                "Server returned HTML, not a UniStore catalog");
-            storeErrorPending = true;
-            return;
+            std::free(data); storeLoaded = false;
+            std::snprintf(storeMessage, sizeof(storeMessage), "Catalog read was incomplete");
+            storeErrorPending = true; return;
         }
         const char* content = std::strstr(data, "\"storeContent\"");
-        const char* array = content ? std::strchr(content, '[') : nullptr;
-        if (!array)
+        const char* root = content ? std::strchr(content, '{') : nullptr;
+        if (!root)
         {
-            std::free(data);
-            storeLoaded = false;
-            std::snprintf(storeMessage, sizeof(storeMessage),
-                "Catalog has no storeContent array");
-            storeErrorPending = true;
-            return;
+            std::free(data); storeLoaded = false;
+            std::snprintf(storeMessage, sizeof(storeMessage), "Catalog has no storeContent object");
+            storeErrorPending = true; return;
         }
-        const char* cursor = array + 1;
+
+        StoreEntry pending = {};
+        const char* cursor = root + 1;
         const char* end = data + length;
-        while (cursor < end)
+        while (cursor < end && storeEntryCount < MAX_STORE_ENTRIES)
         {
             while (cursor < end && (*cursor == ' ' || *cursor == '\t' ||
-                *cursor == '\r' || *cursor == '\n' || *cursor == ','))
-                ++cursor;
-            if (cursor >= end || *cursor == ']')
-                break;
-            if (*cursor != '{')
+                *cursor == '\r' || *cursor == '\n' || *cursor == ',')) ++cursor;
+            if (cursor >= end || *cursor == '}') break;
+            if (*cursor != '"') { ++cursor; continue; }
+
+            char key[96] = {};
+            ++cursor;
+            unsigned keyLength = 0;
+            while (cursor < end && *cursor != '"')
             {
-                ++cursor;
-                continue;
+                char value = *cursor++;
+                if (value == '\\' && cursor < end) value = *cursor++;
+                if (keyLength + 1 < sizeof(key)) key[keyLength++] = value;
             }
+            if (cursor >= end) break;
+            ++cursor;
+            while (cursor < end && (*cursor == ' ' || *cursor == '\t' || *cursor == '\r' || *cursor == '\n')) ++cursor;
+            if (cursor >= end || *cursor != ':') break;
+            ++cursor;
+            while (cursor < end && (*cursor == ' ' || *cursor == '\t' || *cursor == '\r' || *cursor == '\n')) ++cursor;
+            if (cursor >= end || *cursor != '{') { ++cursor; continue; }
+
             const char* objectEnd = JsonObjectEnd(cursor, end);
-            if (!objectEnd)
-                break;
-
-            StoreEntry entry = {};
-            JsonStringAfter(cursor, objectEnd, "title", entry.title, sizeof(entry.title));
-            JsonStringAfter(cursor, objectEnd, "author", entry.author, sizeof(entry.author));
-            JsonStringAfter(cursor, objectEnd, "version", entry.version, sizeof(entry.version));
-
-            const char* search = cursor;
-            while (search < objectEnd)
+            if (!objectEnd) break;
+            if (std::strcmp(key, "info") == 0)
             {
-                const char* fileKey = std::strstr(search, "\"file\"");
-                if (!fileKey || fileKey >= objectEnd)
-                    break;
-                char candidate[512] = {};
-                if (JsonStringAfter(fileKey, objectEnd, "file", candidate, sizeof(candidate)) &&
-                    std::strncmp(candidate, "https://", 8) == 0 &&
-                    ((storeFormat == 0 && std::strstr(candidate, ".3dsx")) ||
-                     (storeFormat == 1 && std::strstr(candidate, ".cia"))))
-                {
-                    std::snprintf(entry.fileUrl, sizeof(entry.fileUrl), "%s", candidate);
-                    break;
-                }
-                search = fileKey + 6;
+                JsonStringAfter(cursor, objectEnd, "title", pending.title, sizeof(pending.title));
+                JsonStringAfter(cursor, objectEnd, "author", pending.author, sizeof(pending.author));
+                JsonStringAfter(cursor, objectEnd, "version", pending.version, sizeof(pending.version));
+                if (pending.title[0] && pending.optionCount > 0)
+                    storeEntries[storeEntryCount++] = pending;
+                pending = {};
             }
-            if (entry.title[0] && entry.fileUrl[0] && storeEntryCount < MAX_STORE_ENTRIES)
-                storeEntries[storeEntryCount++] = entry;
+            else
+            {
+                StoreOption option = {};
+                std::snprintf(option.label, sizeof(option.label), "%.71s", key);
+                JsonStringAfter(cursor, objectEnd, "size", option.size, sizeof(option.size));
+                const char* script = std::strstr(cursor, "\"script\"");
+                const char* array = script && script < objectEnd ? std::strchr(script, '[') : nullptr;
+                if (array && array < objectEnd)
+                {
+                    const char* step = array + 1;
+                    while (step < objectEnd)
+                    {
+                        while (step < objectEnd && (*step == ' ' || *step == '\t' ||
+                            *step == '\r' || *step == '\n' || *step == ',')) ++step;
+                        if (step >= objectEnd || *step == ']') break;
+                        if (*step != '{') { ++step; continue; }
+                        const char* stepEnd = JsonObjectEnd(step, objectEnd);
+                        if (!stepEnd) break;
+                        char type[32] = {}, candidate[512] = {};
+                        JsonStringAfter(step, stepEnd, "type", type, sizeof(type));
+                        JsonStringAfter(step, stepEnd, "file", candidate, sizeof(candidate));
+                        if (std::strcmp(type, "downloadFile") == 0 &&
+                            std::strncmp(candidate, "https://", 8) == 0 && !option.fileUrl[0])
+                        {
+                            std::snprintf(option.fileUrl, sizeof(option.fileUrl), "%s", candidate);
+                            option.supported = true;
+                        }
+                        step = stepEnd;
+                    }
+                }
+                if (pending.optionCount < MAX_STORE_OPTIONS)
+                    pending.options[pending.optionCount++] = option;
+            }
             cursor = objectEnd;
         }
         std::free(data);
         storeLoaded = storeEntryCount > 0;
         std::snprintf(storeMessage, sizeof(storeMessage), storeLoaded ?
-            "%d entries%s" : "No matching downloads", storeEntryCount,
-            storeEntryCount == MAX_STORE_ENTRIES ? " (display limit reached)" : "");
-        if (!storeLoaded)
-            storeErrorPending = true;
+            "%d catalog entries" : "No catalog entries found", storeEntryCount);
+        if (!storeLoaded) storeErrorPending = true;
     }
 
     void DownloadSelectedStoreEntry()
