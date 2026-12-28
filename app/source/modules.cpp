@@ -903,6 +903,461 @@ namespace
         if (!storeLoaded) storeErrorPending = true;
     }
 
+    bool NormalizeStorePath(const char* input, char* output, unsigned capacity)
+    {
+        if (!input || !input[0] || !output || capacity < 8)
+            return false;
+        output[0] = '\0';
+        const char* relative = input;
+        if (std::strncmp(input, "%3DSX%/", 7) == 0)
+        {
+            std::snprintf(output, capacity, "sdmc:/3ds/%s", input + 7);
+            relative = nullptr;
+        }
+        else if (std::strncmp(input, "%CIA%/", 6) == 0)
+        {
+            std::snprintf(output, capacity, "sdmc:/%s", input + 6);
+            relative = nullptr;
+        }
+        else if (std::strncmp(input, "sdmc:/", 6) == 0)
+        {
+            std::snprintf(output, capacity, "%s", input);
+            relative = nullptr;
+        }
+        else if (input[0] == '/')
+        {
+            std::snprintf(output, capacity, "sdmc:%s", input);
+            relative = nullptr;
+        }
+        else
+            std::snprintf(output, capacity, "sdmc:/%s", input);
+
+        if (relative && std::strlen(input) + 7 >= capacity)
+            return false;
+        if (!output[0] || std::strlen(output) >= capacity - 1)
+            return false;
+        const char* segment = output + 6;
+        while (*segment)
+        {
+            const char* end = std::strchr(segment, '/');
+            const size_t length = end ? static_cast<size_t>(end - segment) : std::strlen(segment);
+            if (length == 2 && segment[0] == '.' && segment[1] == '.')
+                return false;
+            if (!end) break;
+            segment = end + 1;
+        }
+        return true;
+    }
+
+    bool EnsureStoreParentDirectories(const char* path)
+    {
+        if (!path || std::strncmp(path, "sdmc:/", 6) != 0)
+            return false;
+        char parent[256] = {};
+        std::snprintf(parent, sizeof(parent), "%s", path);
+        for (char* cursor = parent + 6; *cursor; ++cursor)
+        {
+            if (*cursor == '/')
+            {
+                *cursor = '\0';
+                if (parent[6] && mkdir(parent, 0777) != 0 && errno != EEXIST)
+                    return false;
+                *cursor = '/';
+            }
+        }
+        return true;
+    }
+
+    bool CopyStoreFile(const char* source, const char* destination)
+    {
+        FILE* input = std::fopen(source, "rb");
+        if (!input)
+            return false;
+        if (!EnsureStoreParentDirectories(destination))
+        {
+            std::fclose(input);
+            return false;
+        }
+        FILE* output = std::fopen(destination, "wb");
+        if (!output)
+        {
+            std::fclose(input);
+            return false;
+        }
+        u8 buffer[16 * 1024] = {};
+        bool success = true;
+        while (true)
+        {
+            const size_t count = std::fread(buffer, 1, sizeof(buffer), input);
+            if (count && std::fwrite(buffer, 1, count, output) != count)
+            {
+                success = false;
+                break;
+            }
+            if (count < sizeof(buffer))
+            {
+                if (std::ferror(input)) success = false;
+                break;
+            }
+        }
+        if (std::fclose(input) != 0) success = false;
+        if (std::fclose(output) != 0) success = false;
+        if (!success) std::remove(destination);
+        return success;
+    }
+
+    bool StoreGlobMatch(const char* pattern, const char* value)
+    {
+        if (!pattern || !value) return false;
+        while (*pattern)
+        {
+            if (*pattern == '*')
+            {
+                ++pattern;
+                if (!*pattern) return true;
+                while (*value)
+                {
+                    if (StoreGlobMatch(pattern, value)) return true;
+                    ++value;
+                }
+                return false;
+            }
+            if (*pattern == '?' || *pattern == *value)
+            {
+                if (!*value) return false;
+                ++pattern;
+                ++value;
+            }
+            else return false;
+        }
+        return *value == '\0';
+    }
+
+    bool ResolveStoreReleaseAsset(const char* repository, const char* filePattern,
+        char* outputUrl, unsigned outputSize)
+    {
+        if (!repository || !filePattern || !outputUrl || outputSize == 0)
+            return false;
+        char repo[128] = {};
+        const char* source = repository;
+        if (std::strncmp(source, "https://github.com/", 19) == 0)
+            source += 19;
+        std::snprintf(repo, sizeof(repo), "%s", source);
+        char* suffix = std::strpbrk(repo, "/?#");
+        if (suffix && suffix != std::strrchr(repo, '/'))
+        {
+            const char* lastSlash = std::strrchr(repo, '/');
+            if (lastSlash) const_cast<char*>(lastSlash)[0] = '\0';
+        }
+        else if (suffix && (*suffix == '?' || *suffix == '#'))
+            *suffix = '\0';
+        if (!repo[0] || !std::strchr(repo, '/'))
+            return false;
+
+        char apiUrl[256] = {};
+        std::snprintf(apiUrl, sizeof(apiUrl),
+            "https://api.github.com/repos/%.120s/releases/latest", repo);
+        const char* metadataPath = "sdmc:/3ds/3DSML/downloads/release-metadata.json";
+        if (!DownloadStoreFile(apiUrl, metadataPath))
+            return false;
+
+        FILE* file = std::fopen(metadataPath, "rb");
+        if (!file)
+        {
+            std::remove(metadataPath);
+            return false;
+        }
+        std::fseek(file, 0, SEEK_END);
+        const long size = std::ftell(file);
+        std::rewind(file);
+        if (size <= 0 || size > 1024 * 1024)
+        {
+            std::fclose(file);
+            std::remove(metadataPath);
+            return false;
+        }
+        char* json = static_cast<char*>(std::malloc(static_cast<size_t>(size) + 1));
+        if (!json)
+        {
+            std::fclose(file);
+            std::remove(metadataPath);
+            return false;
+        }
+        const size_t read = std::fread(json, 1, static_cast<size_t>(size), file);
+        std::fclose(file);
+        std::remove(metadataPath);
+        json[read] = '\0';
+        bool found = false;
+        const char* assets = std::strstr(json, "\"assets\"");
+        const char* array = assets ? std::strchr(assets, '[') : nullptr;
+        const char* end = array ? JsonArrayEnd(array, json + read) : nullptr;
+        if (array && end)
+        {
+            const char* cursor = array + 1;
+            while (cursor < end)
+            {
+                while (cursor < end && (*cursor == ' ' || *cursor == '\t' ||
+                    *cursor == '\r' || *cursor == '\n' || *cursor == ',')) ++cursor;
+                if (cursor >= end || *cursor == ']') break;
+                if (*cursor != '{') { ++cursor; continue; }
+                const char* assetEnd = JsonObjectEnd(cursor, end);
+                if (!assetEnd) break;
+                char name[192] = {}, url[384] = {};
+                JsonStringAfter(cursor, assetEnd, "name", name, sizeof(name));
+                JsonStringAfter(cursor, assetEnd, "browser_download_url", url, sizeof(url));
+                if (name[0] && url[0] && StoreGlobMatch(filePattern, name))
+                {
+                    std::snprintf(outputUrl, outputSize, "%s", url);
+                    found = true;
+                    break;
+                }
+                cursor = assetEnd;
+            }
+        }
+        std::free(json);
+        if (!found)
+            std::snprintf(storeMessage, sizeof(storeMessage),
+                "No release asset matched: %.80s", filePattern);
+        return found;
+    }
+
+    bool ExtractStoreArchive(const char* archivePath, const char* memberPattern,
+        const char* outputPath)
+    {
+        struct archive* reader = archive_read_new();
+        if (!reader)
+            return false;
+        archive_read_support_filter_all(reader);
+        archive_read_support_format_all(reader);
+        if (archive_read_open_filename(reader, archivePath, 16 * 1024) != ARCHIVE_OK)
+        {
+            archive_read_free(reader);
+            return false;
+        }
+        bool success = false;
+        struct archive_entry* entry = nullptr;
+        while (archive_read_next_header(reader, &entry) == ARCHIVE_OK)
+        {
+            const char* member = archive_entry_pathname(entry);
+            if (!member || !StoreGlobMatch(memberPattern, member))
+            {
+                archive_read_data_skip(reader);
+                continue;
+            }
+            if (archive_entry_filetype(entry) != AE_IFREG)
+            {
+                archive_read_data_skip(reader);
+                continue;
+            }
+            if (!EnsureStoreParentDirectories(outputPath))
+                break;
+            FILE* output = std::fopen(outputPath, "wb");
+            if (!output)
+                break;
+            u8 buffer[16 * 1024] = {};
+            success = true;
+            while (true)
+            {
+                const la_ssize_t count = archive_read_data(reader, buffer, sizeof(buffer));
+                if (count == 0) break;
+                if (count < 0 || std::fwrite(buffer, 1, static_cast<size_t>(count), output) !=
+                    static_cast<size_t>(count))
+                {
+                    success = false;
+                    break;
+                }
+            }
+            if (std::fclose(output) != 0) success = false;
+            if (!success) std::remove(outputPath);
+            break;
+        }
+        archive_read_close(reader);
+        archive_read_free(reader);
+        return success;
+    }
+
+    bool ExecuteStoreOption(const StoreEntry& entry, const StoreOption& option)
+    {
+        if (!option.scriptLength || option.scriptLength > 64 * 1024)
+        {
+            std::snprintf(storeMessage, sizeof(storeMessage), "Catalog option has no usable script");
+            return false;
+        }
+        FILE* catalog = std::fopen(storePath, "rb");
+        if (!catalog)
+        {
+            std::snprintf(storeMessage, sizeof(storeMessage), "Cannot reopen the selected catalog");
+            return false;
+        }
+        if (std::fseek(catalog, static_cast<long>(option.scriptOffset), SEEK_SET) != 0)
+        {
+            std::fclose(catalog);
+            std::snprintf(storeMessage, sizeof(storeMessage), "Cannot seek to the selected script");
+            return false;
+        }
+        char* script = static_cast<char*>(std::malloc(static_cast<size_t>(option.scriptLength) + 1));
+        if (!script)
+        {
+            std::fclose(catalog);
+            std::snprintf(storeMessage, sizeof(storeMessage), "Not enough memory for install script");
+            return false;
+        }
+        const size_t bytes = std::fread(script, 1, option.scriptLength, catalog);
+        std::fclose(catalog);
+        script[bytes] = '\0';
+        if (bytes != option.scriptLength)
+        {
+            std::free(script);
+            std::snprintf(storeMessage, sizeof(storeMessage), "Could not read the complete install script");
+            return false;
+        }
+
+        bool success = true;
+        bool installed = false;
+        bool downloaded = false;
+        const char* cursor = script + 1;
+        const char* scriptEnd = script + bytes;
+        unsigned stepNumber = 0;
+        while (cursor < scriptEnd && success)
+        {
+            while (cursor < scriptEnd && (*cursor == ' ' || *cursor == '\t' ||
+                *cursor == '\r' || *cursor == '\n' || *cursor == ',')) ++cursor;
+            if (cursor >= scriptEnd || *cursor == ']') break;
+            if (*cursor != '{') { ++cursor; continue; }
+            const char* stepEnd = JsonObjectEnd(cursor, scriptEnd);
+            if (!stepEnd) { success = false; break; }
+            char type[32] = {}, file[384] = {}, output[384] = {};
+            char input[192] = {}, directory[384] = {}, repo[128] = {};
+            char message[128] = {};
+            JsonStringAfter(cursor, stepEnd, "type", type, sizeof(type));
+            JsonStringAfter(cursor, stepEnd, "file", file, sizeof(file));
+            JsonStringAfter(cursor, stepEnd, "output", output, sizeof(output));
+            JsonStringAfter(cursor, stepEnd, "input", input, sizeof(input));
+            JsonStringAfter(cursor, stepEnd, "directory", directory, sizeof(directory));
+            JsonStringAfter(cursor, stepEnd, "repo", repo, sizeof(repo));
+            JsonStringAfter(cursor, stepEnd, "message", message, sizeof(message));
+            ++stepNumber;
+            if (message[0])
+                std::snprintf(storeMessage, sizeof(storeMessage), "%.120s", message);
+
+            char sourcePath[384] = {}, destinationPath[384] = {};
+            if (std::strcmp(type, "downloadFile") == 0 ||
+                std::strcmp(type, "downloadRelease") == 0)
+            {
+                char url[512] = {};
+                if (std::strcmp(type, "downloadFile") == 0)
+                    std::snprintf(url, sizeof(url), "%s", file);
+                else if (!ResolveStoreReleaseAsset(repo, file, url, sizeof(url)))
+                    success = false;
+
+                if (success && std::strncmp(url, "https://", 8) != 0)
+                    success = false;
+                if (success)
+                {
+                    if (output[0])
+                        success = NormalizeStorePath(output, destinationPath, sizeof(destinationPath));
+                    else
+                    {
+                        const char* slash = std::strrchr(url, '/');
+                        const char* filename = slash ? slash + 1 : "download.bin";
+                        const char* query = std::strpbrk(filename, "?#");
+                        const size_t length = query ? static_cast<size_t>(query - filename) :
+                            std::strlen(filename);
+                        if (!length || length > 100)
+                            success = false;
+                        else
+                        {
+                            char safeName[112] = {};
+                            std::memcpy(safeName, filename, length);
+                            std::snprintf(destinationPath, sizeof(destinationPath),
+                                "sdmc:/3ds/3DSML/downloads/%.110s", safeName);
+                        }
+                    }
+                }
+                if (success)
+                {
+                    EnsureStoreParentDirectories(destinationPath);
+                    success = DownloadStoreFile(url, destinationPath);
+                    downloaded = success;
+                    if (success)
+                        std::snprintf(storeDownloadedPath, sizeof(storeDownloadedPath),
+                            "%s", destinationPath);
+                }
+            }
+            else if (std::strcmp(type, "installCia") == 0)
+            {
+                success = NormalizeStorePath(file, sourcePath, sizeof(sourcePath)) &&
+                    InstallCia(sourcePath);
+                installed = success;
+            }
+            else if (std::strcmp(type, "deleteFile") == 0)
+            {
+                success = NormalizeStorePath(file, sourcePath, sizeof(sourcePath)) &&
+                    (std::remove(sourcePath) == 0 || errno == ENOENT);
+            }
+            else if (std::strcmp(type, "extractFile") == 0)
+            {
+                success = NormalizeStorePath(file, sourcePath, sizeof(sourcePath)) &&
+                    NormalizeStorePath(output, destinationPath, sizeof(destinationPath)) &&
+                    input[0] && ExtractStoreArchive(sourcePath, input, destinationPath);
+            }
+            else if (std::strcmp(type, "mkdir") == 0)
+            {
+                success = NormalizeStorePath(directory, destinationPath, sizeof(destinationPath)) &&
+                    (mkdir(destinationPath, 0777) == 0 || errno == EEXIST);
+            }
+            else if (std::strcmp(type, "copy") == 0)
+            {
+                success = NormalizeStorePath(file, sourcePath, sizeof(sourcePath)) &&
+                    NormalizeStorePath(output, destinationPath, sizeof(destinationPath)) &&
+                    CopyStoreFile(sourcePath, destinationPath);
+            }
+            else if (std::strcmp(type, "move") == 0)
+            {
+                success = NormalizeStorePath(file, sourcePath, sizeof(sourcePath)) &&
+                    NormalizeStorePath(output, destinationPath, sizeof(destinationPath)) &&
+                    EnsureStoreParentDirectories(destinationPath) &&
+                    (std::remove(destinationPath) == 0 || errno == ENOENT) &&
+                    std::rename(sourcePath, destinationPath) == 0;
+            }
+            else if (std::strcmp(type, "rmdir") == 0)
+            {
+                success = NormalizeStorePath(directory, destinationPath, sizeof(destinationPath)) &&
+                    (rmdir(destinationPath) == 0 || errno == ENOENT);
+            }
+            else if (std::strcmp(type, "promptMessage") == 0)
+            {
+                if (message[0])
+                    UI::ShowPopup(entry.title, message);
+            }
+            else if (std::strcmp(type, "exit") == 0)
+            {
+                cursor = scriptEnd;
+            }
+            else
+            {
+                std::snprintf(storeMessage, sizeof(storeMessage),
+                    "Unsupported UniStore step: %.60s", type);
+                success = false;
+            }
+            if (!success && !storeErrorPending)
+                std::snprintf(storeMessage, sizeof(storeMessage),
+                    "UniStore step %u failed: %.48s", stepNumber, type);
+            cursor = stepEnd;
+        }
+        std::free(script);
+        if (success)
+        {
+            if (installed)
+                std::snprintf(storeMessage, sizeof(storeMessage), "Installed %.48s", entry.title);
+            else if (downloaded)
+                std::snprintf(storeMessage, sizeof(storeMessage), "Downloaded %.48s", entry.title);
+            else
+                std::snprintf(storeMessage, sizeof(storeMessage), "Completed %.48s", entry.title);
+        }
+        return success;
+    }
+
     void DownloadSelectedStoreEntry()
     {
         if (!storeLoaded || storeSelected >= storeEntryCount)
