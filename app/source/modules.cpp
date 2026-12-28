@@ -792,8 +792,22 @@ namespace
                         if (std::strcmp(type, "downloadFile") == 0 &&
                             std::strncmp(candidate, "https://", 8) == 0 && !option.fileUrl[0])
                         {
-                            std::snprintf(option.fileUrl, sizeof(option.fileUrl), "%s", candidate);
-                            option.supported = true;
+                            const char* extension = std::strrchr(candidate, '.');
+                            const char* query = extension ? std::strpbrk(extension, "?#") : nullptr;
+                            char suffix[8] = {};
+                            if (extension)
+                            {
+                                size_t count = query ? static_cast<size_t>(query - extension) :
+                                    std::strlen(extension);
+                                if (count < sizeof(suffix))
+                                    std::memcpy(suffix, extension, count);
+                            }
+                            if (std::strcmp(suffix, ".cia") == 0 ||
+                                std::strcmp(suffix, ".3dsx") == 0)
+                            {
+                                std::snprintf(option.fileUrl, sizeof(option.fileUrl), "%s", candidate);
+                                option.supported = true;
+                            }
                         }
                         step = stepEnd;
                     }
@@ -1261,7 +1275,10 @@ namespace
             if (read == 0)
             {
                 if (std::ferror(file))
+                {
                     success = false;
+                    SetStatus("CIA file read failed");
+                }
                 break;
             }
             u32 written = 0;
@@ -1287,7 +1304,9 @@ namespace
             amExit();
             aptSetHomeAllowed(true);
             installActive = false;
-            SetStatus("CIA data write failed");
+            if (std::strncmp(statusMessage, "CIA write failed:", 17) != 0 &&
+                std::strcmp(statusMessage, "CIA file read failed") != 0)
+                SetStatus("CIA data write failed");
             return false;
         }
         result = AM_FinishCiaInstall(ciaHandle);
@@ -4270,6 +4289,7 @@ namespace Modules
             }
             if (storeView == 0)
             {
+                if (pressed & KEY_B) return Launcher::App::Count;
                 if (pressed & KEY_UP && storeMenuSelection > 0) --storeMenuSelection;
                 if (pressed & KEY_DOWN && storeMenuSelection < 3) ++storeMenuSelection;
                 if (pressed & KEY_A)
