@@ -2906,8 +2906,8 @@ namespace
         UI::FillRect(8, 44, 300, 1, colors.line);
         if (settingsSection == 0)
         {
-            UI::DrawText("Version", 18, 49, 0.36f, colors.muted);
-            UI::DrawText(Settings::VersionName(), 18, 63, 0.45f, colors.ink);
+            UI::DrawText("Version", 18, 49, 0.43f, colors.muted);
+            UI::DrawText(Settings::VersionName(), 18, 63, 0.52f, colors.ink);
             UI::DrawText("Animations", 18, 82, 0.36f, colors.muted);
             UI::DrawText(Settings::Current().animations ? "On" : "Off", 18, 95, 0.45f, settingsItem == 0 ? colors.accentDark : colors.ink);
             UI::DrawText("Auto update check", 18, 111, 0.36f, colors.muted);
@@ -2922,7 +2922,7 @@ namespace
             else std::snprintf(limitText, sizeof(limitText), "%lu MiB", static_cast<unsigned long>(Settings::Current().storeDownloadLimitMiB));
             UI::DrawText(limitText, 25, 190, 0.42f, unlimited ? colors.muted : (settingsItem == 3 ? colors.accentDark : colors.ink));
             UI::DrawButton(unlimited ? "NO LIMIT: ON" : "NO LIMIT: OFF", 180, 183, 128, settingsItem == 4);
-            UI::DrawText("YACM listing limit", 18, 202, 0.34f, colors.muted);
+            UI::DrawText("YACM listing limit", 18, 202, 0.42f, colors.muted);
             const bool yacmUnlimited = Settings::Current().yacmListingLimit == 0;
             char yacmLimitText[32] = {};
             if (yacmUnlimited) std::snprintf(yacmLimitText, sizeof(yacmLimitText), "Unlimited");
@@ -2932,7 +2932,7 @@ namespace
                 settingsItem == 5 ? colors.accentDark : colors.ink);
             UI::DrawButton(yacmUnlimited ? "NO LIMIT: ON" : "NO LIMIT: OFF",
                 180, 207, 128, settingsItem == 6);
-            UI::DrawText("0 = unlimited; memory and SD contents still apply.", 18, 231, 0.25f, colors.muted);
+            UI::DrawText("0 = unlimited; memory and SD contents still apply.", 18, 231, 0.32f, colors.muted);
         }
         else if (settingsSection == 1)
         {
@@ -2982,8 +2982,8 @@ namespace
                 mode == AudioBackend::Mode::FirmwareDump ? "DSP dump [ALTERNATIVE]" :
                     "No sound [NOT RECOMMENDED]";
             UI::DrawText(modeName, 18, 82, 0.49f, settingsItem == 0 ? colors.accentDark : colors.ink);
-            UI::DrawText("A / LEFT / RIGHT changes the startup audio choice.", 18, 106, 0.38f, colors.muted);
-            UI::DrawText("Don't show audio setup at boot", 18, 143, 0.40f, colors.muted);
+            UI::DrawText("A / LEFT / RIGHT changes the startup audio choice.", 18, 106, 0.42f, colors.muted);
+            UI::DrawText("Don't show audio setup at boot", 18, 143, 0.46f, colors.muted);
             UI::DrawText(AudioBackend::DontShowAgain() ? "On" : "Off", 18, 162, 0.50f,
                 settingsItem == 1 ? colors.accentDark : colors.ink);
             UI::DrawText("OpenDSP is easier to set up and supports built-in MP3/Ogg.", 18, 187, 0.36f, colors.muted);
@@ -3003,9 +3003,9 @@ namespace
                 const u8 assigned = Settings::Current().moduleThemes[i];
                 const char* themeName = assigned == 255 ? "Global" :
                     Settings::ThemeLabel(static_cast<Settings::Theme>(assigned));
-                UI::DrawText(moduleName, 18, y, 0.43f,
+                UI::DrawText(moduleName, 18, y, 0.46f,
                     i == settingsItem ? colors.panel : colors.ink);
-                UI::DrawText(themeName, 184, y, 0.43f,
+                UI::DrawText(themeName, 184, y, 0.46f,
                     i == settingsItem ? colors.panel : colors.accentDark);
             }
             UI::DrawText("A / LEFT / RIGHT  Change theme", 18, 225, 0.38f, colors.accentDark);
