@@ -934,6 +934,11 @@ namespace
             std::snprintf(output, capacity, "sdmc:/3ds/%s", input + 7);
             relative = nullptr;
         }
+        else if (std::strncmp(input, "%NDS%/", 6) == 0)
+        {
+            std::snprintf(output, capacity, "sdmc:/_nds/%s", input + 6);
+            relative = nullptr;
+        }
         else if (std::strncmp(input, "%CIA%/", 6) == 0)
         {
             std::snprintf(output, capacity, "sdmc:/%s", input + 6);
@@ -1453,6 +1458,7 @@ namespace
             else if (std::strcmp(type, "mkdir") == 0)
             {
                 success = NormalizeStorePath(directory, destinationPath, sizeof(destinationPath)) &&
+                    EnsureStoreParentDirectories(destinationPath) &&
                     (mkdir(destinationPath, 0777) == 0 || errno == EEXIST);
             }
             else if (std::strcmp(type, "copy") == 0)
