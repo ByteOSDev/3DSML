@@ -12,7 +12,7 @@ make
 
 The default build produces `3DSML.3dsx` and `3DSML.elf`. `make cia` additionally produces a development CIA package when `makerom` and `smdhtool` are available.
 
-The application includes WAV, BCSTM, MP3, and Ogg Vorbis playback. MP3 and Ogg Vorbis use decoder implementations bundled into the pinned OpenDSP library; no separate compressed-audio ports are required. MP3 support targets MPEG-1 Layer III at 32, 44.1, and 48 kHz. M4A/MP4 containers are not supported yet: the bundled AAC decoder accepts ADTS AAC streams, not AAC tracks inside MP4. BCSTM playback supports little-endian CSTM streams using PCM8, PCM16, and DSP ADPCM for one or two channels. The app can automatically play an imported theme's `music.bcstm`.
+The application includes WAV and BCSTM playback in either audio mode, plus MP3 and Ogg Vorbis playback in OpenDSP audio mode. MP3 and Ogg Vorbis use decoder implementations bundled into the pinned OpenDSP library; no separate compressed-audio ports are required. MP3/Ogg streaming requires OpenDSP audio mode. MP3 support targets MPEG-1 Layer III at 32, 44.1, and 48 kHz. M4A/MP4 containers are not supported yet: the bundled AAC decoder accepts ADTS AAC streams, not AAC tracks inside MP4. BCSTM playback supports little-endian CSTM streams using PCM8, PCM16, and DSP ADPCM for one or two channels. The app can automatically play an imported theme's `music.bcstm`.
 
 Anemone theme import includes HTTPS QR scanning, bounded ZIP extraction, LZ11 background conversion, supported PNG decoding, RGB565 background rendering, previews, persistent global/per-module assignments, and BCSTM music. Physical Original 3DS testing remains outstanding.
 
