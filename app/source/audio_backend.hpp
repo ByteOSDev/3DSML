@@ -41,6 +41,8 @@ namespace AudioBackend
             S_ISREG(info.st_mode) && info.st_size > 0;
     }
 
+    inline void SavePreferences();
+
     inline void LoadPreferences()
     {
         FILE* file = std::fopen(PREFERENCES_PATH, "rb");
