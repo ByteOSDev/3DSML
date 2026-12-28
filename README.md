@@ -86,7 +86,7 @@ These are project goals, not claims about features in the current beta.
 Required HTTPS networking ports for Beta 10 and newer:
 
 ```sh
-sudo dkp-pacman -S --needed 3ds-curl 3ds-mbedtls 3ds-zlib 3ds-libarchive
+sudo dkp-pacman -S --needed 3ds-curl 3ds-mbedtls 3ds-zlib 3ds-libarchive 3ds-lz4
 ```
 
 These packages provide the libcurl, mbedTLS, and zlib libraries used by the
