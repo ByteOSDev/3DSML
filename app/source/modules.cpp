@@ -658,6 +658,25 @@ namespace
         return false;
     }
 
+    int JsonIntegerAfter(const char* begin, const char* end, const char* key, int fallback = 0)
+    {
+        if (!begin || !end || !key) return fallback;
+        char pattern[48] = {};
+        std::snprintf(pattern, sizeof(pattern), "\"%s\"", key);
+        const char* keyStart = std::strstr(begin, pattern);
+        if (!keyStart || keyStart >= end) return fallback;
+        const char* colon = std::strchr(keyStart + std::strlen(pattern), ':');
+        if (!colon || colon >= end) return fallback;
+        const char* cursor = colon + 1;
+        while (cursor < end && (*cursor == ' ' || *cursor == '\t' ||
+            *cursor == '\r' || *cursor == '\n')) ++cursor;
+        char* parsedEnd = nullptr;
+        const long value = std::strtol(cursor, &parsedEnd, 10);
+        if (parsedEnd == cursor || parsedEnd > end) return fallback;
+        if (value < 0 || value > 64) return fallback;
+        return static_cast<int>(value);
+    }
+
     const char* JsonObjectEnd(const char* begin, const char* limit)
     {
         if (!begin || begin >= limit || *begin != '{')
@@ -1124,6 +1143,11 @@ namespace
     bool ExtractStoreArchive(const char* archivePath, const char* memberPattern,
         const char* outputPath)
     {
+        if (!archivePath || !memberPattern || !outputPath)
+            return false;
+        const bool prefixMode = memberPattern[0] == '^';
+        const char* prefix = prefixMode ? memberPattern + 1 : memberPattern;
+        const size_t prefixLength = std::strlen(prefix);
         struct archive* reader = archive_read_new();
         if (!reader)
             return false;
@@ -1134,13 +1158,77 @@ namespace
             archive_read_free(reader);
             return false;
         }
-        bool success = false;
+        bool extracted = false;
         struct archive_entry* entry = nullptr;
         while (archive_read_next_header(reader, &entry) == ARCHIVE_OK)
         {
             const char* member = archive_entry_pathname(entry);
-            if (!member || !StoreGlobMatch(memberPattern, member))
+            if (!member)
             {
+                archive_read_data_skip(reader);
+                continue;
+            }
+            const char* relative = nullptr;
+            if (prefixMode)
+            {
+                bool matches = true;
+                for (size_t i = 0; i < prefixLength; ++i)
+                {
+                    if (!member[i] || (prefix[i] != '.' && prefix[i] != member[i]))
+                    {
+                        matches = false;
+                        break;
+                    }
+                }
+                if (!matches || (member[prefixLength] &&
+                    member[prefixLength] != '/' && prefix[prefixLength - 1] != '/'))
+                {
+                    archive_read_data_skip(reader);
+                    continue;
+                }
+                relative = member + prefixLength;
+                while (*relative == '/') ++relative;
+            }
+            else
+            {
+                if (!StoreGlobMatch(memberPattern, member))
+                {
+                    archive_read_data_skip(reader);
+                    continue;
+                }
+            }
+
+            char destination[384] = {};
+            if (prefixMode)
+            {
+                std::snprintf(destination, sizeof(destination), "%s", outputPath);
+                if (relative && *relative)
+                {
+                    const size_t current = std::strlen(destination);
+                    if (current + std::strlen(relative) + 2 >= sizeof(destination))
+                    {
+                        archive_read_data_skip(reader);
+                        continue;
+                    }
+                    if (current && destination[current - 1] != '/')
+                        std::strcat(destination, "/");
+                    std::strcat(destination, relative);
+                }
+            }
+            else
+                std::snprintf(destination, sizeof(destination), "%s", outputPath);
+
+            char normalized[384] = {};
+            if (!NormalizeStorePath(destination, normalized, sizeof(normalized)))
+            {
+                archive_read_data_skip(reader);
+                continue;
+            }
+            if (archive_entry_filetype(entry) == AE_IFDIR)
+            {
+                EnsureStoreParentDirectories(normalized);
+                if (mkdir(normalized, 0777) == 0 || errno == EEXIST)
+                    extracted = true;
                 archive_read_data_skip(reader);
                 continue;
             }
@@ -1149,13 +1237,19 @@ namespace
                 archive_read_data_skip(reader);
                 continue;
             }
-            if (!EnsureStoreParentDirectories(outputPath))
-                break;
-            FILE* output = std::fopen(outputPath, "wb");
+            if (!EnsureStoreParentDirectories(normalized))
+            {
+                archive_read_data_skip(reader);
+                continue;
+            }
+            FILE* output = std::fopen(normalized, "wb");
             if (!output)
-                break;
+            {
+                archive_read_data_skip(reader);
+                continue;
+            }
             u8 buffer[16 * 1024] = {};
-            success = true;
+            bool fileSuccess = true;
             while (true)
             {
                 const la_ssize_t count = archive_read_data(reader, buffer, sizeof(buffer));
@@ -1163,17 +1257,63 @@ namespace
                 if (count < 0 || std::fwrite(buffer, 1, static_cast<size_t>(count), output) !=
                     static_cast<size_t>(count))
                 {
-                    success = false;
+                    fileSuccess = false;
                     break;
                 }
             }
-            if (std::fclose(output) != 0) success = false;
-            if (!success) std::remove(outputPath);
-            break;
+            if (std::fclose(output) != 0) fileSuccess = false;
+            if (fileSuccess)
+                extracted = true;
+            else
+                std::remove(normalized);
+            if (!prefixMode)
+                break;
         }
         archive_read_close(reader);
         archive_read_free(reader);
-        return success;
+        return extracted;
+    }
+
+    bool AskStorePrompt(const char* title, const char* message)
+    {
+        bool answered = false;
+        bool accepted = false;
+        while (aptMainLoop() && !answered)
+        {
+            hidScanInput();
+            const u32 pressed = hidKeysDown();
+            if (pressed & KEY_A) { accepted = true; answered = true; }
+            else if (pressed & (KEY_B | KEY_START)) { accepted = false; answered = true; }
+
+            const UI::Palette& colors = UI::Colors();
+            UI::PrepareThemeBackground();
+            UI::BeginFrame();
+            C2D_TargetClear(UI::TopTarget(), colors.background);
+            C2D_TargetClear(UI::TopRightTarget(), colors.background);
+            C2D_SceneBegin(UI::TopTarget());
+            UI::SetStereoOffset(0.0f);
+            UI::DrawThemeBackground(true);
+            UI::DrawStatusBar();
+            UI::DrawCenteredText(title ? title : "Store", 200, 76, 0.78f, colors.ink);
+            UI::DrawCenteredText("Install option", 200, 112, 0.42f, colors.muted);
+            C2D_SceneBegin(UI::TopRightTarget());
+            UI::SetStereoOffset(0.0f);
+            UI::DrawThemeBackground(true);
+            UI::DrawStatusBar();
+            UI::DrawCenteredText(title ? title : "Store", 200, 76, 0.78f, colors.ink);
+            C2D_TargetClear(UI::BottomTarget(), colors.background);
+            C2D_SceneBegin(UI::BottomTarget());
+            UI::SetStereoOffset(0.0f);
+            UI::DrawThemeBackground(false);
+            UI::FillRect(8, 35, 304, 164, colors.line);
+            UI::FillRect(10, 37, 300, 160, colors.panel);
+            UI::DrawText(message ? message : "Continue?", 20, 55, 0.42f, colors.ink);
+            UI::DrawText("A Yes", 28, 173, 0.44f, colors.accentDark);
+            UI::DrawText("B No / skip", 180, 173, 0.44f, colors.accentDark);
+            UI::EndFrame();
+            gspWaitForVBlank();
+        }
+        return answered && accepted;
     }
 
     bool ExecuteStoreOption(const StoreEntry& entry, const StoreOption& option)
