@@ -13,13 +13,29 @@
 
 ### Changed
 - Store download queues now identify a specific catalog option rather than only an app entry.
-- Store supports direct HTTPS .cia and .3dsx files from catalog options.
+- Store parses both array-form and object-form UniStore options.
+- YACM now gives each first-level menu item its own section, removes the top pane-switching tab strip, and centralizes B navigation through nested screens.
+- START now returns from modules before popup handling.
+- Each YACM section has its own heading.
+
+### Fixed
+- Notes drawing now treats each touch-down as a separate stroke; interpolation no longer searches backward across a stroke separator.
+- Settings layout selection no longer draws a second selection bubble over the button label.
+- Returning from the Homebrew Launcher handoff now terminates the suspended 3DSML process cleanly and saves Settings as the next launcher selection. This avoids resuming the old process with potentially invalid graphics/service state.
+- CIA installation initializes the AM service for each install flow and reports read/write failures.
+
+### UniStore script support
+- Added sequential execution for HTTPS `downloadFile`, GitHub `downloadRelease` (latest release with exact/glob asset matching), `extractFile` (ZIP/7z, including anchored-prefix extraction), `installCia`, `deleteFile`, `mkdir`, `copy`, `move`, `rmdir`, `promptMessage` with skip counts, and `exit`.
+- Added optional prompts so users can accept or skip optional steps such as extracting ROM folders.
+- Added libarchive, LZ4, and Zstandard build dependencies for 7z/archive support.
 
 ### Limitations
-- Multi-step UniStore scripts such as GitHub release asset resolution, 7z extraction, and install/delete sequences are displayed as options but are not executed yet. Only direct HTTPS CIA/3DSX downloads are currently handled.
+- `downloadRelease` resolves the latest GitHub release only; asset matching supports exact names and simple glob patterns, not arbitrary regular expressions.
+- UniStore actions outside the supported subset (including `bootTitle`) are rejected rather than executed.
+- `rmdir` removes empty directories only.
 - MP3 support targets MPEG-1 Layer III at 32, 44.1, and 48 kHz.
 - M4A/MP4 containers are not supported yet. The bundled AAC decoder accepts ADTS AAC streams, not AAC tracks stored inside an MP4 container.
-- CIA installation, Store option parsing, and GodMode9 Help require physical Original 3DS testing.
+- CIA installation, Store scripts, and the Homebrew Launcher return path require physical Original 3DS testing.
 
 ## 0.5.0 Beta 2 — v0.5.0-beta.2
 
