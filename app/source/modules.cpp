@@ -2908,13 +2908,13 @@ namespace
         {
             UI::DrawText("Version", 18, 49, 0.43f, colors.muted);
             UI::DrawText(Settings::VersionName(), 18, 63, 0.52f, colors.ink);
-            UI::DrawText("Animations", 18, 82, 0.36f, colors.muted);
+            UI::DrawText("Animations", 18, 82, 0.44f, colors.muted);
             UI::DrawText(Settings::Current().animations ? "On" : "Off", 18, 95, 0.45f, settingsItem == 0 ? colors.accentDark : colors.ink);
-            UI::DrawText("Auto update check", 18, 111, 0.36f, colors.muted);
+            UI::DrawText("Auto update check", 18, 111, 0.44f, colors.muted);
             UI::DrawText(Settings::Current().autoCheckUpdates ? "On" : "Off", 18, 124, 0.45f, settingsItem == 1 ? colors.accentDark : colors.ink);
-            UI::DrawText("Debug mode", 18, 140, 0.36f, colors.muted);
+            UI::DrawText("Debug mode", 18, 140, 0.44f, colors.muted);
             UI::DrawText(Settings::Current().extensiveErrors ? "On" : "Off", 18, 153, 0.45f, settingsItem == 2 ? colors.accentDark : colors.ink);
-            UI::DrawText("Store download limit", 18, 170, 0.36f, colors.muted);
+            UI::DrawText("Store download limit", 18, 170, 0.42f, colors.muted);
             const bool unlimited = Settings::Current().storeDownloadLimitMiB == 0;
             UI::FillRect(18, 184, 154, 22, unlimited ? colors.line : colors.panel);
             char limitText[32] = {};
@@ -2940,7 +2940,7 @@ namespace
             if (settingsItem == 0) UI::DrawSelection(14, 69, 220, 21);
             UI::DrawText(Settings::ThemeName(), 18, 74, 0.46f,
                 settingsItem == 0 ? colors.panel : colors.ink);
-            UI::DrawText("UP/DOWN Focus  LEFT/RIGHT Change  Y Imported", 18, 96, 0.36f, colors.accentDark);
+            UI::DrawText("UP/DOWN Focus  LEFT/RIGHT Change  Y Imported", 18, 96, 0.39f, colors.accentDark);
             UI::DrawText("Launcher layout", 18, 119, 0.42f, colors.muted);
             UI::DrawButton("REGULAR", 18, 137, 88, Settings::Current().layout == Settings::Layout::Regular);
             UI::DrawButton("LIST", 112, 137, 88, Settings::Current().layout == Settings::Layout::List);
@@ -2954,7 +2954,7 @@ namespace
             }
             if (Settings::Current().layout == Settings::Layout::Grid)
             {
-                UI::DrawText("Grid icon rows", 18, 171, 0.38f, colors.muted);
+                UI::DrawText("Grid icon rows", 18, 171, 0.42f, colors.muted);
                 for (int row = 1; row <= 3; ++row)
                 {
                     char label[12] = {};
@@ -2966,7 +2966,7 @@ namespace
             else UI::DrawText("", 18, 184, 0.36f, colors.muted);
             if (Settings::Current().layout == Settings::Layout::Regular)
             {
-                UI::DrawText("Regular icon spacing", 18, 198, 0.34f, colors.muted);
+                UI::DrawText("Regular icon spacing", 18, 198, 0.40f, colors.muted);
                 UI::DrawButton("COMPACT", 18, 209, 88, Settings::Current().iconSpacing == 8);
                 UI::DrawButton("NORMAL", 112, 209, 88, Settings::Current().iconSpacing == 12);
                 UI::DrawButton("WIDE", 206, 209, 88, Settings::Current().iconSpacing == 16);
