@@ -1,7 +1,7 @@
 # 3DS Multipurpose Loader (3DSML)
 
 **Current version:** `0.6.0-beta.4`
-**Status:** Beta 0.6-4 development build; CIA install service fix; Store variant selection and catalog/queue menus; expanded GodMode9 Help; physical hardware validation pending
+**Status:** Beta 0.6-4 development build; multi-step UniStore installs; YACM, Notes, launcher navigation, and Homebrew Launcher return fixes; physical hardware validation pending
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
 3DS Multipurpose Loader is a planned collection of utilities for Nintendo 3DS. It is designed around a two-screen interface inspired by the Nintendo 3DS and DSi menus. It is not intended to replace the system HOME Menu.
@@ -14,7 +14,10 @@
 - Store entries expose available direct CIA and 3DSX variants in an option picker instead of a global Y-button format switch.
 - Added a Store hub for browsing catalog entries, switching between saved catalogs, viewing the download queue, and adding a catalog URL.
 - Help now has page dots and expanded offline GodMode9 walkthroughs for cartridge dumps and NAND backups.
-- UniStore multi-step release/archive scripts are listed but not executed yet; direct HTTPS CIA/3DSX downloads are supported.
+- Store executes UniStore multi-step scripts, including HTTPS downloads, GitHub latest-release asset lookup, ZIP/7z extraction, CIA installation, cleanup, and optional prompts. Supports the action subset used by Universal-DB; bootTitle and arbitrary script execution are not supported.
+- Notes drawing now keeps separate touch strokes independent. Settings layout labels remain visible on the selected button.
+- YACM now uses separate sections without the old top tab strip; B navigates back through nested views, and START exits modules before popups.
+- Power > Homebrew Launcher now ends the suspended 3DSML process after the title jump returns, avoiding reuse of stale graphics/service state.
 
 The current development build contains:
 
