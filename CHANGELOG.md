@@ -2,7 +2,7 @@
 
 ### Added
 - Replaced optional system-installed Ogg Vorbis and MP3 decoder ports with the MP3 and Ogg streaming decoders bundled in the pinned OpenDSP library. These formats no longer depend on separate devkitPro decoder packages.
-- Added OpenDSP-backed compressed-audio playback with stream lifecycle handling and an ARM11 MP3 decoder selection when the console is using the stock DSP firmware-dump mode.
+- Added OpenDSP-backed compressed-audio playback with stream lifecycle handling. MP3/Ogg streaming requires the OpenDSP audio mode; WAV/BCSTM remain available with the stock DSP firmware-dump mode.
 
 ### Limitations
 - MP3 support targets MPEG-1 Layer III at 32, 44.1, and 48 kHz.
