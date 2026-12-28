@@ -88,6 +88,14 @@ namespace AudioDecoder
             return false;
         }
 
+        // OpenDSP's streaming codec engine requires OpenDSP firmware mode.
+        // The stock firmware-dump mode can still play WAV/BCSTM, but cannot
+        // host the bundled compressed-audio engine.
+        if (AudioBackend::GetMode() != AudioBackend::Mode::OpenDSP)
+        {
+            SetMessage("MP3/Ogg playback requires OpenDSP audio mode");
+            return false;
+        }
         if (!AudioBackend::Initialize())
         {
             SetMessage("Audio service unavailable");
@@ -102,11 +110,6 @@ namespace AudioDecoder
         compressedEngineReady = true;
 
         opendspAudioConfig config = OPENDSP_AUDIO_CONFIG_INIT;
-        // In firmware-dump mode, use the bundled ARM11 MP3 decoder rather than
-        // sending OpenDSP mailbox commands to Nintendo's stock DSP firmware.
-        if (AudioBackend::GetMode() != AudioBackend::Mode::OpenDSP)
-            config.aac_backend = OPENDSP_AAC_BACKEND_ARM11;
-
         const Result openResult = opendspAudioOpen(&compressedStream, path, &config);
         if (R_FAILED(openResult) || !compressedStream)
         {
