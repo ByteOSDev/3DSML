@@ -819,7 +819,21 @@ namespace
             return;
         }
         const StoreEntry& entry = storeEntries[storeSelected];
-        const char* slash = std::strrchr(entry.fileUrl, '/');
+        if (storeOptionSelected < 0 || storeOptionSelected >= entry.optionCount)
+        {
+            std::snprintf(storeMessage, sizeof(storeMessage), "Select a download option");
+            storeErrorPending = true;
+            return;
+        }
+        const StoreOption& option = entry.options[storeOptionSelected];
+        if (!option.supported || !option.fileUrl[0])
+        {
+            std::snprintf(storeMessage, sizeof(storeMessage),
+                "This option uses an unsupported multi-step catalog script");
+            storeErrorPending = true;
+            return;
+        }
+        const char* slash = std::strrchr(option.fileUrl, '/');
         const char* filename = slash ? slash + 1 : "download.bin";
         const char* query = std::strpbrk(filename, "?#");
         const size_t filenameLength = query ? static_cast<size_t>(query - filename) :
@@ -838,14 +852,14 @@ namespace
         mkdir("sdmc:/3ds/3DSML", 0777);
         mkdir("sdmc:/3ds/3DSML/downloads", 0777);
         std::snprintf(storeMessage, sizeof(storeMessage), "Downloading %s", entry.title);
-        if (!DownloadStoreFile(entry.fileUrl, output))
+        if (!DownloadStoreFile(option.fileUrl, output))
         {
             storeErrorPending = true;
             return;
         }
         std::snprintf(storeDownloadedPath, sizeof(storeDownloadedPath), "%s", output);
         std::snprintf(storeDownloadedTitle, sizeof(storeDownloadedTitle), "%.63s", entry.title);
-        storeDownloadedFormat = storeFormat;
+        storeDownloadedFormat = IsCia(safeFilename) ? 1 : 0;
         storeInstallPrompt = true;
     }
 
@@ -915,8 +929,9 @@ namespace
     {
         if (!storeLoaded || storeSelected < 0 || storeSelected >= storeEntryCount) return false;
         if (storeQueueCount >= MAX_STORE_QUEUE) { std::snprintf(storeMessage, sizeof(storeMessage), "Download queue is full"); return false; }
-        for (int i=0;i<storeQueueCount;++i) if (storeQueue[i] == storeSelected) { std::snprintf(storeMessage, sizeof(storeMessage), "Already in download queue"); return false; }
-        storeQueue[storeQueueCount++] = storeSelected;
+        const int packedOption = storeSelected * MAX_STORE_OPTIONS + storeOptionSelected;
+        for (int i=0;i<storeQueueCount;++i) if (storeQueue[i] == packedOption) { std::snprintf(storeMessage, sizeof(storeMessage), "Already in download queue"); return false; }
+        storeQueue[storeQueueCount++] = packedOption;
         std::snprintf(storeMessage, sizeof(storeMessage), "Queued %s (%d)", storeEntries[storeSelected].title, storeQueueCount);
         return true;
     }
@@ -924,7 +939,8 @@ namespace
     void ProcessStoreQueue()
     {
         if (storeQueueCount <= 0) { std::snprintf(storeMessage, sizeof(storeMessage), "Download queue is empty"); return; }
-        storeSelected = storeQueue[0];
+        storeSelected = storeQueue[0] / MAX_STORE_OPTIONS;
+        storeOptionSelected = storeQueue[0] % MAX_STORE_OPTIONS;
         DownloadSelectedStoreEntry();
         if (!storeErrorPending)
         {
