@@ -911,6 +911,146 @@ namespace Settings
         return ok;
     }
 
+    static bool EnsureDirectory(const char* path)
+    {
+        struct stat info = {};
+        if (stat(path, &info) == 0) return S_ISDIR(info.st_mode);
+        return mkdir(path, 0777) == 0;
+    }
+
+    static bool CopyDirectoryTree(const char* source, const char* destination, unsigned depth)
+    {
+        if (depth > 12) return false;
+        DIR* directory = opendir(source);
+        if (!directory) return false;
+        if (!EnsureDirectory(destination)) { closedir(directory); return false; }
+        bool ok = true;
+        struct dirent* item = nullptr;
+        while (ok && (item = readdir(directory)) != nullptr)
+        {
+            if (!std::strcmp(item->d_name, ".") || !std::strcmp(item->d_name, ".."))
+                continue;
+            char from[384] = {}, to[384] = {};
+            if (std::snprintf(from, sizeof(from), "%s/%s", source, item->d_name) >= (int)sizeof(from) ||
+                std::snprintf(to, sizeof(to), "%s/%s", destination, item->d_name) >= (int)sizeof(to))
+            { ok = false; break; }
+            struct stat info = {};
+            if (stat(from, &info) != 0) { ok = false; break; }
+            if (S_ISDIR(info.st_mode))
+                ok = CopyDirectoryTree(from, to, depth + 1);
+            else if (S_ISREG(info.st_mode))
+            {
+                ok = CopyFileChecked(from, to);
+                if (ok)
+                {
+                    struct stat copied = {};
+                    ok = stat(to, &copied) == 0 && S_ISREG(copied.st_mode) &&
+                        copied.st_size == info.st_size;
+                }
+            }
+        }
+        closedir(directory);
+        return ok;
+    }
+
+    static bool CopyOptionalLumaFile(const char* source, const char* destination, bool* copied)
+    {
+        struct stat info = {};
+        if (stat(source, &info) != 0) return true;
+        if (!S_ISREG(info.st_mode)) return false;
+        if (!CopyFileChecked(source, destination)) return false;
+        struct stat result = {};
+        if (stat(destination, &result) != 0 || result.st_size != info.st_size) return false;
+        *copied = true;
+        return true;
+    }
+
+    bool BackupLumaFiles()
+    {
+        const char* backupRoot = "sdmc:/3ds/3DSML/luma_full_backups";
+        EnsureDirectory("sdmc:/3ds");
+        EnsureDirectory("sdmc:/3ds/3DSML");
+        if (!EnsureDirectory(backupRoot))
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage), "Cannot create full Luma backup folder");
+            return false;
+        }
+        std::time_t now = std::time(nullptr);
+        std::tm* local = std::localtime(&now);
+        char timestamp[32] = {};
+        if (!local || !std::strftime(timestamp, sizeof(timestamp), "%Y-%m-%d_%H-%M-%S", local))
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage), "System date unavailable; backup not created");
+            return false;
+        }
+        char backupDirectory[224] = {};
+        bool available = false;
+        for (unsigned suffix = 0; suffix < 100; ++suffix)
+        {
+            if (suffix == 0)
+                std::snprintf(backupDirectory, sizeof(backupDirectory), "%s/%s", backupRoot, timestamp);
+            else
+                std::snprintf(backupDirectory, sizeof(backupDirectory), "%s/%s_%02u", backupRoot, timestamp, suffix);
+            struct stat info = {};
+            if (stat(backupDirectory, &info) != 0) { available = true; break; }
+        }
+        if (!available || mkdir(backupDirectory, 0777) != 0)
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage), "Cannot create unique backup folder");
+            return false;
+        }
+
+        char incomplete[256] = {};
+        std::snprintf(incomplete, sizeof(incomplete), "%s/.incomplete", backupDirectory);
+        FILE* marker = std::fopen(incomplete, "wb");
+        if (!marker)
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage), "Cannot mark backup as incomplete");
+            return false;
+        }
+        std::fclose(marker);
+
+        bool copiedAnything = false;
+        char source[256] = {}, destination[384] = {};
+        std::snprintf(source, sizeof(source), "sdmc:/luma");
+        std::snprintf(destination, sizeof(destination), "%s/luma", backupDirectory);
+        struct stat lumaInfo = {};
+        bool ok = true;
+        if (stat(source, &lumaInfo) == 0)
+        {
+            if (!S_ISDIR(lumaInfo.st_mode)) ok = false;
+            else { ok = CopyDirectoryTree(source, destination, 0); copiedAnything = ok; }
+        }
+
+        if (ok)
+        {
+            std::snprintf(destination, sizeof(destination), "%s/boot.firm", backupDirectory);
+            ok = CopyOptionalLumaFile("sdmc:/boot.firm", destination, &copiedAnything);
+            if (ok)
+            {
+                std::snprintf(destination, sizeof(destination), "%s/config", backupDirectory);
+                if (stat("sdmc:/config/ssl/cacert.pem", &lumaInfo) == 0)
+                {
+                    ok = EnsureDirectory(destination);
+                    std::snprintf(destination, sizeof(destination), "%s/config/ssl", backupDirectory);
+                    if (ok) ok = EnsureDirectory(destination);
+                    std::snprintf(destination, sizeof(destination), "%s/config/ssl/cacert.pem", backupDirectory);
+                    if (ok) ok = CopyOptionalLumaFile("sdmc:/config/ssl/cacert.pem", destination, &copiedAnything);
+                }
+            }
+        }
+
+        if (!ok || !copiedAnything)
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage), "%s",
+                !copiedAnything ? "No Luma files found to back up" : "Backup copy failed; incomplete backup retained");
+            return false;
+        }
+        std::remove(incomplete);
+        std::snprintf(updateMessage, sizeof(updateMessage), "Full Luma backup saved: %s", std::strrchr(backupDirectory, '/') + 1);
+        return true;
+    }
+
     static bool HasFirmHeader(const char* path)
     {
         FILE* file = std::fopen(path, "rb");
