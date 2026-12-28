@@ -3,172 +3,49 @@
 #include "bcstm_stream.hpp"
 
 #include <3ds.h>
-#include <opendsp.h>
+#include <opendsp/audio.h>
 #include <cstdio>
 #include <cstring>
 
-#if defined(THREEDSML_HAS_VORBIS)
-#include <tremor/ivorbisfile.h>
-#endif
-
-#if defined(THREEDSML_HAS_MPG123)
-#include <mpg123.h>
-#endif
-
 namespace
 {
-    constexpr int BUFFER_COUNT = 3;
-    constexpr unsigned BUFFER_MILLISECONDS = 120;
-    ndspWaveBuf waveBuffers[BUFFER_COUNT] = {};
-    s16* audioMemory = nullptr;
-    unsigned audioMemorySize = 0;
-    unsigned samplesPerBuffer = 0;
-    unsigned channels = 0;
-    bool ndspReady = false;
-    bool endOfStream = false;
-    char message[96] = "No compressed decoder selected";
+    opendspAudioStream* compressedStream = nullptr;
+    bool compressedEngineReady = false;
+    bool closePending = false;
+    char message[96] = "No audio selected";
 
-#if defined(THREEDSML_HAS_VORBIS)
-    OggVorbis_File vorbis = {};
-    bool vorbisOpen = false;
-
-    size_t VorbisRead(void* ptr, size_t size, size_t count, void* datasource)
+    void SetMessage(const char* value)
     {
-        return std::fread(ptr, size, count, static_cast<FILE*>(datasource));
+        std::snprintf(message, sizeof(message), "%s", value ? value : "Audio error");
     }
 
-    int VorbisSeek(void* datasource, ogg_int64_t offset, int whence)
+    bool CloseCompressedStream()
     {
-        return std::fseek(static_cast<FILE*>(datasource), static_cast<long>(offset), whence);
-    }
+        if (!compressedStream)
+            return true;
 
-    int VorbisClose(void* datasource)
-    {
-        return std::fclose(static_cast<FILE*>(datasource));
-    }
-
-    long VorbisTell(void* datasource)
-    {
-        return std::ftell(static_cast<FILE*>(datasource));
-    }
-
-    ov_callbacks VorbisCallbacks()
-    {
-        return { VorbisRead, VorbisSeek, VorbisClose, VorbisTell };
-    }
-#endif
-
-#if defined(THREEDSML_HAS_MPG123)
-    mpg123_handle* mpg = nullptr;
-#endif
-
-    void ReleaseAudio()
-    {
-        if (ndspReady)
-            ndspChnWaveBufClear(0);
-        if (audioMemory)
-            linearFree(audioMemory);
-        audioMemory = nullptr;
-        audioMemorySize = 0;
-        std::memset(waveBuffers, 0, sizeof(waveBuffers));
-        if (ndspReady)
+        opendspAudioStop(compressedStream);
+        const Result result = opendspAudioClose(&compressedStream);
+        if (R_FAILED(result))
         {
-            AudioBackend::Shutdown();
-            ndspReady = false;
-        }
-    }
-
-    [[maybe_unused]] bool ConfigureAudio(long sampleRate, int channelCount)
-    {
-        if (sampleRate < 8000 || sampleRate > 48000 ||
-            (channelCount != 1 && channelCount != 2))
-        {
-            std::snprintf(message, sizeof(message), "Unsupported audio format");
+            closePending = true;
             return false;
         }
-        channels = static_cast<unsigned>(channelCount);
-        samplesPerBuffer = static_cast<unsigned>(sampleRate) * BUFFER_MILLISECONDS / 1000;
-        const unsigned bytesPerBuffer = samplesPerBuffer * channels * sizeof(s16);
-        audioMemorySize = bytesPerBuffer * BUFFER_COUNT;
-        audioMemory = static_cast<s16*>(linearAlloc(audioMemorySize));
-        if (!audioMemory)
+
+        closePending = false;
+        if (compressedEngineReady)
         {
-            std::snprintf(message, sizeof(message), "Not enough decoder memory");
-            return false;
-        }
-        if (!AudioBackend::Initialize())
-        {
-            ReleaseAudio();
-            std::snprintf(message, sizeof(message), "Audio service unavailable");
-            return false;
-        }
-        ndspReady = true;
-        ndspChnReset(0);
-        ndspChnSetInterp(0, NDSP_INTERP_LINEAR);
-        ndspChnSetRate(0, static_cast<float>(sampleRate));
-        ndspChnSetFormat(0, channels == 2 ? NDSP_FORMAT_STEREO_PCM16 : NDSP_FORMAT_MONO_PCM16);
-        float mix[12] = {};
-        mix[0] = 1.0f;
-        mix[1] = 1.0f;
-        ndspChnSetMix(0, mix);
-        for (int index = 0; index < BUFFER_COUNT; ++index)
-        {
-            waveBuffers[index].data_vaddr = audioMemory + index * samplesPerBuffer * channels;
-            waveBuffers[index].nsamples = samplesPerBuffer;
-            waveBuffers[index].status = NDSP_WBUF_DONE;
+            opendspAudioExit();
+            compressedEngineReady = false;
         }
         return true;
     }
 
-#if defined(THREEDSML_HAS_VORBIS)
-    bool FillVorbis(ndspWaveBuf& buffer)
+    bool IsExtension(const char* extension, const char* lower, const char* upper)
     {
-        if (endOfStream)
-            return false;
-        const int bytesWanted = static_cast<int>(buffer.nsamples * channels * sizeof(s16));
-        int bytesReadTotal = 0;
-        while (bytesReadTotal < bytesWanted)
-        {
-            const int bytesRead = ov_read(&vorbis,
-                reinterpret_cast<char*>(buffer.data_pcm16) + bytesReadTotal,
-                bytesWanted - bytesReadTotal, nullptr);
-            if (bytesRead <= 0)
-            {
-                endOfStream = true;
-                break;
-            }
-            bytesReadTotal += bytesRead;
-        }
-        if (bytesReadTotal == 0)
-            return false;
-        buffer.nsamples = bytesReadTotal / (channels * sizeof(s16));
-        DSP_FlushDataCache(buffer.data_pcm16, bytesReadTotal);
-        ndspChnWaveBufAdd(0, &buffer);
-        return true;
+        return std::strcmp(extension, lower) == 0 ||
+            std::strcmp(extension, upper) == 0;
     }
-#endif
-
-#if defined(THREEDSML_HAS_MPG123)
-    bool FillMpg(ndspWaveBuf& buffer)
-    {
-        if (endOfStream)
-            return false;
-        size_t bytesRead = 0;
-        const size_t wanted = buffer.nsamples * channels * sizeof(s16);
-        const int result = mpg123_read(mpg, reinterpret_cast<unsigned char*>(buffer.data_pcm16),
-            wanted, &bytesRead);
-        if (result == MPG123_DONE)
-            endOfStream = true;
-        if (result != MPG123_OK && result != MPG123_DONE)
-            endOfStream = true;
-        if (bytesRead == 0)
-            return false;
-        buffer.nsamples = bytesRead / (channels * sizeof(s16));
-        DSP_FlushDataCache(buffer.data_pcm16, bytesRead);
-        ndspChnWaveBufAdd(0, &buffer);
-        return true;
-    }
-#endif
 }
 
 namespace AudioDecoder
@@ -178,129 +55,126 @@ namespace AudioDecoder
         Stop();
         if (!path || !*path)
         {
-            std::snprintf(message, sizeof(message), "Invalid audio path");
+            SetMessage("Invalid audio path");
             return false;
         }
+        if (compressedStream || closePending)
+        {
+            SetMessage("Previous audio stream is still closing");
+            return false;
+        }
+
         const char* dot = std::strrchr(path, '.');
         if (!dot)
         {
-            std::snprintf(message, sizeof(message), "Unknown audio format");
+            SetMessage("Unknown audio format");
             return false;
         }
-        if (std::strcmp(dot, ".bcstm") == 0 || std::strcmp(dot, ".BCSTM") == 0)
+
+        if (IsExtension(dot, ".bcstm", ".BCSTM"))
             return BCSTMStream::Play(path, message, sizeof(message));
-#if defined(THREEDSML_HAS_VORBIS)
-        if (std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0)
+
+        const bool mp3 = IsExtension(dot, ".mp3", ".MP3");
+        const bool ogg = IsExtension(dot, ".ogg", ".OGG");
+        const bool m4a = IsExtension(dot, ".m4a", ".M4A");
+        if (m4a)
         {
-            FILE* file = std::fopen(path, "rb");
-            if (!file || ov_open_callbacks(file, &vorbis, nullptr, 0, VorbisCallbacks()) < 0)
-            {
-                if (file)
-                    std::fclose(file);
-                std::snprintf(message, sizeof(message), "Invalid Ogg Vorbis file");
-                return false;
-            }
-            vorbisOpen = true;
-            vorbis_info* info = ov_info(&vorbis, -1);
-            if (!info || !ConfigureAudio(info->rate, info->channels))
-            {
-                Stop();
-                return false;
-            }
-            endOfStream = false;
-            for (int index = 0; index < BUFFER_COUNT; ++index)
-                FillVorbis(waveBuffers[index]);
-            std::snprintf(message, sizeof(message), "Playing Ogg Vorbis");
-            return true;
+            SetMessage("M4A/MP4 containers are not supported yet");
+            return false;
         }
-#endif
-#if defined(THREEDSML_HAS_MPG123)
-        if (std::strcmp(dot, ".mp3") == 0 || std::strcmp(dot, ".MP3") == 0)
+        if (!mp3 && !ogg)
         {
-            if (mpg123_init() != MPG123_OK)
-            {
-                std::snprintf(message, sizeof(message), "MP3 decoder unavailable");
-                return false;
-            }
-            mpg = mpg123_new(nullptr, nullptr);
-            if (!mpg || mpg123_open(mpg, path) != MPG123_OK)
-            {
-                if (mpg)
-                    mpg123_delete(mpg);
-                mpg = nullptr;
-                mpg123_exit();
-                std::snprintf(message, sizeof(message), "Invalid MP3 file");
-                return false;
-            }
-            long rate = 0;
-            int encoding = 0;
-            int channelCount = 0;
-            if (mpg123_getformat(mpg, &rate, &channelCount, &encoding) != MPG123_OK ||
-                (encoding & MPG123_ENC_SIGNED_16) == 0 || !ConfigureAudio(rate, channelCount))
-            {
-                Stop();
-                return false;
-            }
-            endOfStream = false;
-            for (int index = 0; index < BUFFER_COUNT; ++index)
-                FillMpg(waveBuffers[index]);
-            std::snprintf(message, sizeof(message), "Playing MP3");
-            return true;
+            SetMessage("Unsupported audio format");
+            return false;
         }
-#endif
-        std::snprintf(message, sizeof(message),
-            "Decoder not installed for this format");
-        return false;
+
+        if (!AudioBackend::Initialize())
+        {
+            SetMessage("Audio service unavailable");
+            return false;
+        }
+        const Result initResult = opendspAudioInit(1u << 0);
+        if (R_FAILED(initResult))
+        {
+            SetMessage("Compressed audio engine unavailable");
+            return false;
+        }
+        compressedEngineReady = true;
+
+        opendspAudioConfig config = OPENDSP_AUDIO_CONFIG_INIT;
+        // In firmware-dump mode, use the bundled ARM11 MP3 decoder rather than
+        // sending OpenDSP mailbox commands to Nintendo's stock DSP firmware.
+        if (AudioBackend::GetMode() != AudioBackend::Mode::OpenDSP)
+            config.aac_backend = OPENDSP_AAC_BACKEND_ARM11;
+
+        const Result openResult = opendspAudioOpen(&compressedStream, path, &config);
+        if (R_FAILED(openResult) || !compressedStream)
+        {
+            opendspAudioExit();
+            compressedEngineReady = false;
+            SetMessage(mp3 ? "Could not open MP3 file" : "Could not open Ogg Vorbis file");
+            return false;
+        }
+
+        const Result playResult = opendspAudioPlay(compressedStream);
+        if (R_FAILED(playResult))
+        {
+            CloseCompressedStream();
+            SetMessage("Could not start audio playback");
+            return false;
+        }
+
+        SetMessage(mp3 ? "Playing MP3" : "Playing Ogg Vorbis");
+        return true;
     }
 
     void Update()
     {
         BCSTMStream::Update();
-        if (!ndspReady || endOfStream)
-            return;
-        for (int index = 0; index < BUFFER_COUNT; ++index)
+        if (closePending)
         {
-            if (waveBuffers[index].status != NDSP_WBUF_DONE)
-                continue;
-#if defined(THREEDSML_HAS_VORBIS)
-            if (vorbisOpen && FillVorbis(waveBuffers[index]))
-                continue;
-#endif
-#if defined(THREEDSML_HAS_MPG123)
-            if (mpg && FillMpg(waveBuffers[index]))
-                continue;
-#endif
+            CloseCompressedStream();
+            return;
         }
+        if (!compressedStream)
+            return;
+
+        const opendspAudioState state = opendspAudioGetState(compressedStream);
+        if (state == OPENDSP_AUDIO_ERROR)
+        {
+            const Result error = opendspAudioGetLastError(compressedStream);
+            (void)error;
+            SetMessage("Audio decoder stopped after an error");
+        }
+        else if (state == OPENDSP_AUDIO_FINISHED)
+            SetMessage("Playback finished");
     }
 
     void SetPaused(bool paused)
     {
         if (BCSTMStream::IsPlaying())
+        {
             BCSTMStream::SetPaused(paused);
-        else if (ndspReady)
-            ndspChnSetPaused(0, paused);
+            return;
+        }
+        if (!compressedStream)
+            return;
+        if (paused)
+            opendspAudioPause(compressedStream);
+        else
+            opendspAudioResume(compressedStream);
     }
 
     void Stop()
     {
         BCSTMStream::Stop();
-#if defined(THREEDSML_HAS_VORBIS)
-        if (vorbisOpen)
+        if (compressedStream)
+            CloseCompressedStream();
+        else if (compressedEngineReady)
         {
-            ov_clear(&vorbis);
-            vorbisOpen = false;
+            opendspAudioExit();
+            compressedEngineReady = false;
         }
-#endif
-#if defined(THREEDSML_HAS_MPG123)
-        if (mpg)
-        {
-            mpg123_close(mpg);
-            mpg123_delete(mpg);
-            mpg = nullptr;
-            mpg123_exit();
-        }
-#endif
-        ReleaseAudio();
     }
 
     void Shutdown()
