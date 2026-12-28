@@ -750,7 +750,7 @@ namespace
             storeErrorPending = true; return;
         }
         const char* content = std::strstr(data, "\"storeContent\"");
-        const char* root = content ? std::strchr(content, '{') : nullptr;
+        const char* root = content ? std::strpbrk(content, "[{") : nullptr;
         if (!root)
         {
             std::free(data); storeLoaded = false;
@@ -1043,14 +1043,14 @@ namespace
         if (std::strncmp(source, "https://github.com/", 19) == 0)
             source += 19;
         std::snprintf(repo, sizeof(repo), "%s", source);
-        char* suffix = std::strpbrk(repo, "/?#");
-        if (suffix && suffix != std::strrchr(repo, '/'))
+        char* query = std::strpbrk(repo, "?#");
+        if (query) *query = '\0';
+        char* ownerSlash = std::strchr(repo, '/');
+        if (ownerSlash)
         {
-            const char* lastSlash = std::strrchr(repo, '/');
-            if (lastSlash) const_cast<char*>(lastSlash)[0] = '\0';
+            char* extraSlash = std::strchr(ownerSlash + 1, '/');
+            if (extraSlash) *extraSlash = '\0';
         }
-        else if (suffix && (*suffix == '?' || *suffix == '#'))
-            *suffix = '\0';
         if (!repo[0] || !std::strchr(repo, '/'))
             return false;
 
@@ -1215,6 +1215,7 @@ namespace
         bool success = true;
         bool installed = false;
         bool downloaded = false;
+        bool stopRequested = false;
         const char* cursor = script + 1;
         const char* scriptEnd = script + bytes;
         unsigned stepNumber = 0;
@@ -1332,7 +1333,7 @@ namespace
             }
             else if (std::strcmp(type, "exit") == 0)
             {
-                cursor = scriptEnd;
+                stopRequested = true;
             }
             else
             {
@@ -1343,6 +1344,8 @@ namespace
             if (!success && !storeErrorPending)
                 std::snprintf(storeMessage, sizeof(storeMessage),
                     "UniStore step %u failed: %.48s", stepNumber, type);
+            if (stopRequested)
+                break;
             cursor = stepEnd;
         }
         std::free(script);
