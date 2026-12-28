@@ -1360,7 +1360,7 @@ namespace
 
     void DownloadSelectedStoreEntry()
     {
-        if (!storeLoaded || storeSelected >= storeEntryCount)
+        if (!storeLoaded || storeSelected < 0 || storeSelected >= storeEntryCount)
         {
             std::snprintf(storeMessage, sizeof(storeMessage), "Select a catalog entry first");
             storeErrorPending = true;
@@ -1374,41 +1374,24 @@ namespace
             return;
         }
         const StoreOption& option = entry.options[storeOptionSelected];
-        if (!option.supported || !option.fileUrl[0])
+        if (!option.supported || !option.scriptLength)
         {
-            std::snprintf(storeMessage, sizeof(storeMessage),
-                "This option uses an unsupported multi-step catalog script");
+            std::snprintf(storeMessage, sizeof(storeMessage), "This catalog option has no install script");
             storeErrorPending = true;
             return;
         }
-        const char* slash = std::strrchr(option.fileUrl, '/');
-        const char* filename = slash ? slash + 1 : "download.bin";
-        const char* query = std::strpbrk(filename, "?#");
-        const size_t filenameLength = query ? static_cast<size_t>(query - filename) :
-            std::strlen(filename);
-        char safeFilename[128] = {};
-        if (filenameLength == 0 || filenameLength >= sizeof(safeFilename))
-            std::snprintf(safeFilename, sizeof(safeFilename), "download.bin");
-        else
-        {
-            std::memcpy(safeFilename, filename, filenameLength);
-            safeFilename[filenameLength] = '\0';
-        }
-        char output[192] = {};
-        std::snprintf(output, sizeof(output), "sdmc:/3ds/3DSML/downloads/%.120s", safeFilename);
         mkdir("sdmc:/3ds", 0777);
         mkdir("sdmc:/3ds/3DSML", 0777);
         mkdir("sdmc:/3ds/3DSML/downloads", 0777);
-        std::snprintf(storeMessage, sizeof(storeMessage), "Downloading %s", entry.title);
-        if (!DownloadStoreFile(option.fileUrl, output))
+        storeErrorPending = false;
+        storeInstallPrompt = false;
+        std::snprintf(storeMessage, sizeof(storeMessage), "Preparing %.48s", entry.title);
+        if (!ExecuteStoreOption(entry, option))
         {
             storeErrorPending = true;
             return;
         }
-        std::snprintf(storeDownloadedPath, sizeof(storeDownloadedPath), "%s", output);
-        std::snprintf(storeDownloadedTitle, sizeof(storeDownloadedTitle), "%.63s", entry.title);
-        storeDownloadedFormat = IsCia(safeFilename) ? 1 : 0;
-        storeInstallPrompt = true;
+        storeErrorPending = false;
     }
 
     bool InstallStoreDownload()
