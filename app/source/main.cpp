@@ -34,7 +34,8 @@ namespace
 
         int selection = AudioBackend::PreferredMode() == AudioBackend::Mode::OpenDSP ? 0 :
             AudioBackend::PreferredMode() == AudioBackend::Mode::FirmwareDump ? 1 : 2;
-        bool dontShow = selection != 2; // Default to skipping this setup on later boots unless the user chooses Ignore.
+        bool dontShow = selection != 2; // Default on for a real audio choice; off for Ignore.
+        bool dontShowManuallyChanged = false;
         bool showDumpHelp = false;
         bool complete = false;
         bool accepted = false;
@@ -61,7 +62,13 @@ namespace
             {
                 if (pressed & KEY_UP) selection = (selection + 2) % 3;
                 if (pressed & KEY_DOWN) selection = (selection + 1) % 3;
-                if (pressed & KEY_X) dontShow = !dontShow;
+                if ((pressed & (KEY_UP | KEY_DOWN)) && !dontShowManuallyChanged)
+                    dontShow = selection != 2;
+                if (pressed & KEY_X)
+                {
+                    dontShow = !dontShow;
+                    dontShowManuallyChanged = true;
+                }
                 if (pressed & KEY_A)
                 {
                     if (selection == 1 && !dumpExists)
