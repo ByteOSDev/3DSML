@@ -152,12 +152,12 @@ namespace
     bool storeErrorPending = false;
     struct StoreOption
     {
-        char label[72];
-        char fileUrl[512];
-        char size[24];
+        char label[56];
+        char fileUrl[384];
+        char size[16];
         bool supported;
     };
-    constexpr int MAX_STORE_OPTIONS = 12;
+    constexpr int MAX_STORE_OPTIONS = 8;
     struct StoreEntry
     {
         char title[40];
@@ -166,7 +166,7 @@ namespace
         StoreOption options[MAX_STORE_OPTIONS];
         int optionCount;
     };
-    constexpr int MAX_STORE_ENTRIES = 512;
+    constexpr int MAX_STORE_ENTRIES = 96;
     StoreEntry storeEntries[MAX_STORE_ENTRIES] = {};
     int storeEntryCount = 0;
     constexpr int MAX_STORE_QUEUE = 16;
@@ -4348,6 +4348,7 @@ namespace Modules
                 }
                 if (pressed & KEY_B) { storeView = 0; storeMenuSelection = 2; }
             }
+            return app;
         }
         if (app == Launcher::App::Help)
         {
