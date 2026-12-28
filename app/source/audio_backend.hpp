@@ -22,6 +22,14 @@ namespace AudioBackend
 
     inline Mode selectedMode = Mode::Disabled;
     inline Mode preferredMode = Mode::OpenDSP;
+
+    // OpenDSP currently faults while reading its DSP mailbox on this Original 3DS.
+    // Only allow it on New 3DS until Old 3DS compatibility is verified upstream.
+    inline bool OpenDSPSupported()
+    {
+        bool isNew3DS = false;
+        return R_SUCCEEDED(APT_CheckNew3DS(&isNew3DS)) && isNew3DS;
+    }
     inline bool dontShowAgain = false;
     inline bool preferencesLoaded = false;
     inline bool initialized = false;
@@ -36,14 +44,27 @@ namespace AudioBackend
     inline void LoadPreferences()
     {
         FILE* file = std::fopen(PREFERENCES_PATH, "rb");
-        if (!file) return;
-        Preferences prefs = {};
-        const bool valid = std::fread(&prefs, sizeof(prefs), 1, file) == 1;
-        std::fclose(file);
-        if (!valid || prefs.magic != PREFERENCES_MAGIC || prefs.mode > 2) return;
-        preferredMode = static_cast<Mode>(prefs.mode);
-        dontShowAgain = prefs.dontShowAgain != 0;
-        preferencesLoaded = true;
+        if (file)
+        {
+            Preferences prefs = {};
+            const bool valid = std::fread(&prefs, sizeof(prefs), 1, file) == 1;
+            std::fclose(file);
+            if (valid && prefs.magic == PREFERENCES_MAGIC && prefs.mode <= 2)
+            {
+                preferredMode = static_cast<Mode>(prefs.mode);
+                dontShowAgain = prefs.dontShowAgain != 0;
+                preferencesLoaded = true;
+            }
+        }
+
+        // Migrate an old OpenDSP preference safely on Original 3DS/2DS.
+        if (!OpenDSPSupported() && preferredMode == Mode::OpenDSP)
+        {
+            preferredMode = FirmwareDumpExists() ? Mode::FirmwareDump : Mode::Disabled;
+            dontShowAgain = false;
+            preferencesLoaded = true;
+            SavePreferences();
+        }
     }
 
     inline void SavePreferences()
@@ -59,6 +80,8 @@ namespace AudioBackend
 
     inline void SetMode(Mode mode, bool save = true)
     {
+        if (mode == Mode::OpenDSP && !OpenDSPSupported())
+            mode = FirmwareDumpExists() ? Mode::FirmwareDump : Mode::Disabled;
         selectedMode = mode;
         preferredMode = mode;
         preferencesLoaded = true;
@@ -67,6 +90,8 @@ namespace AudioBackend
 
     inline void SetPreferredMode(Mode mode)
     {
+        if (mode == Mode::OpenDSP && !OpenDSPSupported())
+            mode = FirmwareDumpExists() ? Mode::FirmwareDump : Mode::Disabled;
         preferredMode = mode;
         preferencesLoaded = true;
         SavePreferences();
@@ -95,6 +120,8 @@ namespace AudioBackend
     {
         if (initialized) return true;
         if (selectedMode == Mode::Disabled) return false;
+        if (selectedMode == Mode::OpenDSP && !OpenDSPSupported())
+            return false;
         const Result result = selectedMode == Mode::OpenDSP ? opendspInit() : ndspInit();
         initialized = R_SUCCEEDED(result);
         return initialized;
