@@ -3825,7 +3825,9 @@ namespace
         {
             UI::DrawText("Audio method", 18, 62, 0.42f, colors.muted);
             const AudioBackend::Mode mode = AudioBackend::PreferredMode();
-            const char* modeName = mode == AudioBackend::Mode::OpenDSP ? "OpenDSP [RECOMMENDED]" :
+            const bool openDspSupported = AudioBackend::OpenDSPSupported();
+            const char* modeName = mode == AudioBackend::Mode::OpenDSP ?
+                (openDspSupported ? "OpenDSP [RECOMMENDED]" : "OpenDSP [UNAVAILABLE ON O3DS]") :
                 mode == AudioBackend::Mode::FirmwareDump ? "DSP dump [ALTERNATIVE]" :
                     "No sound [NOT RECOMMENDED]";
             UI::DrawText(modeName, 18, 82, 0.49f, settingsItem == 0 ? colors.accentDark : colors.ink);
@@ -3833,7 +3835,9 @@ namespace
             UI::DrawText("Don't show audio setup at boot", 18, 143, 0.46f, colors.muted);
             UI::DrawText(AudioBackend::DontShowAgain() ? "On" : "Off", 18, 162, 0.50f,
                 settingsItem == 1 ? colors.accentDark : colors.ink);
-            UI::DrawText("OpenDSP is easier to set up and supports built-in MP3/Ogg.", 18, 187, 0.36f, colors.muted);
+            UI::DrawText(openDspSupported ?
+                "OpenDSP is easier to set up and supports built-in MP3/Ogg." :
+                "OpenDSP is temporarily disabled on Original 3DS.", 18, 187, 0.36f, colors.muted);
             UI::DrawText("DSP dump is an alternative using dspfirm.cdc.", 18, 203, 0.36f, colors.muted);
             UI::DrawText("A / LEFT / RIGHT  Change   B Back", 18, 223, 0.38f, colors.accentDark);
         }
@@ -4490,7 +4494,13 @@ namespace Modules
                 {
                     if (settingsItem == 0)
                     {
-                        const unsigned next = (static_cast<unsigned>(AudioBackend::PreferredMode()) + 1) % 3;
+                        unsigned next = (static_cast<unsigned>(AudioBackend::PreferredMode()) + 1) % 3;
+                        if (!AudioBackend::OpenDSPSupported() && next == 1 &&
+                            AudioBackend::PreferredMode() == AudioBackend::Mode::Disabled)
+                            next = 2;
+                        if (!AudioBackend::OpenDSPSupported() && next == 1 &&
+                            AudioBackend::PreferredMode() == AudioBackend::Mode::FirmwareDump)
+                            next = 2;
                         const AudioBackend::Mode nextMode = static_cast<AudioBackend::Mode>(next);
                         UI::DrawLoadingScreen("Console audio", nextMode == AudioBackend::Mode::OpenDSP ?
                             "Selecting recommended OpenDSP" : nextMode == AudioBackend::Mode::FirmwareDump ?
