@@ -1,12 +1,20 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.6.0-beta.2`
-**Status:** Beta 0.6-2 development build; dynamic YACM directory listings with configurable limits; rounded shared UI; physical hardware validation pending
+**Current version:** `0.6.0-beta.4`
+**Status:** Beta 0.6-4 development build; CIA install service fix; Store variant selection and catalog/queue menus; expanded GodMode9 Help; physical hardware validation pending
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
 3DS Multipurpose Loader is a planned collection of utilities for Nintendo 3DS. It is designed around a two-screen interface inspired by the Nintendo 3DS and DSi menus. It is not intended to replace the system HOME Menu.
 
 ## Current build status
+
+### Beta 4 updates
+
+- CIA installation now initializes the AM service for each install path, including the updater, and reports file-read/write failures with more detail.
+- Store entries expose available direct CIA and 3DSX variants in an option picker instead of a global Y-button format switch.
+- Added a Store hub for browsing catalog entries, switching between saved catalogs, viewing the download queue, and adding a catalog URL.
+- Help now has page dots and expanded offline GodMode9 walkthroughs for cartridge dumps and NAND backups.
+- UniStore multi-step release/archive scripts are listed but not executed yet; direct HTTPS CIA/3DSX downloads are supported.
 
 The current development build contains:
 
