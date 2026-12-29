@@ -4049,14 +4049,32 @@ namespace
         }
         else if (musicTheme == 2)
         {
-            background = C2D_Color32(31, 22, 14, 255);
-            ink = C2D_Color32(255, 240, 210, 255);
-            muted = C2D_Color32(190, 160, 125, 255);
-            accent = C2D_Color32(255, 175, 75, 255);
+            background = C2D_Color32(232, 235, 240, 255);
+            ink = C2D_Color32(28, 32, 39, 255);
+            muted = C2D_Color32(105, 112, 123, 255);
+            accent = C2D_Color32(45, 115, 205, 255);
+        }
+        else if (musicTheme == 3)
+        {
+            background = C2D_Color32(42, 28, 20, 255);
+            ink = C2D_Color32(255, 237, 205, 255);
+            muted = C2D_Color32(190, 158, 119, 255);
+            accent = C2D_Color32(255, 169, 73, 255);
+        }
+        else if (musicTheme == 4)
+        {
+            background = C2D_Color32(20, 43, 68, 255);
+            ink = C2D_Color32(240, 248, 255, 255);
+            muted = C2D_Color32(145, 185, 210, 255);
+            accent = C2D_Color32(75, 205, 225, 255);
         }
         UI::FillRect(0, 0, 320, 240, background);
-        UI::DrawText(musicTheme == 0 ? "Music library" :
-            (musicTheme == 1 ? "Music / Midnight" : "Music / Warm"), 18, 18, 0.70f, ink);
+        const char* skinName = musicTheme == 0 ? "Default" :
+            (musicTheme == 1 ? "PSP" : (musicTheme == 2 ? "iPod" :
+            (musicTheme == 3 ? "Cassette" : "DS")));
+        char heading[48] = {};
+        std::snprintf(heading, sizeof(heading), "Music / %s", skinName);
+        UI::DrawText(heading, 18, 18, 0.70f, ink);
         UI::DrawText("SD:/3ds/3DSML/music and subfolders", 18, 46, 0.42f, accent);
         UI::DrawText("A Play  Y Queue  X Favorite  L Pause  R Shuffle", 8, 211, 0.29f, muted);
         UI::DrawText("SELECT Repeat  START Queue  LEFT/RIGHT Volume", 8, 225, 0.27f, muted);
@@ -5586,7 +5604,7 @@ namespace Modules
                 musicCurrentPath[0] = 0;
             }
             if (touchPressed && touch.py < 48)
-                musicTheme = (musicTheme + 1) % 3;
+                musicTheme = (musicTheme + 1) % 5;
             if (touchPressed && musicQueueOpen && touch.py >= 92 && touch.py < 190)
             {
                 const int candidate = (static_cast<int>(touch.py) - 92) / 13;
