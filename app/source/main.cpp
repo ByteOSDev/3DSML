@@ -259,6 +259,42 @@ int main(int, char**)
         else if (touchReleased)
             touch = lastTouch;
 
+        // Popups on the launcher use the same vertical swipe-to-scroll
+        // behavior as module popups.
+        static bool popupTouchTracking = false;
+        static int popupTouchLastY = 0;
+        static int popupSwipeAccumY = 0;
+        u32 popupNavigationPressed = pressed;
+        if (UI::PopupVisible() && touchDown)
+        {
+            if (!popupTouchTracking)
+            {
+                popupTouchTracking = true;
+                popupTouchLastY = touch.py;
+                popupSwipeAccumY = 0;
+            }
+            else
+            {
+                popupSwipeAccumY += touch.py - popupTouchLastY;
+                popupTouchLastY = touch.py;
+                if (popupSwipeAccumY <= -18)
+                {
+                    popupNavigationPressed |= KEY_CPAD_DOWN;
+                    popupSwipeAccumY += 18;
+                }
+                else if (popupSwipeAccumY >= 18)
+                {
+                    popupNavigationPressed |= KEY_CPAD_UP;
+                    popupSwipeAccumY -= 18;
+                }
+            }
+        }
+        else if (!touchDown)
+        {
+            popupTouchTracking = false;
+            popupSwipeAccumY = 0;
+        }
+
         // Let START leave any open module before update prompts or popups
         // consume the same button. The install routine remains atomic/cancellable
         // and is allowed to finish before returning to the launcher.
@@ -321,8 +357,8 @@ int main(int, char**)
             const bool popupWasVisible = UI::PopupVisible();
             if (popupWasVisible)
             {
-                if (pressed & (KEY_UP | KEY_CPAD_UP)) UI::ScrollPopup(-4);
-                if (pressed & (KEY_DOWN | KEY_CPAD_DOWN)) UI::ScrollPopup(4);
+                if (popupNavigationPressed & (KEY_UP | KEY_CPAD_UP)) UI::ScrollPopup(-4);
+                if (popupNavigationPressed & (KEY_DOWN | KEY_CPAD_DOWN)) UI::ScrollPopup(4);
                 if (pressed & (KEY_A | KEY_B))
                     UI::DismissPopup();
             }
