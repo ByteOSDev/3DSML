@@ -815,4 +815,4 @@ This section records the initial development history; it is not a list of separa
 - Vertical and horizontal swipes navigate module lists and tabs through their existing directional controls. The Notes drawing canvas keeps exclusive ownership of touch input so drawing strokes are not converted into navigation.
 - Added touchscreen controls to Updater and Network repair actions, including update prompts and the repair help pages.
 - Added swipe scrolling for launcher diagnostic popups.
-- These input changes are pending CI compilation and still need physical Original 3DS touch testing.
+- GitHub Actions clean build, 3DSX build, CIA packaging, output verification, and artifact upload all passed for source commit `7b4afeea6dd45df40c8dc271e7f977b1893a88ac` (run [52435023949](https://github.com/ByteOSDev/3DSML/actions/runs/52435023949)). Physical Original 3DS touch testing is still required.
