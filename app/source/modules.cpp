@@ -2759,7 +2759,7 @@ namespace
         const u32 block = static_cast<u32>(wavChannels) * 2;
         const u32 step = wavDataSize / 10;
         const u32 current = static_cast<u32>(
-            reinterpret_cast<u8*>(wavBuffer.data_vaddr) - (wavAllocation + wavDataOffset));
+            reinterpret_cast<const u8*>(wavBuffer.data_vaddr) - (wavAllocation + wavDataOffset));
         u32 target = forward ? current + step : (current > step ? current - step : 0);
         if (target >= wavDataSize) target = wavDataSize > block ? wavDataSize - block : 0;
         target -= target % block;
@@ -2814,17 +2814,6 @@ namespace
         if (!dot) return false;
         return std::strcmp(dot, ".mp3") == 0 || std::strcmp(dot, ".MP3") == 0 ||
             std::strcmp(dot, ".aac") == 0 || std::strcmp(dot, ".AAC") == 0 ||
-            std::strcmp(dot, ".wav") == 0 || std::strcmp(dot, ".WAV") == 0 ||
-            std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0 ||
-            std::strcmp(dot, ".bcstm") == 0 || std::strcmp(dot, ".BCSTM") == 0;
-    }
-
-    bool HasAudioExtension(const char* name)
-    {
-        const char* dot = std::strrchr(name, '.');
-        if (!dot)
-            return false;
-        return std::strcmp(dot, ".mp3") == 0 || std::strcmp(dot, ".MP3") == 0 ||
             std::strcmp(dot, ".wav") == 0 || std::strcmp(dot, ".WAV") == 0 ||
             std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0 ||
             std::strcmp(dot, ".bcstm") == 0 || std::strcmp(dot, ".BCSTM") == 0;
