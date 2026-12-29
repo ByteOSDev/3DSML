@@ -451,6 +451,10 @@ namespace UI
     void Shutdown()
     {
         ReleaseImportedTextures();
+        if (musicArtworkReady) C3D_TexDelete(&musicArtworkTexture);
+        musicArtworkTexture = {};
+        musicArtworkReady = false;
+        musicArtworkPath[0] = 0;
         if (previewReady) C3D_TexDelete(&previewTexture);
         previewTexture = {};
         previewReady = false;
