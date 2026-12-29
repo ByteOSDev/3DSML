@@ -1,5 +1,13 @@
 ## 0.6.0 Beta 9 — v0.6.0-beta.9
 
+### Beta 9 music UI and artwork follow-up
+- Limited the music list to seven visible rows so it no longer overlaps playback status and control hints.
+- Added a larger animated marquee for long track titles on the top screen and centered the cover-art panel within its right-side area.
+- Increased bottom-screen music control hint text size.
+- Added ID3v2.2 `PIC` frame extraction alongside ID3v2.3/v2.4 `APIC`, supporting older MP3-embedded album art without a separate `cover.png`.
+- Replaced the missing-cover filename message with a neutral embedded-artwork label.
+
+
 ### Music audio setup prompts
 
 - Opening Music with no selected audio backend now shows an audio setup popup.
