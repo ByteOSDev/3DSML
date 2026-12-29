@@ -31,9 +31,9 @@ CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 CXXFLAGS += -DTHREEDSML_VERSION=\"$(PROJECT_VERSION)\"
 ASFLAGS := -g $(ARCH)
 LDFLAGS = -specs=3dsx.specs -g $(ARCH)
-LIBS := -lopendsp -lcitro2d -lcitro3d -lcurl -lmbedtls -lmbedx509 -lmbedcrypto -larchive -llz4 -lzstd -lbz2 -llzma -lz -lctru -lm
+LIBS := -lopendsp -lcitro2d -lcitro3d -lcurl -lmbedtls -lmbedx509 -lmbedcrypto -larchive -llz4 -lzstd -lbz2 -llzma -lz -ljpeg -lctru -lm
 
-# OpenDSP builds its bundled MP3 and Ogg/Vorbis decoders as part of the pinned
+# JPEG covers use devkitPro's libjpeg-turbo port.\n# OpenDSP builds its bundled MP3 and Ogg/Vorbis decoders as part of the pinned
 # library build. No separately installed compressed-audio decoder ports are needed.
 
 # Use explicit devkitPro library paths instead of relying on CTRULIB.
