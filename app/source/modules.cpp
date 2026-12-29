@@ -4382,6 +4382,12 @@ namespace Modules
             if (ndspReady && wavBuffer.status == NDSP_WAVE_BUF_DONE && musicCurrentPath[0])
             {
                 ndspReady = false;
+                if (musicRepeatMode != 2) musicCurrentPath[0] = 0;
+                AdvanceMusic();
+            }
+            if (AudioDecoder::IsFinished() && musicCurrentPath[0])
+            {
+                if (musicRepeatMode != 2) musicCurrentPath[0] = 0;
                 AdvanceMusic();
             }
             DrawMusic(colors);
