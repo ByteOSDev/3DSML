@@ -10,6 +10,8 @@
 #include <cstring>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <jpeglib.h>
+#include <setjmp.h>
 
 namespace
 {
@@ -174,8 +176,163 @@ namespace
     }
 }
 
+namespace
+{
+    struct JpegFailure
+    {
+        jpeg_error_mgr base;
+        jmp_buf jump;
+    };
+
+    void JpegFail(j_common_ptr common)
+    {
+        JpegFailure* error = reinterpret_cast<JpegFailure*>(common->err);
+        longjmp(error->jump, 1);
+    }
+}
+
 namespace ThemeAssets
 {
+    bool ConvertImageToRgb565(const char* imagePath, const char* outputPath,
+        unsigned targetWidth, unsigned targetHeight, bool contain,
+        char* error, unsigned errorSize)
+    {
+        if (!imagePath || !outputPath || !targetWidth || !targetHeight ||
+            targetWidth > 512 || targetHeight > 256)
+        {
+            SetError(error, errorSize, "Invalid image conversion dimensions");
+            return false;
+        }
+        FILE* input = std::fopen(imagePath, "rb");
+        if (!input)
+        {
+            SetError(error, errorSize, "Could not open cover image");
+            return false;
+        }
+        unsigned char signature[8] = {};
+        const size_t got = std::fread(signature, 1, sizeof(signature), input);
+        std::rewind(input);
+        static const unsigned char png[8] = {137,80,78,71,13,10,26,10};
+        if (got == sizeof(png) && std::memcmp(signature, png, sizeof(png)) == 0)
+        {
+            std::fclose(input);
+            return ConvertPngToRgb565(imagePath, outputPath, targetWidth,
+                targetHeight, contain, error, errorSize);
+        }
+
+        jpeg_decompress_struct decoder = {};
+        JpegFailure failure = {};
+        decoder.err = jpeg_std_error(&failure.base);
+        failure.base.error_exit = JpegFail;
+        if (setjmp(failure.jump))
+        {
+            jpeg_destroy_decompress(&decoder);
+            std::fclose(input);
+            std::remove(outputPath);
+            SetError(error, errorSize, "JPEG cover could not be decoded");
+            return false;
+        }
+        jpeg_create_decompress(&decoder);
+        jpeg_stdio_src(&decoder, input);
+        if (jpeg_read_header(&decoder, TRUE) != JPEG_HEADER_OK)
+        {
+            jpeg_destroy_decompress(&decoder);
+            std::fclose(input);
+            SetError(error, errorSize, "Invalid JPEG cover");
+            return false;
+        }
+        decoder.out_color_space = JCS_RGB;
+        jpeg_start_decompress(&decoder);
+        const unsigned sourceWidth = decoder.output_width;
+        const unsigned sourceHeight = decoder.output_height;
+        if (!sourceWidth || !sourceHeight || sourceWidth > 4096 || sourceHeight > 4096 ||
+            decoder.output_components != 3)
+        {
+            jpeg_destroy_decompress(&decoder);
+            std::fclose(input);
+            SetError(error, errorSize, "JPEG dimensions are unsupported");
+            return false;
+        }
+        unsigned drawWidth = targetWidth, drawHeight = targetHeight;
+        if (contain)
+        {
+            const float scaleX = static_cast<float>(targetWidth) / sourceWidth;
+            const float scaleY = static_cast<float>(targetHeight) / sourceHeight;
+            const float scale = scaleX < scaleY ? scaleX : scaleY;
+            drawWidth = static_cast<unsigned>(sourceWidth * scale);
+            drawHeight = static_cast<unsigned>(sourceHeight * scale);
+            if (!drawWidth) drawWidth = 1;
+            if (!drawHeight) drawHeight = 1;
+        }
+        const unsigned left = (targetWidth - drawWidth) / 2;
+        const unsigned top = (targetHeight - drawHeight) / 2;
+        unsigned char* scanline = static_cast<unsigned char*>(
+            std::malloc(static_cast<size_t>(sourceWidth) * 3));
+        if (!scanline)
+        {
+            jpeg_destroy_decompress(&decoder);
+            std::fclose(input);
+            SetError(error, errorSize, "Not enough memory for JPEG cover");
+            return false;
+        }
+        FILE* output = std::fopen(outputPath, "wb");
+        if (!output)
+        {
+            std::free(scanline);
+            jpeg_destroy_decompress(&decoder);
+            std::fclose(input);
+            SetError(error, errorSize, "Could not write cover image");
+            return false;
+        }
+        unsigned sourceRow = 0;
+        unsigned char row[512 * 2] = {};
+        bool success = true;
+        for (unsigned y = 0; y < targetHeight && success; ++y)
+        {
+            std::memset(row, 0, targetWidth * 2);
+            if (y >= top && y < top + drawHeight)
+            {
+                const unsigned wanted = static_cast<unsigned>(
+                    (static_cast<unsigned long long>(y - top) * sourceHeight) / drawHeight);
+                while (sourceRow <= wanted && decoder.output_scanline < decoder.output_height)
+                {
+                    JSAMPROW ptr = scanline;
+                    if (jpeg_read_scanlines(&decoder, &ptr, 1) != 1) break;
+                    ++sourceRow;
+                }
+                if (sourceRow <= wanted) { success = false; break; }
+                for (unsigned x = 0; x < drawWidth; ++x)
+                {
+                    const unsigned sx = static_cast<unsigned>(
+                        (static_cast<unsigned long long>(x) * sourceWidth) / drawWidth);
+                    const unsigned char* rgb = scanline + sx * 3;
+                    const unsigned short pixel = static_cast<unsigned short>(
+                        ((rgb[0] >> 3) << 11) | ((rgb[1] >> 2) << 5) | (rgb[2] >> 3));
+                    const unsigned dx = left + x;
+                    row[dx * 2] = static_cast<unsigned char>(pixel & 255);
+                    row[dx * 2 + 1] = static_cast<unsigned char>(pixel >> 8);
+                }
+            }
+            success = std::fwrite(row, 2, targetWidth, output) == targetWidth;
+        }
+        while (decoder.output_scanline < decoder.output_height)
+        {
+            JSAMPROW ptr = scanline;
+            if (jpeg_read_scanlines(&decoder, &ptr, 1) != 1) break;
+        }
+        jpeg_finish_decompress(&decoder);
+        jpeg_destroy_decompress(&decoder);
+        std::free(scanline);
+        std::fclose(input);
+        if (std::fclose(output) != 0) success = false;
+        if (!success)
+        {
+            std::remove(outputPath);
+            SetError(error, errorSize, "Could not convert JPEG cover");
+        }
+        return success;
+    }
+
     bool ConvertPngToRgb565(const char* pngPath, const char* outputPath,
         unsigned targetWidth, unsigned targetHeight, bool contain,
         char* error, unsigned errorSize)
