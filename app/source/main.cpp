@@ -247,10 +247,17 @@ int main(int, char**)
         }
 
         touchPosition touch = {};
+        static touchPosition lastTouch = {};
         const bool touchDown = (held & KEY_TOUCH) != 0;
         const bool touchPressed = (pressed & KEY_TOUCH) != 0;
+        const bool touchReleased = (hidKeysUp() & KEY_TOUCH) != 0;
         if (touchDown)
+        {
             hidTouchRead(&touch);
+            lastTouch = touch;
+        }
+        else if (touchReleased)
+            touch = lastTouch;
 
         // Let START leave any open module before update prompts or popups
         // consume the same button. The install routine remains atomic/cancellable
@@ -320,10 +327,10 @@ int main(int, char**)
                     UI::DismissPopup();
             }
             else
-                selected = Launcher::Update(pressed, held, touchPressed, touch);
+                selected = Launcher::Update(pressed, held, touchPressed, touchDown, touch);
 
             if (!popupWasVisible &&
-                ((pressed & KEY_A) || (touchPressed && Launcher::TouchHitApp(touch))))
+                ((pressed & KEY_A) || (touchReleased && Launcher::TouchHitApp(touch))))
             {
                 if (selected == Launcher::App::Power)
                     UI::DrawLoadingScreen("Power options", "Opening the power menu");
