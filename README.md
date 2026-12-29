@@ -16,7 +16,7 @@
 - Added volume adjustment for WAV and OpenDSP streams, plus 10% seeking for PCM WAV and seek-capable OpenDSP formats.
 - Added a richer metadata view for common ID3, Vorbis-comment, RIFF INFO, and M4A tags, including track/disc, composer, comment, codec, duration, and audio properties where available.
 - Added embedded PNG/JPEG album art for MP3, FLAC, Ogg/Opus, and M4A, plus external folder artwork lookup.
-- Added AAC-LC M4A playback by demuxing its audio samples into a temporary ADTS stream; the source file is unchanged.
+- Added AAC-LC M4A playback by demuxing its audio samples into a temporary ADTS stream; New 3DS uses OpenDSP, while Original 3DS uses the ARM11 AAC decoder with DSP-dump audio output. The source file is unchanged.
 - Retained ADTS AAC, Ogg Opus, OPUZ, and MSU-1 playback alongside WAV, BCSTM, and MP3.
 - Music files are scanned from `sdmc:/3ds/3DSML/music/`, including subfolders.
 
