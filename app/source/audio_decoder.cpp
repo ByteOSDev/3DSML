@@ -176,6 +176,7 @@ namespace AudioDecoder
 
     void Stop()
     {
+        playbackFinished = false;
         BCSTMStream::Stop();
         if (compressedStream)
             CloseCompressedStream();
