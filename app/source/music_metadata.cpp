@@ -350,6 +350,96 @@ namespace
         std::free(data);
     }
 
+    int Base64Value(unsigned char c)
+    {
+        if(c>='A'&&c<='Z')return c-'A';
+        if(c>='a'&&c<='z')return c-'a'+26;
+        if(c>='0'&&c<='9')return c-'0'+52;
+        if(c=='+')return 62;
+        if(c=='/')return 63;
+        return -1;
+    }
+
+    size_t DecodeBase64(const char* input,size_t length,unsigned char* output,size_t capacity)
+    {
+        unsigned accumulator=0,bits=0;
+        size_t written=0;
+        for(size_t i=0;i<length;++i)
+        {
+            if(input[i]=='=')break;
+            const int value=Base64Value(static_cast<unsigned char>(input[i]));
+            if(value<0)return 0;
+            accumulator=(accumulator<<6)|static_cast<unsigned>(value);
+            bits+=6;
+            if(bits>=8)
+            {
+                bits-=8;
+                if(written>=capacity)return 0;
+                output[written++]=static_cast<unsigned char>((accumulator>>bits)&255u);
+            }
+        }
+        return written;
+    }
+
+    bool ExtractFlacPictureBlock(const unsigned char* block,size_t length,const char* outputPath)
+    {
+        if(!block||length<32)return false;
+        size_t p=4;
+        const unsigned mime=Be32(block+p);p+=4;
+        if(mime>length-p)return false;
+        p+=mime;
+        if(p+4>length)return false;
+        const unsigned description=Be32(block+p);p+=4;
+        if(description>length-p)return false;
+        p+=description;
+        if(p+20>length)return false;
+        p+=16;
+        const unsigned image=Be32(block+p);p+=4;
+        if(image>length-p)return false;
+        return SaveImage(block+p,image,outputPath);
+    }
+
+    bool ExtractOggCommentCover(const unsigned char* packet,size_t length,const char* outputPath)
+    {
+        if(!packet||length<8)return false;
+        const unsigned vendor=Le32(packet);
+        if(vendor>length-8)return false;
+        size_t p=4+vendor;
+        if(p+4>length)return false;
+        const unsigned count=Le32(packet+p);p+=4;
+        if(count>2048)return false;
+        unsigned char* decoded=static_cast<unsigned char*>(std::malloc(2*1024*1024));
+        if(!decoded)return false;
+        bool found=false;
+        for(unsigned i=0;i<count&&p+4<=length;++i)
+        {
+            const unsigned n=Le32(packet+p);p+=4;
+            if(!n||n>length-p)break;
+            const unsigned char* equals=static_cast<const unsigned char*>(
+                std::memchr(packet+p,'=',n));
+            if(equals)
+            {
+                const size_t key=static_cast<size_t>(equals-(packet+p));
+                const char* value=reinterpret_cast<const char*>(equals+1);
+                const size_t valueLength=n-key-1;
+                if(key==21&&!std::memcmp(packet+p,"METADATA_BLOCK_PICTURE",21))
+                {
+                    const size_t decodedSize=DecodeBase64(value,valueLength,decoded,2*1024*1024);
+                    found=decodedSize&&ExtractFlacPictureBlock(decoded,decodedSize,outputPath);
+                }
+                else if(key==8&&!std::memcmp(packet+p,"COVERART",8))
+                {
+                    const size_t decodedSize=DecodeBase64(value,valueLength,decoded,2*1024*1024);
+                    found=decodedSize&&SaveImage(decoded,decodedSize,outputPath);
+                }
+            }
+            p+=n;
+            if(found)break;
+        }
+        std::free(decoded);
+        return found;
+    }
+
     bool SaveImage(const unsigned char* data, size_t size, const char* path)
     {
         const bool png = data && size >= 8 && std::memcmp(data,pngSignature,8) == 0;
@@ -457,6 +547,16 @@ namespace MusicMetadata
         if(!data){std::fclose(f);return false;}
         const size_t n=std::fread(data,1,2*1024*1024,f);
         bool ok=ExtractId3Cover(data,n,outputPath);
+        if(!ok && n>=4 && !std::memcmp(data,"OggS",4))
+        {
+            for(size_t p=0;p+8<n;++p)
+            {
+                if(!std::memcmp(data+p,"OpusTags",8))
+                    { ok=ExtractOggCommentCover(data+p+8,n-p-8,outputPath); if(ok)break; }
+                else if(p+7<n && data[p]==3 && !std::memcmp(data+p+1,"vorbis",6))
+                    { ok=ExtractOggCommentCover(data+p+7,n-p-7,outputPath); if(ok)break; }
+            }
+        }
         if(!ok&&n>=4&&!std::memcmp(data,"fLaC",4))
         {
             size_t p=4;
