@@ -143,6 +143,13 @@ namespace Launcher
 
     bool TouchHitApp(const touchPosition& touch)
     {
+        if (launcherTouchDragged)
+        {
+            launcherTouchDragged = false;
+            launcherTouchTracking = false;
+            return false;
+        }
+        launcherTouchTracking = false;
         const Settings::Layout layout = Settings::Current().layout;
         if (layout == Settings::Layout::Regular)
         {
@@ -264,11 +271,6 @@ namespace Launcher
                 const int candidate = first + row * 4 + column;
                 if (column >= 0 && column < 4 && row >= 0 && row < rows && candidate < APP_COUNT) selectedIndex = candidate;
             }
-        }
-        if (!touchDown && !touchPressed)
-        {
-            launcherTouchTracking = false;
-            launcherTouchDragged = false;
         }
         return static_cast<App>(selectedIndex);
     }
