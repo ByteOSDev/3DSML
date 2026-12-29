@@ -7,7 +7,7 @@
 - Added persistent favorites and a recently played list. Favorites and recent history are stored as M3U files inside the 3DSML music folder.
 - Added M3U queue export and startup loading of `playlist.m3u` when the saved queue is empty. Playlist entries must use absolute `sdmc:/` paths.
 - Added volume controls for OpenDSP streams and PCM WAV playback. Added 10% seek steps for PCM WAV and seek-capable OpenDSP formats; MP3/AAC can restart from the beginning only.
-- Added three Music screen appearances: Default, Midnight, and Warm. Tap the Music heading area to cycle them.
+- Added five Music skins: Default, PSP, iPod, Cassette, and DS. Tap the Music heading area to cycle them.
 - Added basic ID3v2 MP3 title and artist display, plus cached album-art rendering from a track folder's `cover.png`, `folder.png`, or `front.png`.
 - Added ADTS AAC, Ogg Opus, OPUZ, and MSU-1 support through the bundled OpenDSP streaming decoder. MP3, Ogg Vorbis/Opus, AAC, OPUZ, and MSU-1 use OpenDSP mode; WAV and BCSTM retain their existing playback paths.
 - Music library scanning now uses `sdmc:/3ds/3DSML/music/` and recursively includes supported files in subfolders.
