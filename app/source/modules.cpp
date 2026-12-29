@@ -2739,7 +2739,10 @@ namespace
     {
         musicEntryCount = 0;
         std::memset(musicEntries, 0, sizeof(musicEntries));
-        ScanMusicDirectory("sdmc:/music", 0);
+        mkdir("sdmc:/3ds", 0777);
+        mkdir("sdmc:/3ds/3DSML", 0777);
+        mkdir("sdmc:/3ds/3DSML/music", 0777);
+        ScanMusicDirectory("sdmc:/3ds/3DSML/music", 0);
 
         // Keep the library stable between refreshes and easy to browse.
         for (int i = 0; i < musicEntryCount; ++i)
@@ -3715,7 +3718,7 @@ namespace
     void DrawMusic(const UI::Palette& colors)
     {
         UI::DrawText("Music library", 18, 18, 0.70f, colors.ink);
-        UI::DrawText("SD:/music and subfolders", 18, 46, 0.42f, colors.accentDark);
+        UI::DrawText("SD:/3ds/3DSML/music and subfolders", 18, 46, 0.42f, colors.accentDark);
         UI::DrawText("A Play   L Pause   Y Stop   X Refresh   B Back", 10, 219, 0.31f, colors.muted);
         for (int i = musicScroll; i < musicEntryCount && i < musicScroll + 9; ++i)
         {
