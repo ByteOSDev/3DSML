@@ -1,6 +1,7 @@
 #include "audio_decoder.hpp"
 #include "audio_backend.hpp"
 #include "bcstm_stream.hpp"
+#include "m4a_adapter.hpp"
 
 #include <3ds.h>
 #include <opendsp/audio.h>
@@ -14,6 +15,7 @@ namespace
     bool closePending = false;
     bool playbackFinished = false;
     char message[96] = "No audio selected";
+    const char* convertedM4aPath = "sdmc:/3ds/3DSML/music/.current-m4a-playback.aac";
 
     void SetMessage(const char* value)
     {
@@ -67,6 +69,21 @@ namespace AudioDecoder
         }
 
         const char* dot = std::strrchr(path, '.');
+        char conversionError[96] = {};
+        const bool m4a = dot && IsExtension(dot, ".m4a", ".M4A");
+        const char* playbackPath = path;
+        if (m4a)
+        {
+            std::remove(convertedM4aPath);
+            if (!M4AAdapter::ConvertToAdts(path, convertedM4aPath,
+                conversionError, sizeof(conversionError)))
+            {
+                SetMessage(conversionError[0] ? conversionError : "M4A conversion failed");
+                return false;
+            }
+            playbackPath = convertedM4aPath;
+            dot = std::strrchr(playbackPath, '.');
+        }
         if (!dot)
         {
             SetMessage("Unknown audio format");
@@ -82,12 +99,6 @@ namespace AudioDecoder
         const bool opus = IsExtension(dot, ".opus", ".OPUS");
         const bool opuz = IsExtension(dot, ".opuz", ".OPUZ");
         const bool msu1 = IsExtension(dot, ".msu", ".MSU");
-        const bool m4a = IsExtension(dot, ".m4a", ".M4A");
-        if (m4a)
-        {
-            SetMessage("M4A/MP4 containers are not supported yet");
-            return false;
-        }
         if (!mp3 && !ogg && !aac && !opus && !opuz && !msu1)
         {
             SetMessage("Unsupported audio format");
@@ -116,12 +127,14 @@ namespace AudioDecoder
         compressedEngineReady = true;
 
         opendspAudioConfig config = OPENDSP_AUDIO_CONFIG_INIT;
-        const Result openResult = opendspAudioOpen(&compressedStream, path, &config);
+        const Result openResult = opendspAudioOpen(&compressedStream, playbackPath, &config);
         if (R_FAILED(openResult) || !compressedStream)
         {
             opendspAudioExit();
             compressedEngineReady = false;
-            SetMessage(mp3 ? "Could not open MP3 file" : "Could not open Ogg Vorbis file");
+            if (m4a) std::remove(convertedM4aPath);
+            SetMessage(m4a ? "Could not open M4A AAC stream" :
+                (mp3 ? "Could not open MP3 file" : "Could not open audio file"));
             return false;
         }
 
@@ -133,9 +146,9 @@ namespace AudioDecoder
             return false;
         }
 
-        SetMessage(mp3 ? "Playing MP3" : (ogg ? "Playing Ogg audio" :
-            (aac ? "Playing ADTS AAC" : (opus ? "Playing Opus" :
-            (opuz ? "Playing OPUZ" : "Playing MSU-1")))));
+        SetMessage(m4a ? "Playing M4A / AAC" : (mp3 ? "Playing MP3" :
+            (ogg ? "Playing Ogg audio" : (aac ? "Playing ADTS AAC" :
+            (opus ? "Playing Opus" : (opuz ? "Playing OPUZ" : "Playing MSU-1"))))));
         return true;
     }
 
@@ -190,6 +203,8 @@ namespace AudioDecoder
             opendspAudioExit();
             compressedEngineReady = false;
         }
+        if (!compressedStream && !closePending)
+            std::remove(convertedM4aPath);
     }
 
     void Shutdown()
