@@ -95,8 +95,30 @@ namespace
         else if (!std::strcmp(id,"TRCK")) TextValue(m->track,sizeof(m->track),data,size);
         else if (!std::strcmp(id,"TPOS")) TextValue(m->disc,sizeof(m->disc),data,size);
         else if (!std::strcmp(id,"TCOM")) TextValue(m->composer,sizeof(m->composer),data,size);
-        else if (!std::strcmp(id,"COMM") && size > 4)
-            TextValue(m->comment,sizeof(m->comment),data + 4,size - 4);
+        else if (!std::strcmp(id,"COMM") && size > 5)
+        {
+            const unsigned encoding = data[0];
+            size_t offset = 4;
+            if (encoding == 0 || encoding == 3)
+            {
+                while (offset < size && data[offset]) ++offset;
+                if (offset < size) ++offset;
+            }
+            else
+            {
+                while (offset + 1 < size && (data[offset] || data[offset + 1])) offset += 2;
+                if (offset + 1 < size) offset += 2;
+            }
+            if (offset < size)
+            {
+                unsigned char text[256] = {};
+                const size_t copy = size - offset < sizeof(text) - 1 ?
+                    size - offset : sizeof(text) - 1;
+                text[0] = static_cast<unsigned char>(encoding);
+                std::memcpy(text + 1, data + offset, copy);
+                TextValue(m->comment, sizeof(m->comment), text, copy + 1);
+            }
+        }
     }
 
     void ParseId3(const unsigned char* bytes, size_t length, MusicMetadata::Track* m)
@@ -182,6 +204,11 @@ namespace
         unsigned char* data = static_cast<unsigned char*>(std::malloc(2*1024*1024));
         if (!data) {std::fclose(f);return;}
         const size_t n = std::fread(data,1,2*1024*1024,f);
+        unsigned char id3v1[128] = {};
+        bool hasId3v1 = false;
+        if (std::fseek(f, -128, SEEK_END) == 0)
+            hasId3v1 = std::fread(id3v1, 1, sizeof(id3v1), f) == sizeof(id3v1) &&
+                !std::memcmp(id3v1, "TAG", 3);
         std::fclose(f);
         if (n >= 10 && !std::memcmp(data,"ID3",3))
         {
@@ -250,6 +277,25 @@ namespace
                     }
                 }
                 i+=8+len+(len&1u);
+            }
+        }
+        if (hasId3v1)
+        {
+            if (!m->title[0]) Copy(m->title,sizeof(m->title),
+                reinterpret_cast<const char*>(id3v1+3),30);
+            if (!m->artist[0]) Copy(m->artist,sizeof(m->artist),
+                reinterpret_cast<const char*>(id3v1+33),30);
+            if (!m->album[0]) Copy(m->album,sizeof(m->album),
+                reinterpret_cast<const char*>(id3v1+63),30);
+            if (!m->year[0]) Copy(m->year,sizeof(m->year),
+                reinterpret_cast<const char*>(id3v1+93),4);
+            if (!m->comment[0]) Copy(m->comment,sizeof(m->comment),
+                reinterpret_cast<const char*>(id3v1+97),28);
+            if (!m->genre[0])
+            {
+                char genre[8] = {};
+                std::snprintf(genre,sizeof(genre),"%u",id3v1[127]);
+                std::snprintf(m->genre,sizeof(m->genre),"ID3v1 genre %s",genre);
             }
         }
         std::free(data);
