@@ -811,11 +811,11 @@ namespace Settings
         return true;
     }
 
-    bool DownloadLatestUpdate()
+    static bool DownloadReleaseBuild(const char* releaseTag)
     {
-        if (latestTag[0] == 0 && !CheckForUpdates())
+        if (!releaseTag || !releaseTag[0])
             return false;
-
+        std::snprintf(latestTag, sizeof(latestTag), "%s", releaseTag);
         mkdir("sdmc:/3ds/3DSML", 0777);
         mkdir("sdmc:/3ds/3DSML/updates", 0777);
         char url[192] = {};
@@ -867,13 +867,50 @@ namespace Settings
             std::snprintf(updateMessage, sizeof(updateMessage), "CIA downloaded; ready to install");
         }
         else if (sink.cancelled)
-            std::snprintf(updateMessage, sizeof(updateMessage), "Update download cancelled; partial file removed");
+            std::snprintf(updateMessage, sizeof(updateMessage), "Download cancelled; partial file removed");
         else if (sink.writeFailed)
             std::snprintf(updateMessage, sizeof(updateMessage), "SD card write failed; partial file removed");
         else
             HttpClient::FormatError(updateMessage, sizeof(updateMessage),
                 diagnostics, state.extensiveErrors);
         return success;
+    }
+
+    bool DownloadLatestUpdate()
+    {
+        if (latestTag[0] == 0 && !CheckForUpdates())
+            return false;
+        char selectedTag[32] = {};
+        std::snprintf(selectedTag, sizeof(selectedTag), "%s", latestTag);
+        return DownloadReleaseBuild(selectedTag);
+    }
+
+    bool DownloadCurrentVersionBuild()
+    {
+        char normalized[48] = {};
+        if (!NormalizeVersion(CURRENT_VERSION, normalized, sizeof(normalized)))
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage), "Cannot identify current release version");
+            return false;
+        }
+
+        unsigned major = 0, minor = 0, patch = 0, beta = 0;
+        int consumed = 0;
+        char currentTag[32] = {};
+        if (std::sscanf(normalized, "%u.%u.%u-beta.%u%n",
+            &major, &minor, &patch, &beta, &consumed) == 4 && normalized[consumed] == '\0')
+            std::snprintf(currentTag, sizeof(currentTag), "b%u.%u_%u", major, minor, beta);
+        else if (std::sscanf(normalized, "%u.%u.%u%n",
+            &major, &minor, &patch, &consumed) == 3 && normalized[consumed] == '\0')
+            std::snprintf(currentTag, sizeof(currentTag), "v%u.%u.%u", major, minor, patch);
+        else
+        {
+            std::snprintf(updateMessage, sizeof(updateMessage), "Unsupported current version format");
+            return false;
+        }
+
+        std::snprintf(updateMessage, sizeof(updateMessage), "Downloading latest build for %s", currentTag);
+        return DownloadReleaseBuild(currentTag);
     }
 
     const char* UpdateFilePath() { return latestUpdatePath; }
