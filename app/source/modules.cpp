@@ -93,6 +93,7 @@ namespace
     bool settingsResetConfirm = false;
     int updaterSelection = 0;
     bool updatePrompt = false;
+    bool reinstallPrompt = false;
     bool updateRestartPrompt = false;
     bool networkRepairOpen = false;
     bool networkRepairChecked = false;
@@ -4058,13 +4059,14 @@ namespace Modules
                 return;
             }
             UI::DrawText("Updater", 18, 12, 0.68f, colors.ink);
-            UI::DrawButton("3DSML updates", 12, 43, 296, updaterSelection == 0);
+            UI::DrawButton("Check for updates", 12, 39, 296, updaterSelection == 0);
+            UI::DrawButton("Reinstall current version", 12, 67, 296, updaterSelection == 1);
             char channelLabel[48] = {};
             std::snprintf(channelLabel, sizeof(channelLabel), "Channel: %s",
                 Settings::UpdateChannelName());
-            UI::DrawButton(channelLabel, 12, 71, 296, updaterSelection == 1);
-            UI::DrawButton("Network repair", 12, 99, 296, updaterSelection == 2);
-            UI::DrawText(Settings::UpdateMessage(), 18, 139, 0.36f, colors.accentDark);
+            UI::DrawButton(channelLabel, 12, 95, 296, updaterSelection == 2);
+            UI::DrawButton("Network repair", 12, 123, 296, updaterSelection == 3);
+            UI::DrawText(Settings::UpdateMessage(), 18, 160, 0.36f, colors.accentDark);
             UI::DrawText("A Select   X Check 3DSML   B Back", 10, 224, 0.32f, colors.muted);
             if (updatePrompt)
             {
@@ -4075,6 +4077,14 @@ namespace Modules
                 UI::DrawText("A Update now", 25, 127, 0.42f, colors.accentDark);
                 UI::DrawText("B Remind me later", 25, 146, 0.42f, colors.ink);
                 UI::DrawText("X Ignore this update", 165, 146, 0.36f, colors.ink);
+            }
+            if (reinstallPrompt)
+            {
+                UI::FillRect(18, 70, 284, 94, colors.line);
+                UI::FillRect(20, 72, 280, 90, colors.panel);
+                UI::DrawText("Reinstall current version?", 32, 82, 0.54f, colors.ink);
+                UI::DrawText("Download the newest build for this beta.", 32, 108, 0.34f, colors.muted);
+                UI::DrawText("A Reinstall   B Cancel", 32, 139, 0.44f, colors.accentDark);
             }
             if (updateRestartPrompt)
             {
@@ -4923,6 +4933,28 @@ namespace Modules
                     updateRestartPrompt = false;
                 return app;
             }
+            if (reinstallPrompt)
+            {
+                if ((pressed & KEY_B) || (touchPressed && touch.py >= 126 && touch.px >= 160))
+                    reinstallPrompt = false;
+                else if ((pressed & KEY_A) ||
+                    (touchPressed && touch.py >= 126 && touch.py < 166 && touch.px < 160))
+                {
+                    reinstallPrompt = false;
+                    UI::DrawLoadingScreen("Updater", "Downloading the current version build");
+                    if (!Settings::DownloadCurrentVersionBuild())
+                        UI::ShowPopup("Reinstall download failed", Settings::UpdateMessage());
+                    else
+                    {
+                        UI::DrawLoadingScreen("Updater", "Reinstalling the downloaded CIA");
+                        if (!InstallDownloadedUpdate())
+                            UI::ShowPopup("Reinstall failed", "The CIA was downloaded but could not be installed. See YACM status.");
+                        else
+                            updateRestartPrompt = true;
+                    }
+                }
+                return app;
+            }
             if (updatePrompt)
             {
                 if ((pressed & KEY_B) || (touchPressed && touch.py >= 126 && touch.px >= 160))
@@ -4950,12 +4982,13 @@ namespace Modules
                 }
                 return app;
             }
-            if (touchPressed && touch.py >= 43 && touch.py < 127)
-                updaterSelection = touch.py < 71 ? 0 : touch.py < 99 ? 1 : 2;
+            if (touchPressed && touch.py >= 39 && touch.py < 151)
+                updaterSelection = (static_cast<int>(touch.py) - 39) / 28;
+            if (updaterSelection > 3) updaterSelection = 3;
             if (pressed & KEY_UP && updaterSelection > 0) --updaterSelection;
-            if (pressed & KEY_DOWN && updaterSelection < 2) ++updaterSelection;
+            if (pressed & KEY_DOWN && updaterSelection < 3) ++updaterSelection;
             const bool updaterSelect = (pressed & KEY_A) ||
-                (touchPressed && touch.py >= 43 && touch.py < 127);
+                (touchPressed && touch.py >= 39 && touch.py < 151);
             if (updaterSelect && updaterSelection == 0)
             {
                 UI::DrawLoadingScreen("Updater", "Checking 3DSML releases");
@@ -4967,8 +5000,10 @@ namespace Modules
                     UI::ShowPopup("No updates found", Settings::UpdateMessage());
             }
             if (updaterSelect && updaterSelection == 1)
-                Settings::ToggleUpdateChannel();
+                reinstallPrompt = true;
             if (updaterSelect && updaterSelection == 2)
+                Settings::ToggleUpdateChannel();
+            if (updaterSelect && updaterSelection == 3)
             {
                 networkRepairOpen = true;
                 networkRepairHelp = 0;
