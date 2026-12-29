@@ -115,10 +115,12 @@ namespace
     struct SimpleEntry
     {
         char name[48];
+        char path[224];
         u64 size;
     };
     constexpr int MAX_SIMPLE_ENTRIES = 12;
-    SimpleEntry musicEntries[MAX_SIMPLE_ENTRIES] = {};
+    constexpr int MAX_MUSIC_ENTRIES = 64;
+    SimpleEntry musicEntries[MAX_MUSIC_ENTRIES] = {};
     int musicEntryCount = 0;
     int musicSelected = 0;
     int musicScroll = 0;
@@ -2615,8 +2617,8 @@ namespace
     {
         if (musicSelected >= musicEntryCount)
             return;
-        char path[192] = {};
-        BuildChildPath(path, sizeof(path), "sdmc:/music", musicEntries[musicSelected].name);
+        char path[224] = {};
+        std::snprintf(path, sizeof(path), "%s", musicEntries[musicSelected].path);
         const char* dot = std::strrchr(musicEntries[musicSelected].name, '.');
         if (dot && (std::strcmp(dot, ".wav") == 0 || std::strcmp(dot, ".WAV") == 0))
         {
@@ -2691,11 +2693,75 @@ namespace
             std::strcmp(dot, ".draw") == 0 || std::strcmp(dot, ".DRAW") == 0);
     }
 
+    void ScanMusicDirectory(const char* directoryPath, unsigned depth)
+    {
+        if (depth > 5 || musicEntryCount >= MAX_MUSIC_ENTRIES)
+            return;
+        DIR* directory = opendir(directoryPath);
+        if (!directory)
+            return;
+
+        while (musicEntryCount < MAX_MUSIC_ENTRIES)
+        {
+            dirent* item = readdir(directory);
+            if (!item)
+                break;
+            if (item->d_name[0] == '.')
+                continue;
+
+            char childPath[224] = {};
+            const int pathLength = std::snprintf(childPath, sizeof(childPath),
+                "%s/%s", directoryPath, item->d_name);
+            if (pathLength <= 0 || static_cast<size_t>(pathLength) >= sizeof(childPath))
+                continue;
+
+            struct stat info = {};
+            if (lstat(childPath, &info) != 0)
+                continue;
+            if (S_ISDIR(info.st_mode))
+            {
+                ScanMusicDirectory(childPath, depth + 1);
+                continue;
+            }
+            if (!S_ISREG(info.st_mode) || !HasAudioExtension(item->d_name))
+                continue;
+
+            SimpleEntry& entry = musicEntries[musicEntryCount++];
+            std::snprintf(entry.name, sizeof(entry.name), "%.*s",
+                static_cast<int>(sizeof(entry.name) - 1), item->d_name);
+            std::snprintf(entry.path, sizeof(entry.path), "%s", childPath);
+            entry.size = info.st_size > 0 ? static_cast<u64>(info.st_size) : 0;
+        }
+        closedir(directory);
+    }
+
     void LoadMusic()
     {
-        LoadSimpleFiles("sdmc:/music", musicEntries, &musicEntryCount, HasAudioExtension);
-        musicSelected = 0;
-        musicScroll = 0;
+        musicEntryCount = 0;
+        std::memset(musicEntries, 0, sizeof(musicEntries));
+        ScanMusicDirectory("sdmc:/music", 0);
+
+        // Keep the library stable between refreshes and easy to browse.
+        for (int i = 0; i < musicEntryCount; ++i)
+            for (int j = i + 1; j < musicEntryCount; ++j)
+                if (std::strcmp(musicEntries[i].path, musicEntries[j].path) > 0)
+                {
+                    const SimpleEntry temp = musicEntries[i];
+                    musicEntries[i] = musicEntries[j];
+                    musicEntries[j] = temp;
+                }
+
+        musicSelected = musicEntryCount > 0 ?
+            (musicSelected < musicEntryCount ? musicSelected : musicEntryCount - 1) : 0;
+        if (musicSelected < musicScroll)
+            musicScroll = musicSelected;
+        if (musicSelected >= musicScroll + 9)
+            musicScroll = musicSelected - 8;
+        if (musicScroll < 0)
+            musicScroll = 0;
+        const int maxScroll = musicEntryCount > 9 ? musicEntryCount - 9 : 0;
+        if (musicScroll > maxScroll)
+            musicScroll = maxScroll;
         musicLoaded = true;
     }
 
@@ -3649,7 +3715,7 @@ namespace
     void DrawMusic(const UI::Palette& colors)
     {
         UI::DrawText("Music library", 18, 18, 0.70f, colors.ink);
-        UI::DrawText("SD:/music", 18, 46, 0.42f, colors.accentDark);
+        UI::DrawText("SD:/music and subfolders", 18, 46, 0.42f, colors.accentDark);
         UI::DrawText("A Play   L Pause   Y Stop   X Refresh   B Back", 10, 219, 0.31f, colors.muted);
         for (int i = musicScroll; i < musicEntryCount && i < musicScroll + 9; ++i)
         {
@@ -3666,7 +3732,7 @@ namespace
                 0.36f, colors.muted);
         }
         UI::DrawText(musicMessage, 20, 174, 0.38f, colors.muted);
-        UI::DrawText("WAV + BCSTM built in; OGG/MP3 need optional decoder ports.",
+        UI::DrawText("WAV / BCSTM; MP3 / OGG require OpenDSP mode.",
             20, 187, 0.31f, colors.accentDark);
     }
 
