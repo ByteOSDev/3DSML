@@ -459,14 +459,49 @@ namespace
     bool ExtractId3Cover(const unsigned char* b,size_t n,const char* out)
     {
         if(n<10||std::memcmp(b,"ID3",3))return false;
+        const unsigned version=b[3];
         const unsigned tag=(b[6]&127u)<<21|(b[7]&127u)<<14|(b[8]&127u)<<7|(b[9]&127u);
         if(tag>n-10)return false;
         size_t p=10,end=10+tag;
+        // ID3v2.2 uses six-byte frame headers and the older PIC frame.
+        if(version==2)
+        {
+            while(p+6<=end)
+            {
+                const unsigned char* f=b+p;
+                if(!f[0])break;
+                const unsigned size=(unsigned(f[3])<<16)|(unsigned(f[4])<<8)|f[5];
+                if(!size||size>end-p-6)break;
+                if(!std::memcmp(f,"PIC",3))
+                {
+                    const unsigned char* d=f+6; size_t left=size;
+                    if(left<5)break;
+                    const unsigned enc=*d++; --left;
+                    d+=3; left-=3;
+                    ++d; --left;
+                    if(enc==0||enc==3)
+                    {
+                        while(left&&*d){++d;--left;}
+                        if(!left)break;
+                        ++d;--left;
+                    }
+                    else
+                    {
+                        while(left>=2&&(d[0]||d[1])){d+=2;left-=2;}
+                        if(left<2)break;
+                        d+=2;left-=2;
+                    }
+                    if(SaveImage(d,left,out))return true;
+                }
+                p+=6+size;
+            }
+            return false;
+        }
         while(p+10<=end)
         {
             const unsigned char* f=b+p;
             if(!f[0])break;
-            const unsigned size=(b[3]==4) ?
+            const unsigned size=(version==4) ?
                 ((f[4]&127u)<<21)|((f[5]&127u)<<14)|((f[6]&127u)<<7)|(f[7]&127u) :
                 Be32(f+4);
             if(!size||size>end-p-10)break;
