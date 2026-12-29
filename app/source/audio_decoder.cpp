@@ -76,13 +76,14 @@ namespace AudioDecoder
 
         const bool mp3 = IsExtension(dot, ".mp3", ".MP3");
         const bool ogg = IsExtension(dot, ".ogg", ".OGG");
+        const bool aac = IsExtension(dot, ".aac", ".AAC");
         const bool m4a = IsExtension(dot, ".m4a", ".M4A");
         if (m4a)
         {
             SetMessage("M4A/MP4 containers are not supported yet");
             return false;
         }
-        if (!mp3 && !ogg)
+        if (!mp3 && !ogg && !aac)
         {
             SetMessage("Unsupported audio format");
             return false;
@@ -127,7 +128,7 @@ namespace AudioDecoder
             return false;
         }
 
-        SetMessage(mp3 ? "Playing MP3" : "Playing Ogg Vorbis");
+        SetMessage(mp3 ? "Playing MP3" : (ogg ? "Playing Ogg Vorbis" : "Playing ADTS AAC"));
         return true;
     }
 
