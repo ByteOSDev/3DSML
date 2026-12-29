@@ -4068,7 +4068,7 @@ namespace Modules
                 Settings::UpdateChannelName());
             UI::DrawButton(channelLabel, 12, 71, 296, updaterSelection == 1);
             UI::DrawButton("Network repair", 12, 99, 296, updaterSelection == 2);
-            UI::DrawText(Settings::UpdateMessage(), 18, 139, 0.25f, colors.accentDark);
+            UI::DrawText(Settings::UpdateMessage(), 18, 139, 0.36f, colors.accentDark);
             UI::DrawText("A Select   X Check 3DSML   B Back", 10, 224, 0.32f, colors.muted);
             if (updatePrompt)
             {
