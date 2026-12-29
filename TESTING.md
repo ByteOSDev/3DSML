@@ -2,16 +2,22 @@
 
 - [ ] Confirm the Music library scans `sdmc:/3ds/3DSML/music/` and nested folders, and ignores playlist/history files as playable audio.
 - [ ] Add/remove queue entries, verify duplicate prevention and the 16-entry limit, and test queue playback and automatic advance.
-- [ ] Test WAV, MP3, Ogg Vorbis/Opus, standalone Opus, OPUZ, MSU-1, BCSTM, and ADTS AAC with the appropriate audio mode; confirm unsupported containers fail with a clear message.
+- [ ] Test WAV, MP3, Ogg Vorbis/Opus, standalone Opus, OPUZ, MSU-1, BCSTM, ADTS AAC, and AAC-LC M4A with the appropriate audio mode; confirm unsupported M4A codecs/profiles fail with a clear message.
 - [ ] Verify Shuffle, Repeat Off/All/One, pause/resume, stop, and queue behavior at the end of a track.
 - [ ] Add/remove favorites, restart 3DSML, and verify `favorites.m3u` persists correctly.
 - [ ] Play tracks in different orders, restart 3DSML, and verify the recent list is ordered and persisted in `recent.m3u`.
 - [ ] Export a queue to `playlist.m3u`, clear the saved queue, restart, and verify the playlist loads. Test malformed lines, relative paths, missing files, and over-limit playlists.
 - [ ] Adjust volume at minimum/maximum for WAV and OpenDSP streams. Test 10% seek steps on PCM WAV and Vorbis/Opus; verify MP3/AAC only restart from the beginning and BCSTM does not claim seeking.
 - [ ] Cycle Default, PSP, iPod, Cassette, and DS skins by tapping the Music heading area; verify text contrast and touch controls remain usable.
-- [ ] Test ID3v2 MP3 title/artist display with missing tags, short tags, large tags, and non-ASCII text. Test `cover.png`, `folder.png`, and `front.png` artwork, missing files, invalid PNGs, and switching between folders.
+- [ ] Verify MP3 ID3v2.2/2.3/2.4 and ID3v1 fields: title, artist, album, album artist, genre, year, track, disc, composer, comment, and duration. Test missing tags, short/large tags, UTF-8, and UTF-16.
+- [ ] Verify FLAC and Ogg Vorbis/Opus common comments: title, artist, album, album artist, genre, date, track number, disc number, composer, and comment.
+- [ ] Verify WAV RIFF INFO title, artist, album, genre, and date; verify duration, sample rate, channels, and bit depth.
+- [ ] Verify M4A title, artist, album, year, genre, comment, duration, sample rate, and channel metadata. Test AAC-LC, unsupported profiles/codecs, multiple tracks, malformed atoms, large files, and temporary-file cleanup.
+- [ ] Test embedded APIC, FLAC PICTURE, Ogg/Opus METADATA_BLOCK_PICTURE/COVERART, and M4A `covr` images in PNG and JPEG. Include M4A metadata near the end of a large file.
+- [ ] Test external `cover`, `folder`, `front`, `album`, `artwork`, and `AlbumArt` PNG/JPG/JPEG images, missing files, invalid images, large dimensions, and folder changes.
+- [ ] Verify metadata fields with no source tag remain blank/fall back to the filename rather than displaying invented values.
 - [ ] On Original 3DS, test long playback sessions, repeated track transitions, queue changes during playback, low memory, and returning to the launcher.
-- [ ] Confirm no album-art rendering is expected in Beta 9 and record physical-device results separately from CI compilation.
+- [ ] Record physical-device results separately from CI compilation; test album-art decode memory use and cleanup on Original 3DS.
 
 ## Beta 8 launcher scrolling and touch regression
 
