@@ -4157,36 +4157,58 @@ namespace Modules
         // physical controls. This keeps each module's existing bounds checks
         // and selection logic in one place instead of duplicating scroll code.
         static bool moduleTouchTracking = false;
+        static bool moduleTouchDragged = false;
         static int moduleTouchLastX = 0;
         static int moduleTouchLastY = 0;
         static int moduleSwipeX = 0;
         static int moduleSwipeY = 0;
-        if (touchPressed)
+        const bool drawingSurfaceActive =
+            app == Launcher::App::Notes && noteOpen && noteDrawing;
+        if (touchDown && !moduleTouchTracking)
         {
             moduleTouchTracking = true;
+            moduleTouchDragged = false;
             moduleTouchLastX = touch.px;
             moduleTouchLastY = touch.py;
             moduleSwipeX = moduleSwipeY = 0;
         }
         else if (touchDown && moduleTouchTracking)
         {
-            moduleSwipeX += touch.px - moduleTouchLastX;
-            moduleSwipeY += touch.py - moduleTouchLastY;
+            const int dx = touch.px - moduleTouchLastX;
+            const int dy = touch.py - moduleTouchLastY;
+            moduleSwipeX += dx;
+            moduleSwipeY += dy;
             moduleTouchLastX = touch.px;
             moduleTouchLastY = touch.py;
-            if (std::abs(moduleSwipeY) >= 20)
+            if (std::abs(moduleSwipeX) >= 12 || std::abs(moduleSwipeY) >= 12)
+                moduleTouchDragged = true;
+
+            // Notes drawing owns the entire touch stream while the canvas is
+            // active. Never turn a pen stroke into menu navigation.
+            if (!drawingSurfaceActive)
             {
-                pressed |= moduleSwipeY < 0 ? KEY_DOWN : KEY_UP;
-                moduleSwipeY = 0;
-            }
-            if (std::abs(moduleSwipeX) >= 28)
-            {
-                pressed |= moduleSwipeX < 0 ? KEY_RIGHT : KEY_LEFT;
-                moduleSwipeX = 0;
+                if (std::abs(moduleSwipeY) >= 24)
+                {
+                    pressed |= moduleSwipeY < 0 ? KEY_DOWN : KEY_UP;
+                    moduleSwipeY = 0;
+                }
+                if (std::abs(moduleSwipeX) >= 30)
+                {
+                    pressed |= moduleSwipeX < 0 ? KEY_RIGHT : KEY_LEFT;
+                    moduleSwipeX = 0;
+                }
             }
         }
-        else if (!touchDown)
+        else if (!touchDown && moduleTouchTracking)
+        {
+            // Module taps are delivered on release. If the finger moved, eat
+            // the release so a scroll gesture cannot also activate a row.
+            if (moduleTouchDragged)
+                touchPressed = false;
             moduleTouchTracking = false;
+            moduleTouchDragged = false;
+            moduleSwipeX = moduleSwipeY = 0;
+        }
 
         // START is the global emergency return-to-launcher control. Handle it
         // before popup and per-app input so every app responds consistently.
