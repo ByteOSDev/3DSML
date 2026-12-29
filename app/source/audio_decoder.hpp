@@ -8,4 +8,5 @@ namespace AudioDecoder
     void Stop();
     void Shutdown();
     const char* Message();
+    bool IsFinished();
 }
