@@ -1,5 +1,8 @@
 ## 0.6.0 Beta 8 — v0.6.0-beta.8
 
+### Improved
+- Increased the updater screen status/subtext font size for better readability beneath the three main options.
+
 ### Added
 - Added a confirmed Reset to Defaults action in Settings > General. It restores saved 3DSML preferences and audio selection to safe defaults without deleting user files.
 - Added a Default option to each per-app theme selector; it follows the current global color preset automatically.
