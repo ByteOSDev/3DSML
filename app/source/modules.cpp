@@ -6020,6 +6020,9 @@ namespace Modules
         {
             if (AudioBackend::FirmwareDumpExists())
             {
+                StopWav();
+                AudioDecoder::Stop();
+                AudioBackend::Shutdown();
                 AudioBackend::SetMode(AudioBackend::Mode::FirmwareDump);
                 musicAudioPrompt = MusicAudioPrompt::None;
                 if (!AudioBackend::Initialize())
@@ -6045,6 +6048,9 @@ namespace Modules
                     "OpenDSP is currently supported only on New 3DS. This Original 3DS must use a DSP firmware dump for WAV, BCSTM, and M4A AAC-LC. MP3, Ogg, and other OpenDSP-only formats cannot play here.");
                 return true;
             }
+            StopWav();
+            AudioDecoder::Stop();
+            AudioBackend::Shutdown();
             AudioBackend::SetMode(AudioBackend::Mode::OpenDSP);
             musicAudioPrompt = MusicAudioPrompt::None;
             if (!AudioBackend::Initialize())
