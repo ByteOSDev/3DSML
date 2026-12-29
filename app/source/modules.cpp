@@ -3819,9 +3819,12 @@ namespace
             if (importedThemeSelected < importedThemeCount)
                 UI::DrawImportedThemePreview(importedThemeNames[importedThemeSelected],
                     164, 72, 140, 84);
-            UI::DrawText("A Apply   L/R Target   Y Import QR", 14, 195, 0.31f, colors.accentDark);
-            UI::DrawText("X Delete   B Back", 14, 212, 0.31f, colors.muted);
-            if (themeDeleteConfirm) UI::DrawText("Press X again to confirm deletion", 14, 229, 0.29f, colors.accentDark);
+            UI::DrawButton("APPLY", 12, 192, 66, importedThemeCount > 0);
+            UI::DrawButton("IMPORT QR", 82, 192, 88, false);
+            UI::DrawButton(themeDeleteConfirm ? "CONFIRM" : "DELETE", 174, 192, 72, importedThemeCount > 0);
+            UI::DrawButton("BACK", 250, 192, 58, false);
+            if (themeDeleteConfirm) UI::DrawText("Tap DELETE again to confirm", 14, 218, 0.31f, colors.accentDark);
+            else UI::DrawText("Tap target name above to change assignment", 14, 218, 0.31f, colors.muted);
             return;
         }
         UI::DrawButton("GENERAL", 8, 16, 72, settingsSection == 0);
@@ -3832,33 +3835,33 @@ namespace
         if (settingsSection == 0)
         {
             UI::DrawText("Version", 18, 49, 0.43f, colors.muted);
-            UI::DrawText(Settings::VersionName(), 18, 63, 0.52f, colors.ink);
-            UI::DrawText("Animations", 18, 82, 0.44f, colors.muted);
-            UI::DrawText(Settings::Current().animations ? "On" : "Off", 18, 95, 0.45f, settingsItem == 0 ? colors.accentDark : colors.ink);
-            UI::DrawText("Auto update check", 18, 111, 0.44f, colors.muted);
-            UI::DrawText(Settings::Current().autoCheckUpdates ? "On" : "Off", 18, 124, 0.45f, settingsItem == 1 ? colors.accentDark : colors.ink);
-            UI::DrawText("Debug mode", 18, 140, 0.44f, colors.muted);
-            UI::DrawText(Settings::Current().extensiveErrors ? "On" : "Off", 18, 153, 0.45f, settingsItem == 2 ? colors.accentDark : colors.ink);
-            UI::DrawText("Store download limit", 18, 170, 0.42f, colors.muted);
+            UI::DrawText(Settings::VersionName(), 18, 63, 0.49f, colors.ink);
+            UI::DrawText("Animations", 18, 79, 0.40f, colors.muted);
+            UI::DrawText(Settings::Current().animations ? "On" : "Off", 18, 91, 0.42f, settingsItem == 0 ? colors.accentDark : colors.ink);
+            UI::DrawText("Auto update check", 18, 103, 0.40f, colors.muted);
+            UI::DrawText(Settings::Current().autoCheckUpdates ? "On" : "Off", 18, 115, 0.42f, settingsItem == 1 ? colors.accentDark : colors.ink);
+            UI::DrawText("Debug mode", 18, 127, 0.40f, colors.muted);
+            UI::DrawText(Settings::Current().extensiveErrors ? "On" : "Off", 18, 139, 0.42f, settingsItem == 2 ? colors.accentDark : colors.ink);
+            UI::DrawText("Store download limit", 18, 151, 0.39f, colors.muted);
             const bool unlimited = Settings::Current().storeDownloadLimitMiB == 0;
-            UI::FillRect(18, 184, 154, 22, unlimited ? colors.line : colors.panel);
+            UI::FillRect(18, 164, 154, 21, unlimited ? colors.line : colors.panel);
             char limitText[32] = {};
             if (unlimited) std::snprintf(limitText, sizeof(limitText), "Disabled");
             else std::snprintf(limitText, sizeof(limitText), "%lu MiB", static_cast<unsigned long>(Settings::Current().storeDownloadLimitMiB));
-            UI::DrawText(limitText, 25, 190, 0.42f, unlimited ? colors.muted : (settingsItem == 3 ? colors.accentDark : colors.ink));
-            UI::DrawButton(unlimited ? "NO LIMIT: ON" : "NO LIMIT: OFF", 180, 183, 128, settingsItem == 4);
-            UI::DrawText("YACM listing limit", 18, 202, 0.42f, colors.muted);
+            UI::DrawText(limitText, 25, 170, 0.40f, unlimited ? colors.muted : (settingsItem == 3 ? colors.accentDark : colors.ink));
+            UI::DrawButton(unlimited ? "NO LIMIT: ON" : "NO LIMIT: OFF", 180, 164, 128, settingsItem == 4);
+            UI::DrawText("YACM listing limit", 18, 187, 0.39f, colors.muted);
             const bool yacmUnlimited = Settings::Current().yacmListingLimit == 0;
             char yacmLimitText[32] = {};
             if (yacmUnlimited) std::snprintf(yacmLimitText, sizeof(yacmLimitText), "Unlimited");
             else std::snprintf(yacmLimitText, sizeof(yacmLimitText), "%lu entries",
                 static_cast<unsigned long>(Settings::Current().yacmListingLimit));
-            UI::DrawText(yacmLimitText, 18, 216, 0.39f,
+            UI::DrawText(yacmLimitText, 18, 201, 0.37f,
                 settingsItem == 5 ? colors.accentDark : colors.ink);
             UI::DrawButton(yacmUnlimited ? "NO LIMIT: ON" : "NO LIMIT: OFF",
-                180, 207, 128, settingsItem == 6);
+                180, 190, 128, settingsItem == 6);
             UI::DrawButton(settingsResetConfirm ? "CONFIRM RESET" : "RESET TO DEFAULTS",
-                18, 224, 150, settingsItem == 7);
+                18, 222, 150, settingsItem == 7);
         }
         else if (settingsSection == 1)
         {
@@ -3866,7 +3869,8 @@ namespace
             if (settingsItem == 0) UI::DrawSelection(14, 69, 220, 21);
             UI::DrawText(Settings::ThemeName(), 18, 74, 0.46f,
                 settingsItem == 0 ? colors.panel : colors.ink);
-            UI::DrawText("UP/DOWN Focus  LEFT/RIGHT Change  Y Imported", 18, 96, 0.39f, colors.accentDark);
+            UI::DrawText("UP/DOWN Focus  LEFT/RIGHT Change", 18, 96, 0.34f, colors.accentDark);
+            UI::DrawButton("IMPORTED", 212, 92, 96, false);
             UI::DrawText("Launcher layout", 18, 119, 0.42f, colors.muted);
             UI::DrawButton("REGULAR", 18, 137, 88, Settings::Current().layout == Settings::Layout::Regular);
             UI::DrawButton("LIST", 112, 137, 88, Settings::Current().layout == Settings::Layout::List);
@@ -4577,6 +4581,35 @@ namespace Modules
                 if (pressed & (KEY_RIGHT | KEY_R)) themeAssignTarget = (themeAssignTarget + 1) % 9;
                 if (importedThemeSelected < importedThemeScroll) importedThemeScroll = importedThemeSelected;
                 if (importedThemeSelected >= importedThemeScroll + 7) importedThemeScroll = importedThemeSelected - 6;
+                if (touchPressed && touch.py >= 36 && touch.py < 60)
+                    themeAssignTarget = (themeAssignTarget + 1) % 9;
+                if (touchPressed && touch.py >= 192 && touch.py < 216)
+                {
+                    if (touch.px >= 250) { themeManagerOpen = false; themeDeleteConfirm = false; return app; }
+                    if (touch.px >= 82 && touch.px < 170) { themeDeleteConfirm = false; ImportAnemoneTheme(); return app; }
+                    if (touch.px >= 174 && touch.px < 246 && importedThemeSelected < importedThemeCount)
+                    {
+                        if (!themeDeleteConfirm) { themeDeleteConfirm = true; SetStatus("Tap DELETE again to confirm"); }
+                        else
+                        {
+                            SetStatus(DeleteImportedTheme(importedThemeSelected) ?
+                                "Imported theme deleted" : "Could not delete theme folder");
+                            themeDeleteConfirm = false;
+                        }
+                        return app;
+                    }
+                    if (touch.px < 82 && importedThemeSelected < importedThemeCount)
+                    {
+                        if (themeAssignTarget == 8)
+                            ImportedThemePrefs::SetGlobal(importedThemeNames[importedThemeSelected]);
+                        else
+                            ImportedThemePrefs::SetForModule(static_cast<u8>(themeAssignTarget),
+                                importedThemeNames[importedThemeSelected]);
+                        SetStatus("Imported theme applied");
+                        themeDeleteConfirm = false;
+                        return app;
+                    }
+                }
                 if (pressed & KEY_Y) { themeDeleteConfirm = false; ImportAnemoneTheme(); return app; }
                 if ((pressed & KEY_A) && importedThemeSelected < importedThemeCount)
                 {
@@ -4613,25 +4646,23 @@ namespace Modules
             if (nextSection != settingsSection) { settingsSection = nextSection; settingsItem = 0; settingsResetConfirm = false; }
             if (settingsSection == 0)
             {
-                if (touchPressed && touch.py >= 224 && touch.py < 240 && touch.px >= 18 && touch.px < 168)
+                if (touchPressed)
                 {
-                    settingsItem = 7;
-                    if (!settingsResetConfirm)
+                    if (touch.py >= 79 && touch.py < 102) { settingsItem = 0; pressed |= KEY_A; }
+                    else if (touch.py >= 103 && touch.py < 126) { settingsItem = 1; pressed |= KEY_A; }
+                    else if (touch.py >= 127 && touch.py < 150) { settingsItem = 2; pressed |= KEY_A; }
+                    else if (touch.py >= 164 && touch.py < 186)
                     {
-                        settingsResetConfirm = true;
-                        SetStatus("Press A or tap again to reset");
+                        if (touch.px < 176) { settingsItem = 3; pressed |= KEY_A; }
+                        else { settingsItem = 4; pressed |= KEY_A; }
                     }
-                    else
+                    else if (touch.py >= 190 && touch.py < 215)
                     {
-                        Settings::Reset();
-                        AudioBackend::SetPreferredMode(AudioBackend::OpenDSPSupported() ?
-                            AudioBackend::Mode::OpenDSP : AudioBackend::FirmwareDumpExists() ?
-                                AudioBackend::Mode::FirmwareDump : AudioBackend::Mode::Disabled);
-                        AudioBackend::SetDontShowAgain(false);
-                        settingsResetConfirm = false;
-                        settingsItem = 0;
-                        SetStatus("Settings restored to defaults");
+                        if (touch.px < 176) { settingsItem = 5; pressed |= KEY_A; }
+                        else { settingsItem = 6; pressed |= KEY_A; }
                     }
+                    else if (touch.py >= 222 && touch.py < 240 && touch.px < 176)
+                    { settingsItem = 7; pressed |= KEY_A; }
                 }
                 if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
                 if (pressed & KEY_DOWN && settingsItem < 7) ++settingsItem;
@@ -4680,6 +4711,8 @@ namespace Modules
             }
             else if (settingsSection == 2)
             {
+                if (touchPressed && touch.py >= 62 && touch.py < 132) { settingsItem = 0; pressed |= KEY_A; }
+                else if (touchPressed && touch.py >= 140 && touch.py < 182) { settingsItem = 1; pressed |= KEY_A; }
                 if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
                 if (pressed & KEY_DOWN && settingsItem < 1) ++settingsItem;
                 if (pressed & (KEY_A | KEY_LEFT | KEY_RIGHT))
@@ -4809,7 +4842,16 @@ namespace Modules
                 }
                 if (touchPressed)
                 {
-                    if (touch.py >= 57 && touch.py < 112) { settingsItem = 0; Settings::NextTheme(); Settings::Save(); }
+                    if (touch.py >= 92 && touch.py < 115 && touch.px >= 210)
+                    {
+                        themeManagerOpen = true;
+                        themeDeleteConfirm = false;
+                        themeAssignTarget = 8;
+                        LoadImportedThemes();
+                        return app;
+                    }
+                    else if (touch.py >= 69 && touch.py < 92)
+                    { settingsItem = 0; Settings::NextTheme(); Settings::Save(); }
                     else if (touch.py >= 137 && touch.py < 162)
                     {
                         if (touch.px >= 18 && touch.px < 106)
@@ -5147,6 +5189,7 @@ namespace Modules
             {
                 powerSelected = (static_cast<int>(touch.py) - 72) / 23;
                 if (powerSelected > 3) powerSelected = 3;
+                pressed |= KEY_A;
             }
             if (pressed & KEY_A)
             {
