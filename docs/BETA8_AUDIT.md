@@ -51,3 +51,10 @@ Scope: current `main` branch source review. This is a static review; hardware-on
 ## Release gate
 
 A successful CI compile only proves that the source builds. Beta 8 stability and compatibility remain unverified until the Original 3DS hardware matrix has been run. Touchscreen support should be called complete only after every interactive control has a working tap/drag/scroll behavior and the Notes drawing surface remains unaffected.
+
+
+## Touch-input implementation follow-up
+- Module tap actions are dispatched on touch release. A drag crossing the gesture threshold suppresses the release tap, preventing swipe-to-scroll from activating the row where the gesture began.
+- Shared module swipes map to existing directional navigation; Notes drawing mode is explicitly excluded from gesture-to-navigation conversion.
+- Updater and Network repair now have touch hit regions for primary rows, update prompts, scan/help controls, and help-page Back.
+- Launcher diagnostic popups support vertical touch scrolling. Physical-console verification remains required, especially for gesture thresholds and edge hitboxes.
