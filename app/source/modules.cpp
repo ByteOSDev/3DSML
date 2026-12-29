@@ -2771,11 +2771,22 @@ namespace
     {
         if (!path || !*path) return false;
         const char* extension = std::strrchr(path, '.');
+        const AudioBackend::Mode audioMode = AudioBackend::GetMode();
+        if (audioMode == AudioBackend::Mode::Disabled)
+        {
+            std::snprintf(musicPendingPath, sizeof(musicPendingPath), "%s", path);
+            musicAudioPrompt = MusicAudioPrompt::Setup;
+            UI::ShowPopup("Audio setup needed",
+                AudioBackend::FirmwareDumpExists() ?
+                "Choose an audio method before playing.\n\nA: Enable OpenDSP\nX: Use DSP dump\nB: Cancel" :
+                "Choose an audio method before playing.\n\nA: Enable OpenDSP\nX: Dump DSP firmware\nB: Cancel");
+            return false;
+        }
         const bool needsOpenDsp = extension &&
             (!strcasecmp(extension, ".mp3") || !strcasecmp(extension, ".ogg") ||
              !strcasecmp(extension, ".opus") || !strcasecmp(extension, ".aac") ||
              !strcasecmp(extension, ".opuz") || !strcasecmp(extension, ".msu"));
-        if (needsOpenDsp && AudioBackend::GetMode() == AudioBackend::Mode::FirmwareDump)
+        if (needsOpenDsp && audioMode == AudioBackend::Mode::FirmwareDump)
         {
             std::snprintf(musicPendingPath, sizeof(musicPendingPath), "%s", path);
             musicAudioPrompt = MusicAudioPrompt::OpenDspRequired;
@@ -6183,7 +6194,16 @@ namespace Modules
                 if (!AudioBackend::Initialize())
                     UI::ShowPopup("DSP setup failed", "The DSP dump could not be initialized. Check sdmc:/3ds/dspfirm.cdc and audio settings.");
                 else
+                {
                     UI::DismissPopup();
+                    if (musicPendingPath[0])
+                    {
+                        char pending[sizeof(musicPendingPath)] = {};
+                        std::snprintf(pending, sizeof(pending), "%s", musicPendingPath);
+                        musicPendingPath[0] = 0;
+                        PlayMusicPath(pending);
+                    }
+                }
             }
             else
             {
