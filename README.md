@@ -1,12 +1,17 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.6.0-beta.6`
-**Status:** Beta 0.6-6 development build; Original 3DS OpenDSP startup crash guard; multi-step UniStore installs; physical hardware validation pending
+**Current version:** `0.6.0-beta.7`
+**Status:** Beta 0.6-7 development build; Store queue Install All; larger Store queue text; physical hardware validation pending
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
 3DS Multipurpose Loader is a planned collection of utilities for Nintendo 3DS. It is designed around a two-screen interface inspired by the Nintendo 3DS and DSi menus. It is not intended to replace the system HOME Menu.
 
 ## Current build status
+
+### Beta 7 updates
+
+- Added sequential **Install All** processing to the Store download queue. Completed entries are removed; if one fails, the remaining entries stay queued.
+- Increased Store queue text sizes for item names, option labels, status, and controls.
 
 ### Beta 6 updates
 
