@@ -1,6 +1,6 @@
 # 3DSML testing status
 
-## Beta 2 Store, DNS, Luma backup, and navigation checks
+## Beta 2 Store, DNS, and navigation checks
 
 - [ ] Confirm Settings > General displays the Store size field and adjacent No limit control.
 - [ ] Confirm No limit is selected by default, the size field is grayed out while enabled, and selecting it again restores the last finite value.
@@ -10,11 +10,6 @@
 - [ ] Test Store scrolling by holding D-pad Down and Circle Pad Down. Confirm both repeat and Circle Pad scrolling is faster; confirm selection and scroll bounds remain correct.
 - [ ] Test updater and Store DNS requests with working Wi-Fi. Confirm IPv4 preference and retry handling do not interfere with HTTPS certificate/hostname verification.
 - [ ] With Wi-Fi disabled or DNS unavailable, confirm a failed request reports CURL 6 with a clear DNS diagnostic and leaves no partial download.
-- [ ] On a test SD card, update Luma3DS and verify the prior root boot.firm is copied to sdmc:/3ds/3DSML/luma_backups/{timestamp}/boot.firm before replacement.
-- [ ] Confirm a second update creates a different timestamped backup and never overwrites the first.
-- [ ] Confirm updater refuses to replace the current boot file if backup creation, copying, or FIRM-header validation fails.
-- [ ] Confirm Restore Luma backup validates and restores the newest timestamped backup, preserves the current file if staging fails, and leaves backup folders intact.
-- [ ] Test restore when no backup exists, when the latest backup is missing/corrupt, and when a previous restore-recovery file is present.
 - [ ] Confirm the Help launcher icon is centered and visually sharp in Regular, List, and Grid layouts.
 - [ ] Confirm finite Store limits and No limit state persist after closing and reopening 3DSML.
 - [ ] Physical Original 3DS testing is required; CI compilation alone cannot validate Wi-Fi DNS, SD-card rename semantics, or boot behavior.
@@ -27,7 +22,7 @@
 - [ ] CIA packaging was skipped because `makerom` is unavailable in the CI container; build a CIA locally if needed.
 - [ ] Physical Original 3DS testing remains outstanding.
 
-## Beta 1 Store, transfer, updater, and Luma3DS work
+## Beta 1 Store, transfer, and 3DSML updater work
 
 - [ ] Confirm Universal-DB catalogue displays more than 24 entries and can navigate the full parsed list.
 - [ ] Confirm Store A queues entries, L downloads them in order, and changing 3DSX/CIA clears the queue.
@@ -36,8 +31,6 @@
 - [ ] Confirm a slow 26 MB download completes without the previous 120-second timeout.
 - [ ] Confirm closing the lid during Store/updater downloads, YACM CIA installation, and nearby transfer does not suspend the operation; reopen and verify completion.
 - [ ] Confirm hold B cancels YACM CIA installation and nearby transfers cleanly.
-- [ ] On a test SD card, verify Luma updater downloads a valid FIRM file, creates a backup of the existing SD root boot.firm, replaces it, and restores the backup if replacement fails.
-- [ ] Confirm Luma updater does not modify CTRNAND and does not overwrite an existing backup.
 - [ ] Physical Original 3DS testing is required; CI compilation alone does not verify sleep/lid behavior, AM install behavior, or boot.firm compatibility.
 
 
@@ -336,6 +329,13 @@ The Beta 4 feature checklist above covers current PNG conversion, theme previews
 - [ ] If `0xD8A0A03C` persists with roots loaded, verify the installed Luma3DS CA bundle is current and valid. Do not disable TLS certificate verification as a workaround.
 - [ ] Test GitHub updater HTTPS and the Universal-DB raw catalog separately on an Original 3DS. A successful request to one host does not prove the other host's certificate chain works.
 
+
+## Beta 8 Updater safety checks
+
+- [ ] Confirm the Updater contains only 3DSML updates, update channel, and Network repair.
+- [ ] Confirm Updater navigation has no Luma update, backup, or restore actions.
+- [ ] Confirm opening and using Updater does not create, modify, or delete anything in `sdmc:/luma/` or `sdmc:/boot.firm`.
+- [ ] Confirm the Network repair screen only reads the existing CA bundle and does not replace it.
 
 ## Beta 8 YACM title-name and QR scanner checks
 
