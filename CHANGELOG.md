@@ -1,5 +1,10 @@
 ## 0.6.0 Beta 8 — v0.6.0-beta.8
 
+### Added
+- Added a confirmed Reset to Defaults action in Settings > General.
+- Added a Default option to each per-app theme selector; it follows the current global color preset automatically.
+
+
 ### Changed
 - Removed the Luma3DS updater, full Luma backup, and boot.firm restore features from the Updater app.
 - Removed the code paths that download, copy, replace, or restore Luma boot files. The Updater now handles 3DSML updates and network diagnostics only.
