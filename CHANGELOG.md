@@ -1,5 +1,18 @@
 ## 0.6.0 Beta 8 — v0.6.0-beta.8
 
+### YACM improvements — in progress
+- Expand installed-title metadata presentation and validation, including title category, product code, version, size, and exact title ID.
+- Improve title-library scanning and refresh behavior; verify known-title lookup and safe fallbacks for unknown/system titles.
+- Review browsing behavior for large SD-card directories, listing limits, sorting, navigation, and low-memory failure handling.
+- Improve CIA installation management with explicit queue progress, clear success/failure reporting, and preservation of unprocessed items after a failure.
+
+### Stability and compatibility — validation in progress
+- Run regression checks across every module, including Settings reset/theme inheritance, YACM, Music, Notes, Power, Store, Help, and Updater.
+- Measure memory behavior on Original 3DS-class hardware, especially title enumeration, large directory listings, QR scanning, archive handling, and audio playback.
+- Validate Original 3DS startup, module transitions, camera/service cleanup, CIA installation, and recovery after interrupted operations.
+- Exercise malformed files, unavailable services, SD write failures, network failures, cancellation, and low-memory paths. CI compilation is not a substitute for physical-console testing.
+
+
 ### Improved
 - Increased the updater screen status/subtext font size for better readability beneath the three main options.
 
