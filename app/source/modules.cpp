@@ -142,6 +142,8 @@ namespace
     int musicRepeatMode = 0;
     int musicVolume = 8;
     int musicTheme = 0;
+    char musicArtworkTrack[224] = {};
+    char musicArtworkRgbPath[224] = {};
     char musicCurrentPath[224] = {};
     u32 wavDataOffset = 0;
     u32 wavDataSize = 0;
@@ -3001,6 +3003,40 @@ namespace
         closedir(directory);
     }
 
+    void PrepareMusicArtwork()
+    {
+        if (musicSelected < 0 || musicSelected >= musicEntryCount)
+        {
+            musicArtworkTrack[0] = 0;
+            musicArtworkRgbPath[0] = 0;
+            return;
+        }
+        const char* selectedPath = musicEntries[musicSelected].path;
+        if (std::strcmp(selectedPath, musicArtworkTrack) == 0) return;
+        std::snprintf(musicArtworkTrack, sizeof(musicArtworkTrack), "%s", selectedPath);
+        musicArtworkRgbPath[0] = 0;
+        const char* slash = std::strrchr(selectedPath, '/');
+        if (!slash) return;
+        const int folderLength = static_cast<int>(slash - selectedPath);
+        const char* names[] = {"cover.png", "folder.png", "front.png"};
+        char candidate[224] = {};
+        struct stat info = {};
+        for (unsigned i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+        {
+            std::snprintf(candidate, sizeof(candidate), "%.*s/%s",
+                folderLength, selectedPath, names[i]);
+            if (stat(candidate, &info) == 0 && S_ISREG(info.st_mode) && info.st_size > 0)
+                break;
+            candidate[0] = 0;
+        }
+        if (!candidate[0]) return;
+        const char* output = "sdmc:/3ds/3DSML/music/.current-cover.rgb565";
+        char error[96] = {};
+        if (ThemeAssets::ConvertPngToRgb565(candidate, output, 412, 240, true,
+            error, sizeof(error)))
+            std::snprintf(musicArtworkRgbPath, sizeof(musicArtworkRgbPath), "%s", output);
+    }
+
     void LoadMusic()
     {
         musicEntryCount = 0;
@@ -4367,6 +4403,8 @@ namespace Modules
             UI::DrawText(musicMessage, 18, 181, 0.36f, colors.muted);
             UI::DrawText(musicCurrentPath[0] ? musicCurrentPath : "No track playing",
                 18, 176, 0.28f, colors.muted);
+            PrepareMusicArtwork();
+            UI::DrawMusicArtwork(musicArtworkRgbPath, 260, 58, 125, 75);
             UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
             return;
         }
