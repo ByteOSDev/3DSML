@@ -1,5 +1,11 @@
 ## 0.6.0 Beta 9 — v0.6.0-beta.9
 
+### Beta 9 music follow-up
+- Centered track names within the selection row.
+- Album artwork now uses a square 240×240 conversion, preserves aspect ratio, honors JPEG EXIF rotation, caches converted covers per track, and uses smoother texture filtering.
+- On Original 3DS, the OpenDSP-required warning now explains that MP3/Ogg/Opus cannot play through OpenDSP and lists formats supported with a DSP dump.
+
+
 ### Beta 9 music UI and artwork follow-up
 - Limited the music list to seven visible rows so it no longer overlaps playback status and control hints.
 - Added a larger animated marquee for long track titles on the top screen and centered the cover-art panel within its right-side area.
