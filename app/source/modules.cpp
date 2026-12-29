@@ -4429,9 +4429,8 @@ namespace Modules
                                 char failure[64] = {};
                                 std::snprintf(failure, sizeof(failure), "%s", statusMessage);
                                 std::snprintf(statusMessage, sizeof(statusMessage),
-                                    "Stopped after %d; remaining queued", installed);
-                                if (failure[0] && installed == 0)
-                                    std::snprintf(statusMessage, sizeof(statusMessage), "%.63s", failure);
+                                    "Stopped after %d: %.40s", installed,
+                                    failure[0] ? failure : "install failed");
                                 break;
                             }
                             for (int index = 1; index < queueCount; ++index)
