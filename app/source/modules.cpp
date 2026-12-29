@@ -4875,19 +4875,20 @@ namespace Modules
             {
                 if (networkRepairHelp)
                 {
-                    if (pressed & KEY_B) networkRepairHelp = 0;
+                    if ((pressed & KEY_B) || (touchPressed && touch.py >= 210))
+                        networkRepairHelp = 0;
                     return app;
                 }
-                if (pressed & KEY_B)
+                if (pressed & KEY_B || (touchPressed && touch.py >= 216))
                 {
                     networkRepairOpen = false;
                     networkRepairHelp = 0;
                 }
-                else if (pressed & KEY_A)
+                else if (pressed & KEY_A || (touchPressed && touch.py >= 168 && touch.py < 194))
                     ScanNetworkRepair();
-                else if (pressed & KEY_X)
+                else if (pressed & KEY_X || (touchPressed && touch.py >= 194 && touch.py < 216 && touch.px < 160))
                     networkRepairHelp = 1;
-                else if (pressed & KEY_Y)
+                else if (pressed & KEY_Y || (touchPressed && touch.py >= 194 && touch.py < 216 && touch.px >= 160))
                     networkRepairHelp = 2;
                 return app;
             }
@@ -4898,19 +4899,21 @@ namespace Modules
             }
             if (updateRestartPrompt)
             {
-                if (pressed & KEY_A) updateRestartPrompt = false;
+                if ((pressed & KEY_A) || (touchPressed && touch.py >= 130))
+                    updateRestartPrompt = false;
                 return app;
             }
             if (updatePrompt)
             {
-                if (pressed & KEY_B)
+                if ((pressed & KEY_B) || (touchPressed && touch.py >= 126 && touch.px >= 160))
                     updatePrompt = false;
                 else if (pressed & KEY_X)
                 {
                     updatePrompt = false;
                     SetStatus("This update ignored until next manual check");
                 }
-                else if (pressed & KEY_A)
+                else if ((pressed & KEY_A) ||
+                    (touchPressed && touch.py >= 126 && touch.py < 166 && touch.px < 160))
                 {
                     updatePrompt = false;
                     UI::DrawLoadingScreen("Updater", "Downloading the 3DSML update");
@@ -4927,9 +4930,13 @@ namespace Modules
                 }
                 return app;
             }
+            if (touchPressed && touch.py >= 43 && touch.py < 127)
+                updaterSelection = touch.py < 71 ? 0 : touch.py < 99 ? 1 : 2;
             if (pressed & KEY_UP && updaterSelection > 0) --updaterSelection;
             if (pressed & KEY_DOWN && updaterSelection < 2) ++updaterSelection;
-            if (pressed & KEY_A && updaterSelection == 0)
+            const bool updaterSelect = (pressed & KEY_A) ||
+                (touchPressed && touch.py >= 43 && touch.py < 127);
+            if (updaterSelect && updaterSelection == 0)
             {
                 UI::DrawLoadingScreen("Updater", "Checking 3DSML releases");
                 if (!Settings::CheckForUpdates())
@@ -4939,9 +4946,9 @@ namespace Modules
                 else
                     UI::ShowPopup("No updates found", Settings::UpdateMessage());
             }
-            if (pressed & KEY_A && updaterSelection == 1)
+            if (updaterSelect && updaterSelection == 1)
                 Settings::ToggleUpdateChannel();
-            if (pressed & KEY_A && updaterSelection == 2)
+            if (updaterSelect && updaterSelection == 2)
             {
                 networkRepairOpen = true;
                 networkRepairHelp = 0;
