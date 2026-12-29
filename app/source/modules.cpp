@@ -3976,9 +3976,9 @@ namespace
     void DrawMusic(const UI::Palette& colors)
     {
         u32 background = colors.background;
-        u32 ink = ink;
-        u32 muted = muted;
-        u32 accent = accent;
+        u32 ink = colors.ink;
+        u32 muted = colors.muted;
+        u32 accent = colors.accentDark;
         if (musicTheme == 1)
         {
             background = C2D_Color32(13, 22, 39, 255);
