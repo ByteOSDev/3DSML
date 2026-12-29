@@ -3847,8 +3847,6 @@ namespace
                 180, 207, 128, settingsItem == 6);
             UI::DrawButton(settingsResetConfirm ? "CONFIRM RESET" : "RESET TO DEFAULTS",
                 18, 224, 150, settingsItem == 7);
-            if (settingsResetConfirm)
-                UI::DrawText("A confirm   B cancel", 18, 209, 0.32f, colors.accentDark);
         }
         else if (settingsSection == 1)
         {
@@ -4522,6 +4520,10 @@ namespace Modules
                     else
                     {
                         Settings::Reset();
+                        AudioBackend::SetPreferredMode(AudioBackend::OpenDSPSupported() ?
+                            AudioBackend::Mode::OpenDSP : AudioBackend::FirmwareDumpExists() ?
+                                AudioBackend::Mode::FirmwareDump : AudioBackend::Mode::Disabled);
+                        AudioBackend::SetDontShowAgain(false);
                         settingsResetConfirm = false;
                         settingsItem = 0;
                         SetStatus("Settings restored to defaults");
@@ -4555,6 +4557,10 @@ namespace Modules
                     else
                     {
                         Settings::Reset();
+                        AudioBackend::SetPreferredMode(AudioBackend::OpenDSPSupported() ?
+                            AudioBackend::Mode::OpenDSP : AudioBackend::FirmwareDumpExists() ?
+                                AudioBackend::Mode::FirmwareDump : AudioBackend::Mode::Disabled);
+                        AudioBackend::SetDontShowAgain(false);
                         settingsResetConfirm = false;
                         settingsItem = 0;
                         SetStatus("Settings restored to defaults");
