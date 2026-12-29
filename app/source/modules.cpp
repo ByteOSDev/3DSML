@@ -2007,7 +2007,12 @@ namespace
             return false;
         }
         Handle ciaHandle = 0;
-        result = AM_StartCiaInstall(MEDIATYPE_SD, &ciaHandle);
+        // Prefer AM's overwrite transaction so reinstalling an existing title
+        // (including the same title version) does not fail with 0xC8E083FC.
+        // If no existing title is present, fall back to a normal install.
+        result = AM_StartCiaInstallOverwrite(&ciaHandle, MEDIATYPE_SD);
+        if (R_FAILED(result))
+            result = AM_StartCiaInstall(MEDIATYPE_SD, &ciaHandle);
         if (R_FAILED(result))
         {
             amExit();
