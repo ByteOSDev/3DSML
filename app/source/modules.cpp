@@ -2980,11 +2980,11 @@ namespace
             (musicSelected < musicEntryCount ? musicSelected : musicEntryCount - 1) : 0;
         if (musicSelected < musicScroll)
             musicScroll = musicSelected;
-        if (musicSelected >= musicScroll + 9)
-            musicScroll = musicSelected - 8;
+        if (musicSelected >= musicScroll + 7)
+            musicScroll = musicSelected - 6;
         if (musicScroll < 0)
             musicScroll = 0;
-        const int maxScroll = musicEntryCount > 9 ? musicEntryCount - 9 : 0;
+        const int maxScroll = musicEntryCount > 7 ? musicEntryCount - 7 : 0;
         if (musicScroll > maxScroll)
             musicScroll = maxScroll;
         musicScanActive = false;
@@ -4149,8 +4149,8 @@ namespace
             UI::DrawText("B  Back to launcher", 20, 211, 0.40f, accent);
             return;
         }
-        UI::DrawText("A Play  Y Queue  X Favorite  L Pause  R Shuffle", 8, 211, 0.34f, muted);
-        UI::DrawText("SELECT Repeat  START Queue  LEFT/RIGHT Volume", 8, 226, 0.32f, muted);
+        UI::DrawText("A Play  Y Queue  X Favorite  L Pause", 8, 211, 0.40f, muted);
+        UI::DrawText("R Shuffle  SELECT Repeat  START Queue", 8, 226, 0.40f, muted);
         if (musicQueueOpen)
         {
             UI::FillRect(10, 65, 300, 132, colors.line);
@@ -4176,7 +4176,7 @@ namespace
             musicScrollPosition = static_cast<float>(musicScroll);
         const int firstRow = static_cast<int>(musicScrollPosition);
         ++musicMarqueeTick;
-        for (int i = firstRow; i < musicEntryCount && i < firstRow + 10; ++i)
+        for (int i = firstRow; i < musicEntryCount && i < firstRow + 7; ++i)
         {
             const float y = listTop + (static_cast<float>(i) - musicScrollPosition) * rowHeight;
             if (i == musicSelected)
@@ -4531,8 +4531,27 @@ namespace Modules
                     std::snprintf(text, sizeof(text), "%s: %.76s", label, value);
                     UI::DrawText(text, 18, y, 0.37f, colors.ink);
                 };
-                line("Title", meta.title, 66);
-                line("Artist", meta.artist, 80);
+                if (meta.title[0])
+                {
+                    constexpr unsigned titleVisible = 25;
+                    const unsigned titleLength = static_cast<unsigned>(std::strlen(meta.title));
+                    char titleText[32] = {};
+                    if (titleLength > titleVisible)
+                    {
+                        ++musicTopMarqueeTick;
+                        const unsigned cycle = titleLength + 7;
+                        const unsigned start = (musicTopMarqueeTick / 6) % cycle;
+                        for (unsigned n = 0; n < titleVisible; ++n)
+                        {
+                            const unsigned at = (start + n) % cycle;
+                            titleText[n] = at < titleLength ? meta.title[at] : ' ';
+                        }
+                    }
+                    else
+                        std::snprintf(titleText, sizeof(titleText), "%s", meta.title);
+                    UI::DrawText(titleText, 18, 64, 0.50f, colors.ink);
+                }
+                line("Artist", meta.artist, 83);
                 line("Album", meta.album, 94);
                 line("Album artist", meta.albumArtist, 108);
                 line("Genre", meta.genre, 122);
@@ -4551,8 +4570,8 @@ namespace Modules
                 UI::DrawText(musicLoaded ? "No supported songs found" : "Library ready to scan",
                     18, 112, 0.42f, colors.muted);
             if (musicLoaded)
-                UI::DrawMusicArtwork(musicArtworkRgbPath, 260, 78, 125, 125);
-            UI::DrawText(musicMessage, 260, 211, 0.32f, colors.muted);
+                UI::DrawMusicArtwork(musicArtworkRgbPath, 250, 75, 140, 140);
+            UI::DrawText(musicMessage, 250, 222, 0.34f, colors.muted);
             return;
         }
         if (app == Launcher::App::Notes)
@@ -5689,8 +5708,8 @@ namespace Modules
                 musicMarqueeTick = 0;
                 musicArtworkTrack[0] = 0;
                 musicArtworkRgbPath[0] = 0;
-                if (musicSelected >= musicScroll + 9)
-                    musicScroll = musicSelected - 8;
+                if (musicSelected >= musicScroll + 7)
+                    musicScroll = musicSelected - 6;
             }
             if (musicQueueOpen)
             {
@@ -5776,7 +5795,7 @@ namespace Modules
                     PlayMusicPath(musicQueue[candidate]);
                 }
             }
-            else if (touchPressed && touch.py >= 66 && touch.py < 201)
+            else if (touchPressed && touch.py >= 66 && touch.py < 171)
             {
                 const float rowPosition = musicScrollPosition +
                     (static_cast<float>(touch.py) - 66.0f) / 15.0f;
