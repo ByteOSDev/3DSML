@@ -121,6 +121,7 @@ namespace
         char artist[48];
         u64 size;
         MusicMetadata::Track metadata;
+        bool metadataLoaded;
     };
     constexpr int MAX_SIMPLE_ENTRIES = 12;
     constexpr int MAX_MUSIC_ENTRIES = 64;
@@ -131,6 +132,12 @@ namespace
     int musicSelected = 0;
     int musicScroll = 0;
     bool musicLoaded = false;
+    constexpr unsigned MAX_MUSIC_SCAN_DEPTH = 6;
+    DIR* musicScanDirectories[MAX_MUSIC_SCAN_DEPTH] = {};
+    char musicScanPaths[MAX_MUSIC_SCAN_DEPTH][224] = {};
+    unsigned musicScanDepth = 0;
+    unsigned musicScanVisited = 0;
+    bool musicScanActive = false;
     char musicQueue[MAX_MUSIC_QUEUE][224] = {};
     int musicQueueCount = 0;
     int musicQueueSelected = 0;
@@ -2921,27 +2928,121 @@ namespace
         MusicMetadata::Read(entry.path, entry.name, &entry.metadata);
         std::snprintf(entry.title, sizeof(entry.title), "%s", entry.metadata.title);
         std::snprintf(entry.artist, sizeof(entry.artist), "%s", entry.metadata.artist);
+        entry.metadataLoaded = true;
     }
 
-    void ScanMusicDirectory(const char* directoryPath, unsigned depth)
+    void CloseMusicScanDirectories()
     {
-        if (depth > 5 || musicEntryCount >= MAX_MUSIC_ENTRIES)
-            return;
-        DIR* directory = opendir(directoryPath);
-        if (!directory)
-            return;
-
-        while (musicEntryCount < MAX_MUSIC_ENTRIES)
+        while (musicScanDepth > 0)
         {
-            dirent* item = readdir(directory);
+            --musicScanDepth;
+            if (musicScanDirectories[musicScanDepth])
+                closedir(musicScanDirectories[musicScanDepth]);
+            musicScanDirectories[musicScanDepth] = nullptr;
+            musicScanPaths[musicScanDepth][0] = 0;
+        }
+    }
+
+    void FinishMusicScan()
+    {
+        CloseMusicScanDirectories();
+        for (int i = 0; i < musicEntryCount; ++i)
+            for (int j = i + 1; j < musicEntryCount; ++j)
+                if (std::strcmp(musicEntries[i].path, musicEntries[j].path) > 0)
+                {
+                    const SimpleEntry temp = musicEntries[i];
+                    musicEntries[i] = musicEntries[j];
+                    musicEntries[j] = temp;
+                }
+
+        musicSelected = musicEntryCount > 0 ?
+            (musicSelected < musicEntryCount ? musicSelected : musicEntryCount - 1) : 0;
+        if (musicSelected < musicScroll)
+            musicScroll = musicSelected;
+        if (musicSelected >= musicScroll + 9)
+            musicScroll = musicSelected - 8;
+        if (musicScroll < 0)
+            musicScroll = 0;
+        const int maxScroll = musicEntryCount > 9 ? musicEntryCount - 9 : 0;
+        if (musicScroll > maxScroll)
+            musicScroll = maxScroll;
+        musicScanActive = false;
+        musicLoaded = true;
+    }
+
+    void StartMusicScan()
+    {
+        CloseMusicScanDirectories();
+        musicEntryCount = 0;
+        std::memset(musicEntries, 0, sizeof(musicEntries));
+        musicScanVisited = 0;
+        musicLoaded = false;
+        musicArtworkTrack[0] = 0;
+        musicArtworkRgbPath[0] = 0;
+        mkdir("sdmc:/3ds", 0777);
+        mkdir("sdmc:/3ds/3DSML", 0777);
+        mkdir("sdmc:/3ds/3DSML/music", 0777);
+        LoadMusicLists();
+        if (musicQueueCount == 0)
+        {
+            FILE* playlist = std::fopen("sdmc:/3ds/3DSML/music/playlist.m3u", "rb");
+            if (playlist)
+            {
+                char line[256] = {};
+                while (musicQueueCount < MAX_MUSIC_QUEUE && std::fgets(line, sizeof(line), playlist))
+                {
+                    size_t n = std::strlen(line);
+                    while (n && (line[n - 1] == '\n' || line[n - 1] == '\r')) line[--n] = 0;
+                    if (n && line[0] != '#' && std::strncmp(line, "sdmc:/", 6) == 0)
+                        std::snprintf(musicQueue[musicQueueCount++], 224, "%s", line);
+                }
+                std::fclose(playlist);
+            }
+        }
+        DIR* root = opendir("sdmc:/3ds/3DSML/music");
+        if (!root)
+        {
+            FinishMusicScan();
+            return;
+        }
+        musicScanDirectories[0] = root;
+        std::snprintf(musicScanPaths[0], sizeof(musicScanPaths[0]), "%s",
+            "sdmc:/3ds/3DSML/music");
+        musicScanDepth = 1;
+        musicScanActive = true;
+    }
+
+    void CancelMusicScan()
+    {
+        CloseMusicScanDirectories();
+        musicScanActive = false;
+        musicLoaded = false;
+    }
+
+    void ProcessMusicScanBatch()
+    {
+        // Keep filesystem work bounded so the menu can render between batches.
+        unsigned budget = 4;
+        while (musicScanActive && musicScanDepth > 0 && budget > 0)
+        {
+            const unsigned level = musicScanDepth - 1;
+            dirent* item = readdir(musicScanDirectories[level]);
             if (!item)
-                break;
+            {
+                closedir(musicScanDirectories[level]);
+                musicScanDirectories[level] = nullptr;
+                musicScanPaths[level][0] = 0;
+                --musicScanDepth;
+                continue;
+            }
             if (item->d_name[0] == '.')
                 continue;
+            --budget;
+            ++musicScanVisited;
 
             char childPath[224] = {};
             const int pathLength = std::snprintf(childPath, sizeof(childPath),
-                "%s/%s", directoryPath, item->d_name);
+                "%s/%s", musicScanPaths[level], item->d_name);
             if (pathLength <= 0 || static_cast<size_t>(pathLength) >= sizeof(childPath))
                 continue;
 
@@ -2950,10 +3051,19 @@ namespace
                 continue;
             if (S_ISDIR(info.st_mode))
             {
-                ScanMusicDirectory(childPath, depth + 1);
+                if (musicScanDepth >= MAX_MUSIC_SCAN_DEPTH)
+                    continue;
+                DIR* child = opendir(childPath);
+                if (!child)
+                    continue;
+                const unsigned childLevel = musicScanDepth++;
+                musicScanDirectories[childLevel] = child;
+                std::snprintf(musicScanPaths[childLevel],
+                    sizeof(musicScanPaths[childLevel]), "%s", childPath);
                 continue;
             }
-            if (!S_ISREG(info.st_mode) || !HasAudioExtension(item->d_name))
+            if (!S_ISREG(info.st_mode) || !HasAudioExtension(item->d_name) ||
+                musicEntryCount >= MAX_MUSIC_ENTRIES)
                 continue;
 
             SimpleEntry& entry = musicEntries[musicEntryCount++];
@@ -2963,9 +3073,12 @@ namespace
             std::snprintf(entry.title, sizeof(entry.title), "%s", entry.name);
             entry.artist[0] = 0;
             entry.size = info.st_size > 0 ? static_cast<u64>(info.st_size) : 0;
-            ReadMusicMetadata(entry);
+            // Metadata and cover decoding are deferred until a track is selected.
         }
-        closedir(directory);
+
+        if (musicScanActive && (musicScanDepth == 0 ||
+            musicEntryCount >= MAX_MUSIC_ENTRIES))
+            FinishMusicScan();
     }
 
     void PrepareMusicArtwork()
@@ -3011,55 +3124,7 @@ namespace
             std::snprintf(musicArtworkRgbPath, sizeof(musicArtworkRgbPath), "%s", output);
     }
 
-    void LoadMusic()
-    {
-        musicEntryCount = 0;
-        std::memset(musicEntries, 0, sizeof(musicEntries));
-        mkdir("sdmc:/3ds", 0777);
-        mkdir("sdmc:/3ds/3DSML", 0777);
-        mkdir("sdmc:/3ds/3DSML/music", 0777);
-        LoadMusicLists();
-        if (musicQueueCount == 0)
-        {
-            FILE* playlist = std::fopen("sdmc:/3ds/3DSML/music/playlist.m3u", "rb");
-            if (playlist)
-            {
-                char line[256] = {};
-                while (musicQueueCount < MAX_MUSIC_QUEUE && std::fgets(line, sizeof(line), playlist))
-                {
-                    size_t n = std::strlen(line);
-                    while (n && (line[n - 1] == '\n' || line[n - 1] == '\r')) line[--n] = 0;
-                    if (n && line[0] != '#' && std::strncmp(line, "sdmc:/", 6) == 0)
-                        std::snprintf(musicQueue[musicQueueCount++], 224, "%s", line);
-                }
-                std::fclose(playlist);
-            }
-        }
-        ScanMusicDirectory("sdmc:/3ds/3DSML/music", 0);
-
-        // Keep the library stable between refreshes and easy to browse.
-        for (int i = 0; i < musicEntryCount; ++i)
-            for (int j = i + 1; j < musicEntryCount; ++j)
-                if (std::strcmp(musicEntries[i].path, musicEntries[j].path) > 0)
-                {
-                    const SimpleEntry temp = musicEntries[i];
-                    musicEntries[i] = musicEntries[j];
-                    musicEntries[j] = temp;
-                }
-
-        musicSelected = musicEntryCount > 0 ?
-            (musicSelected < musicEntryCount ? musicSelected : musicEntryCount - 1) : 0;
-        if (musicSelected < musicScroll)
-            musicScroll = musicSelected;
-        if (musicSelected >= musicScroll + 9)
-            musicScroll = musicSelected - 8;
-        if (musicScroll < 0)
-            musicScroll = 0;
-        const int maxScroll = musicEntryCount > 9 ? musicEntryCount - 9 : 0;
-        if (musicScroll > maxScroll)
-            musicScroll = maxScroll;
-        musicLoaded = true;
-    }
+    // Music loading is performed incrementally by ProcessMusicScanBatch().
 
     void EnsureNotesDirectory()
     {
@@ -4050,6 +4115,19 @@ namespace
         std::snprintf(heading, sizeof(heading), "Music / %s", skinName);
         UI::DrawText(heading, 18, 18, 0.70f, ink);
         UI::DrawText("SD:/3ds/3DSML/music and subfolders", 18, 46, 0.42f, accent);
+        if (!musicLoaded)
+        {
+            UI::FillRect(18, 88, 284, 12, colors.line);
+            const float pulse = static_cast<float>((musicScanVisited % 8) + 1) / 8.0f;
+            UI::FillRect(18, 88, 284.0f * pulse, 12, accent);
+            char found[64] = {};
+            std::snprintf(found, sizeof(found), "Found %d tracks", musicEntryCount);
+            UI::DrawText("Scanning for music...", 20, 113, 0.62f, ink);
+            UI::DrawText(found, 20, 145, 0.44f, muted);
+            UI::DrawText("Checking music folders on the SD card", 20, 169, 0.34f, muted);
+            UI::DrawText("B  Cancel scan", 20, 211, 0.40f, accent);
+            return;
+        }
         UI::DrawText("A Play  Y Queue  X Favorite  L Pause  R Shuffle", 8, 211, 0.29f, muted);
         UI::DrawText("SELECT Repeat  START Queue  LEFT/RIGHT Volume", 8, 225, 0.27f, muted);
         if (musicQueueOpen)
@@ -4385,8 +4463,21 @@ namespace Modules
         if (app == Launcher::App::Music)
         {
             UI::DrawText("Music", 18, 42, 0.78f, colors.ink);
+            if (!musicLoaded)
+            {
+                char progress[64] = {};
+                std::snprintf(progress, sizeof(progress), "Scanning... %d tracks found",
+                    musicEntryCount);
+                UI::DrawText(progress, 18, 86, 0.42f, colors.accentDark);
+                UI::DrawText("Please wait while the SD card is checked.", 18, 111,
+                    0.38f, colors.muted);
+                UI::DrawText("B cancels scanning", 18, 139, 0.38f, colors.muted);
+                return;
+            }
             if (musicSelected >= 0 && musicSelected < musicEntryCount)
             {
+                if (!musicEntries[musicSelected].metadataLoaded)
+                    ReadMusicMetadata(musicEntries[musicSelected]);
                 const MusicMetadata::Track& meta = musicEntries[musicSelected].metadata;
                 auto line = [&](const char* label, const char* value, float y)
                 {
@@ -4414,8 +4505,11 @@ namespace Modules
             else
                 UI::DrawText(musicLoaded ? "No supported songs found" : "Library ready to scan",
                     18, 112, 0.42f, colors.muted);
-            PrepareMusicArtwork();
-            UI::DrawMusicArtwork(musicArtworkRgbPath, 260, 78, 125, 125);
+            if (musicLoaded)
+            {
+                PrepareMusicArtwork();
+                UI::DrawMusicArtwork(musicArtworkRgbPath, 260, 78, 125, 125);
+            }
             UI::DrawText(musicMessage, 260, 211, 0.26f, colors.muted);
             return;
         }
@@ -4579,8 +4673,10 @@ namespace Modules
                         "Choose an audio method for Music.\n\nA: Enable OpenDSP\nX: Dump DSP firmware\nB: Ignore");
                 }
             }
-            if (!musicLoaded)
-                LoadMusic();
+            if (!musicLoaded && !musicScanActive)
+                StartMusicScan();
+            if (musicScanActive)
+                ProcessMusicScanBatch();
             if (ndspReady && wavBuffer.status == NDSP_WBUF_DONE && musicCurrentPath[0])
             {
                 ndspReady = false;
@@ -5528,7 +5624,11 @@ namespace Modules
         if (app == Launcher::App::Music)
         {
             if (!musicLoaded)
-                LoadMusic();
+            {
+                if (pressed & KEY_B)
+                    CancelMusicScan();
+                return app;
+            }
             if (pressed & KEY_UP && musicSelected > 0)
             {
                 --musicSelected;
@@ -5997,6 +6097,8 @@ namespace Modules
         {
             if (app == Launcher::App::Music)
             {
+                if (musicScanActive)
+                    CancelMusicScan();
                 StopWav();
                 AudioDecoder::Stop();
                 musicPaused = false;
