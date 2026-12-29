@@ -1,5 +1,11 @@
 ## 0.6.0 Beta 9 — v0.6.0-beta.9
 
+### Beta 9 Original 3DS MP3 playback
+- Added a bundled minimp3 software decoder for MP3 playback through the Original 3DS DSP dump / NDSP path. MP3 no longer requires OpenDSP on O3DS.
+- Decoding is streamed into three queued PCM buffers rather than loading the entire song into memory.
+- OpenDSP remains the compressed-audio path on supported New 3DS systems.
+
+
 ### Beta 9 music follow-up
 - Centered track names within the selection row.
 - Album artwork now uses a square 240×240 conversion, preserves aspect ratio, honors JPEG EXIF rotation, caches converted covers per track, and uses smoother texture filtering.
