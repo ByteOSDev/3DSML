@@ -95,6 +95,7 @@ namespace
         else if (!std::strcmp(id,"TRCK")) TextValue(m->track,sizeof(m->track),data,size);
         else if (!std::strcmp(id,"TPOS")) TextValue(m->disc,sizeof(m->disc),data,size);
         else if (!std::strcmp(id,"TCOM")) TextValue(m->composer,sizeof(m->composer),data,size);
+        else if (!std::strcmp(id,"TLEN")) TextValue(m->duration,sizeof(m->duration),data,size);
         else if (!std::strcmp(id,"COMM") && size > 5)
         {
             const unsigned encoding = data[0];
@@ -225,6 +226,23 @@ namespace
                 const unsigned len=(unsigned(data[pos+1])<<16)|(unsigned(data[pos+2])<<8)|data[pos+3];
                 pos+=4;
                 if(len>n-pos)break;
+                if(type==0 && len==34)
+                {
+                    const unsigned char* si=data+pos;
+                    const unsigned rate=(unsigned(si[10])<<12)|(unsigned(si[11])<<4)|(si[12]>>4);
+                    const unsigned channels=((si[12]>>1)&7u)+1;
+                    const unsigned long long samples=
+                        (static_cast<unsigned long long>(si[13]&15u)<<32)|
+                        (static_cast<unsigned long long>(si[14])<<24)|
+                        (static_cast<unsigned long long>(si[15])<<16)|
+                        (static_cast<unsigned long long>(si[16])<<8)|si[17];
+                    if(rate && samples)
+                    {
+                        const unsigned seconds=static_cast<unsigned>(samples/rate);
+                        std::snprintf(m->duration,sizeof(m->duration),"%u:%02u",seconds/60,seconds%60);
+                        std::snprintf(m->technical,sizeof(m->technical),"%u Hz / %u ch",rate,channels);
+                    }
+                }
                 if(type==4)ParseComments(data+pos,len,m);
                 pos+=len;
                 if(data[pos-len-4]&128u)break;
@@ -257,6 +275,37 @@ namespace
             {
                 const unsigned len=Le32(data+i+4);
                 if(len>n-i-8)break;
+                if(!std::memcmp(data+i,"fmt ",4) && len>=16)
+                {
+                    const unsigned channels=data[i+10] | (data[i+11]<<8);
+                    const unsigned rate=Le32(data+i+12);
+                    const unsigned bits=data[i+22] | (data[i+23]<<8);
+                    if(rate && channels && bits)
+                        std::snprintf(m->technical,sizeof(m->technical),"%u Hz / %u ch / %u-bit",rate,channels,bits);
+                }
+                if(!std::memcmp(data+i,"data",4))
+                {
+                    unsigned rate=0,channels=0,bits=0;
+                    for(size_t q=12;q+24<=i;)
+                    {
+                        const unsigned chunk=Le32(data+q+4);
+                        if(chunk>n-q-8)break;
+                        if(!std::memcmp(data+q,"fmt ",4) && chunk>=16)
+                        {
+                            channels=data[q+10] | (data[q+11]<<8);
+                            rate=Le32(data+q+12);
+                            bits=data[q+22] | (data[q+23]<<8);
+                            break;
+                        }
+                        q+=8+chunk+(chunk&1u);
+                    }
+                    const unsigned bytesPerSecond=rate*channels*(bits/8);
+                    if(bytesPerSecond)
+                    {
+                        const unsigned seconds=len/bytesPerSecond;
+                        std::snprintf(m->duration,sizeof(m->duration),"%u:%02u",seconds/60,seconds%60);
+                    }
+                }
                 if(!std::memcmp(data+i,"LIST",4) && len>=4 &&
                     !std::memcmp(data+i+8,"INFO",4))
                 {
@@ -388,6 +437,7 @@ namespace MusicMetadata
                 std::snprintf(output->genre,sizeof(output->genre),"%s",m.genre);
                 std::snprintf(output->codec,sizeof(output->codec),"M4A/AAC");
                 std::snprintf(output->technical,sizeof(output->technical),"%s",m.technical);
+                std::snprintf(output->duration,sizeof(output->duration),"%s",m.duration);
             }
         }
         else ReadFileTags(path,output);
