@@ -19,11 +19,6 @@
 
 - Fixed the immediate startup crash on Original 3DS by blocking OpenDSP initialization on that hardware. The crash dump pinpointed an invalid DSP-RAM mailbox dereference inside OpenDSP; existing audio preferences are migrated to a safe DSP-dump or no-sound choice.
 
-### Beta 5 updates
-
-- Added full Luma3DS SD backup support in Updater. Manual backups include the entire `/luma/` directory, root `boot.firm`, and `config/ssl/cacert.pem` when present, with file-size verification and incomplete-backup markers.
-- Added a dedicated **Backup Luma files** action. Every Luma update now requires a successful full backup before downloading/replacing `boot.firm`; the existing timestamped boot-file rollback backup remains in place.
-- Full backups are stored separately under `sdmc:/3ds/3DSML/luma_full_backups/`; the existing Restore Luma backup action continues to restore the boot.firm rollback copy.
 
 ### Beta 4 updates
 
@@ -45,7 +40,7 @@ The current development build contains:
 - Regular, List, and Grid launcher layouts; Grid supports one, two, or three visible rows, and Regular supports Compact, Normal, and Wide icon spacing.
 - A selected-app information area on the top screen.
 - A Settings foundation with eight built-in color presets, Regular/List/Grid launcher layouts, one-to-three-row Grid configuration, adjustable Regular-layout icon spacing, D-pad theme/layout/row/spacing controls, animation preference, reset, update-channel selection, and SD-backed persistence.
-- A four-section Settings screen covering General, Themes, Console, and Apps, with a dedicated Updater app for 3DSML release checks, CIA download and installation, and Luma3DS SD boot.firm updates.
+- A four-section Settings screen covering General, Themes, Console, and Apps, with a dedicated Updater app for 3DSML release checks, CIA download and installation, and network diagnostics.
 - A functional YACM foundation with dynamically allocated directory browsing, a configurable listing limit (zero means unlimited), a startup tool selector, CIA filtering, scalable sorting, storage overview, a visible install queue, CIA context actions, and a QR Scanner tab for printable QR payloads.
 - YACM (Yet Another CIA Manager) Installed Titles view using initialized AM title metadata, a 128-title display capacity, details, and a toggle to filter numeric-only entries. An offline 5,923-entry regional title-ID database displays readable names for matched titles; unmatched titles use a category fallback.
 - Bounded nearby CIA transfer over the local network: send a selected CIA by IPv4 address or receive one into the 3DSML inbox. The YACM tab is labeled Receive.
@@ -59,7 +54,7 @@ The current development build contains:
 - Interpolated drawing strokes with stroke separators instead of isolated touch dots.
 - START exits the app, and X exits from the launcher as an additional HOME-style quit shortcut.
 - HOME is blocked only during CIA installation; holding B cancels the active transfer safely.
-- Updater and Store HTTPS requests use libcurl with the devkitPro mbedTLS ports, TLS 1.2, certificate and hostname verification, and HTTPS-only redirects. The Luma3DS CA bundle is required; verification is never disabled.
+- Updater and Store HTTPS requests use libcurl with the devkitPro mbedTLS ports, TLS 1.2, certificate and hostname verification, and HTTPS-only redirects. The existing system CA bundle is used when present; certificate and hostname verification are never disabled.
 - Settings displays the build version directly from `VERSION`.
 - Settings > General includes an Extensive errors toggle for detailed curl, HTTP, TLS verification, redirect, and transfer diagnostics.
 - Beta 9 moves large certificate-loader and Store/Updater transfer buffers out of the limited application stack to address a catalogue-download crash path. UniStore JSON escape handling is also corrected.
@@ -171,7 +166,7 @@ Updater → Network repair displays the console clock and checks the Luma3DS CA 
 
 ## Installation and testing
 
-Version 0.6.0-beta.2 is intended for development testing only. Physical-console testing has not yet been completed. The Store's No limit option removes the configured transfer-size ceiling, but available SD-card space, addressable file size, and memory needed to parse a catalogue still apply. DNS retries cannot repair a console that has no working Wi-Fi/DNS connection. The Luma backup restore action selects the newest timestamped backup; keep a separate SD-card backup before system-file changes. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
+Version 0.6.0-beta.8 is intended for development testing only. Physical-console testing has not yet been completed. The Store's No limit option removes the configured transfer-size ceiling, but available SD-card space, addressable file size, and memory needed to parse a catalogue still apply. DNS retries cannot repair a console that has no working Wi-Fi/DNS connection. 3DSML does not update Luma3DS or create/restore Luma backups. Back up important SD-card data before testing homebrew generally, and only test software on a console you own and are authorized to modify.
 
 Do not install an unverified CIA or assume that a successful compile proves runtime compatibility. See [TESTING.md](TESTING.md) for the explicit physical-test checklist and remaining claims.
 
