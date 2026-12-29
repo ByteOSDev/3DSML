@@ -116,6 +116,8 @@ namespace
     {
         char name[48];
         char path[224];
+        char title[64];
+        char artist[48];
         u64 size;
     };
     constexpr int MAX_SIMPLE_ENTRIES = 12;
@@ -2863,6 +2865,71 @@ namespace
             std::strcmp(dot, ".draw") == 0 || std::strcmp(dot, ".DRAW") == 0);
     }
 
+    void ReadMusicMetadata(SimpleEntry& entry)
+    {
+        const char* dot = std::strrchr(entry.path, '.');
+        if (!dot || (std::strcmp(dot, ".mp3") != 0 && std::strcmp(dot, ".MP3") != 0))
+            return;
+        FILE* file = std::fopen(entry.path, "rb");
+        if (!file) return;
+        u8 header[10] = {};
+        if (std::fread(header, 1, sizeof(header), file) != sizeof(header) ||
+            std::memcmp(header, "ID3", 3) != 0)
+        {
+            std::fclose(file);
+            return;
+        }
+        const u32 tagSize = (static_cast<u32>(header[6] & 0x7F) << 21) |
+            (static_cast<u32>(header[7] & 0x7F) << 14) |
+            (static_cast<u32>(header[8] & 0x7F) << 7) | (header[9] & 0x7F);
+        if (tagSize > 65536)
+        {
+            std::fclose(file);
+            return;
+        }
+        u8* tag = static_cast<u8*>(std::malloc(tagSize));
+        if (!tag)
+        {
+            std::fclose(file);
+            return;
+        }
+        const bool readOk = std::fread(tag, 1, tagSize, file) == tagSize;
+        std::fclose(file);
+        if (readOk)
+        {
+            u32 pos = 0;
+            while (pos + 10 <= tagSize)
+            {
+                const u8* frame = tag + pos;
+                if (!frame[0] || !frame[1] || !frame[2] || !frame[3]) break;
+                const u32 size = (static_cast<u32>(frame[4]) << 24) |
+                    (static_cast<u32>(frame[5]) << 16) |
+                    (static_cast<u32>(frame[6]) << 8) | frame[7];
+                if (size < 2 || size > tagSize - pos - 10) break;
+                char* output = nullptr;
+                size_t capacity = 0;
+                if (std::memcmp(frame, "TIT2", 4) == 0)
+                {
+                    output = entry.title;
+                    capacity = sizeof(entry.title);
+                }
+                else if (std::memcmp(frame, "TPE1", 4) == 0)
+                {
+                    output = entry.artist;
+                    capacity = sizeof(entry.artist);
+                }
+                if (output && frame[10] == 0)
+                {
+                    const size_t copy = size - 1 < capacity - 1 ? size - 1 : capacity - 1;
+                    std::memcpy(output, frame + 11, copy);
+                    output[copy] = 0;
+                }
+                pos += 10 + size;
+            }
+        }
+        std::free(tag);
+    }
+
     void ScanMusicDirectory(const char* directoryPath, unsigned depth)
     {
         if (depth > 5 || musicEntryCount >= MAX_MUSIC_ENTRIES)
@@ -2900,7 +2967,10 @@ namespace
             std::snprintf(entry.name, sizeof(entry.name), "%.*s",
                 static_cast<int>(sizeof(entry.name) - 1), item->d_name);
             std::snprintf(entry.path, sizeof(entry.path), "%s", childPath);
+            std::snprintf(entry.title, sizeof(entry.title), "%s", entry.name);
+            entry.artist[0] = 0;
             entry.size = info.st_size > 0 ? static_cast<u64>(info.st_size) : 0;
+            ReadMusicMetadata(entry);
         }
         closedir(directory);
     }
@@ -2913,6 +2983,22 @@ namespace
         mkdir("sdmc:/3ds/3DSML", 0777);
         mkdir("sdmc:/3ds/3DSML/music", 0777);
         LoadMusicLists();
+        if (musicQueueCount == 0)
+        {
+            FILE* playlist = std::fopen("sdmc:/3ds/3DSML/music/playlist.m3u", "rb");
+            if (playlist)
+            {
+                char line[256] = {};
+                while (musicQueueCount < MAX_MUSIC_QUEUE && std::fgets(line, sizeof(line), playlist))
+                {
+                    size_t n = std::strlen(line);
+                    while (n && (line[n - 1] == '\\n' || line[n - 1] == '\\r')) line[--n] = 0;
+                    if (n && line[0] != '#' && std::strncmp(line, "sdmc:/", 6) == 0)
+                        std::snprintf(musicQueue[musicQueueCount++], 224, "%s", line);
+                }
+                std::fclose(playlist);
+            }
+        }
         ScanMusicDirectory("sdmc:/3ds/3DSML/music", 0);
 
         // Keep the library stable between refreshes and easy to browse.
@@ -4223,7 +4309,12 @@ namespace Modules
             UI::DrawText("Music", 18, 48, 0.86f, colors.ink);
             UI::DrawText(musicLoaded ? "Library scanned" : "Library ready to scan", 18, 116,
                 0.45f, colors.accentDark);
-            UI::DrawText(musicMessage, 18, 150, 0.40f, colors.muted);
+            if (musicSelected >= 0 && musicSelected < musicEntryCount)
+            {
+                UI::DrawText(musicEntries[musicSelected].title, 18, 136, 0.38f, colors.ink);
+                UI::DrawText(musicEntries[musicSelected].artist, 18, 158, 0.32f, colors.muted);
+            }
+            UI::DrawText(musicMessage, 18, 181, 0.36f, colors.muted);
             UI::DrawText(musicCurrentPath[0] ? musicCurrentPath : "No track playing",
                 18, 176, 0.28f, colors.muted);
             UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
