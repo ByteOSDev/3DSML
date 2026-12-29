@@ -2806,6 +2806,7 @@ namespace
     void ActivateMusicSelection()
     {
         if (musicSelected < 0 || musicSelected >= musicEntryCount) return;
+        PrepareMusicArtwork();
         PlayMusicPath(musicEntries[musicSelected].path);
     }
 
@@ -4125,7 +4126,7 @@ namespace
             UI::DrawText("Scanning for music...", 20, 113, 0.62f, ink);
             UI::DrawText(found, 20, 145, 0.44f, muted);
             UI::DrawText("Checking music folders on the SD card", 20, 169, 0.34f, muted);
-            UI::DrawText("B  Cancel scan", 20, 211, 0.40f, accent);
+            UI::DrawText("B  Back to launcher", 20, 211, 0.40f, accent);
             return;
         }
         UI::DrawText("A Play  Y Queue  X Favorite  L Pause  R Shuffle", 8, 211, 0.29f, muted);
@@ -4506,10 +4507,7 @@ namespace Modules
                 UI::DrawText(musicLoaded ? "No supported songs found" : "Library ready to scan",
                     18, 112, 0.42f, colors.muted);
             if (musicLoaded)
-            {
-                PrepareMusicArtwork();
                 UI::DrawMusicArtwork(musicArtworkRgbPath, 260, 78, 125, 125);
-            }
             UI::DrawText(musicMessage, 260, 211, 0.26f, colors.muted);
             return;
         }
@@ -5626,18 +5624,25 @@ namespace Modules
             if (!musicLoaded)
             {
                 if (pressed & KEY_B)
+                {
                     CancelMusicScan();
+                    return Launcher::App::Count;
+                }
                 return app;
             }
             if (pressed & KEY_UP && musicSelected > 0)
             {
                 --musicSelected;
+                musicArtworkTrack[0] = 0;
+                musicArtworkRgbPath[0] = 0;
                 if (musicSelected < musicScroll)
                     musicScroll = musicSelected;
             }
             if (pressed & KEY_DOWN && musicSelected + 1 < musicEntryCount)
             {
                 ++musicSelected;
+                musicArtworkTrack[0] = 0;
+                musicArtworkRgbPath[0] = 0;
                 if (musicSelected >= musicScroll + 9)
                     musicScroll = musicSelected - 8;
             }
@@ -5732,6 +5737,8 @@ namespace Modules
                 if (candidate < musicEntryCount)
                 {
                     musicSelected = candidate;
+                    musicArtworkTrack[0] = 0;
+                    musicArtworkRgbPath[0] = 0;
                     ActivateMusicSelection();
                 }
             }
