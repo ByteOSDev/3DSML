@@ -262,18 +262,15 @@ namespace Launcher
             {
                 launcherSwipeAccumX += dx;
                 launcherSwipeAccumY += dy;
-                if (layout == Settings::Layout::List)
+                while (launcherSwipeAccumY <= -18 && selectedIndex < APP_COUNT - 1)
                 {
-                    while (launcherSwipeAccumY <= -18 && selectedIndex < APP_COUNT - 1)
-                    {
-                        ++selectedIndex;
-                        launcherSwipeAccumY += 18;
-                    }
-                    while (launcherSwipeAccumY >= 18 && selectedIndex > 0)
-                    {
-                        --selectedIndex;
-                        launcherSwipeAccumY -= 18;
-                    }
+                    ++selectedIndex;
+                    launcherSwipeAccumY += 18;
+                }
+                while (launcherSwipeAccumY >= 18 && selectedIndex > 0)
+                {
+                    --selectedIndex;
+                    launcherSwipeAccumY -= 18;
                 }
             }
         }
