@@ -29,7 +29,7 @@ namespace
         unsigned frequencyIndex = ((data[0] & 7u) << 1) | (data[1] >> 7);
         unsigned channelConfig = (data[1] >> 3) & 15u;
         if (objectType == 31 || frequencyIndex >= 13 || channelConfig == 0 ||
-            channelConfig > 7 || objectType < 1 || objectType > 4)
+            channelConfig > 7 || objectType != 2)
             return 0;
         *profile = objectType - 1;
         *frequency = frequencyIndex;
