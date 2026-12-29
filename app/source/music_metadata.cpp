@@ -374,8 +374,9 @@ namespace MusicMetadata
             for(size_t p=0;p+16<n;++p)
             {
                 if(std::memcmp(data+p,"covr",4)!=0)continue;
-                const size_t limit=(p+4+4<=n) ?
-                    (p+Be32(data+p-4)<=n ? p+Be32(data+p-4) : n) : n;
+                const unsigned coverAtomSize = Be32(data + p - 4);
+                const size_t limit = coverAtomSize >= 8 &&
+                    coverAtomSize <= n - (p - 4) ? p - 4 + coverAtomSize : n;
                 for(size_t q=p+4;q+16<=limit;++q)
                 {
                     if(std::memcmp(data+q,"data",4)!=0)continue;
