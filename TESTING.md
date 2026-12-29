@@ -404,3 +404,14 @@ The Beta 4 feature checklist above covers current PNG conversion, theme previews
 - Test Updater main rows, update prompt choices, Network repair scan, both help pages, and touch Back.
 - Open long diagnostic popups from both launcher and modules; swipe up/down and verify scrolling, then dismiss normally.
 - Test touches at screen edges and near Back controls to check for accidental activation.
+
+
+## Beta 8 Settings and utility touchscreen tests
+- General: tap Animations, Auto update check, and Debug mode; confirm each toggles exactly once.
+- General: tap Store download limit and YACM listing limit value areas; confirm their editors open. Tap each No Limit button and confirm only its matching limit changes.
+- General: tap Reset once, verify confirmation appears; tap again to reset. Verify B cancels and the reset control does not overlap YACM settings.
+- Themes: tap each color preset control, layout button, Grid row button, and Regular spacing button; verify only the tapped setting changes.
+- Themes: open Imported Themes by tapping its button, tap the assignment target, select a theme, and test Apply, Import QR, Delete confirmation, and Back.
+- Console: tap audio method and audio setup prompt preference; verify O3DS does not select unavailable OpenDSP.
+- Apps: tap a module row to focus it and tap its theme value to cycle; verify the global Default option remains available.
+- Power: tap each row and verify the selected action matches its label; cancel by tapping Back.
