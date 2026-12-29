@@ -91,6 +91,16 @@ namespace M4AAdapter
                     std::snprintf(metadata->technical, sizeof(metadata->technical),
                         "%u Hz / %u ch", track.SampleDescription.audio.samplerate_hz,
                         track.SampleDescription.audio.channelcount);
+                    if (track.timescale)
+                    {
+                        const unsigned long long duration =
+                            (static_cast<unsigned long long>(track.duration_hi) << 32) |
+                            track.duration_lo;
+                        const unsigned seconds = static_cast<unsigned>(
+                            duration / track.timescale);
+                        std::snprintf(metadata->duration, sizeof(metadata->duration),
+                            "%u:%02u", seconds / 60, seconds % 60);
+                    }
                     break;
                 }
             }
