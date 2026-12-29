@@ -1,3 +1,13 @@
+## Beta 8 launcher scrolling and touch regression
+
+- [ ] In Regular layout, drag slowly and quickly in both directions; confirm the carousel follows the finger continuously rather than stepping one app at a time.
+- [ ] Release after a short and long drag; confirm the carousel smoothly settles on the nearest app position without jumping or stopping between tiles.
+- [ ] Drag across several app tiles and release over a different tile; confirm no app opens from a drag.
+- [ ] Tap an app without moving; confirm it becomes selected and opens once on release.
+- [ ] Start a drag at the edge of the carousel and verify scrolling clamps cleanly at the first and last apps.
+- [ ] Repeat with animations enabled and disabled; confirm no stuck touch state and expected snap behavior.
+- [ ] Verify List and Grid layouts retain vertical swipe navigation and touch taps still activate only the intended app.
+
 ## Beta 8 YACM improvements
 
 - [ ] Enumerate installed SD titles repeatedly; confirm AM service initialization and cleanup on success and every failure path.
