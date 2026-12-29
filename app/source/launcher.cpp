@@ -47,6 +47,7 @@ namespace
     int launcherTouchLastY = 0;
     int launcherSwipeAccumX = 0;
     int launcherSwipeAccumY = 0;
+    float launcherTouchStartScroll = 0.0f;
 
     int FirstVisible(int selected)
     {
@@ -143,6 +144,8 @@ namespace Launcher
 
     bool TouchHitApp(const touchPosition& touch)
     {
+        // This is called by the main loop only on touch release. A gesture that
+        // moved the carousel is navigation, never an activation.
         if (launcherTouchDragged)
         {
             launcherTouchDragged = false;
@@ -191,7 +194,43 @@ namespace Launcher
             launcherTouchDragged = false;
             launcherTouchStartX = launcherTouchLastX = touch.px;
             launcherTouchStartY = launcherTouchLastY = touch.py;
+            launcherTouchStartScroll = menuScroll;
             launcherSwipeAccumX = launcherSwipeAccumY = 0;
+
+            // A press selects an item, but does not activate it. Activation is
+            // handled separately on release after confirming this was a tap.
+            if (layout == Settings::Layout::Regular &&
+                touch.py >= TILE_Y && touch.py < TILE_Y + TILE_H)
+            {
+                const float step = TILE_W + TileGap();
+                const float offset = touch.px - TILE_X + menuScroll * step;
+                if (offset >= 0.0f)
+                {
+                    const int candidate = static_cast<int>(offset / step);
+                    const float withinTile = offset - candidate * step;
+                    if (candidate >= 0 && candidate < APP_COUNT &&
+                        withinTile >= 0.0f && withinTile < TILE_W)
+                        selectedIndex = candidate;
+                }
+            }
+            else if (layout == Settings::Layout::List &&
+                touch.py >= 66 && touch.py < 66 + APP_COUNT * 18 &&
+                touch.px >= 10 && touch.px <= 310)
+            {
+                selectedIndex = (static_cast<int>(touch.py) - 66) / 18;
+            }
+            else if (layout == Settings::Layout::Grid)
+            {
+                const int rows = Settings::Current().gridRows;
+                const int capacity = 4 * rows;
+                const int first = (selectedIndex / capacity) * capacity;
+                const int column = (static_cast<int>(touch.px) - 10) / 77;
+                const int row = (static_cast<int>(touch.py) - 64) / 53;
+                const int candidate = first + row * 4 + column;
+                if (column >= 0 && column < 4 && row >= 0 && row < rows &&
+                    candidate >= 0 && candidate < APP_COUNT)
+                    selectedIndex = candidate;
+            }
         }
         else if (touchDown && launcherTouchTracking)
         {
@@ -199,78 +238,76 @@ namespace Launcher
             const int dy = touch.py - launcherTouchLastY;
             launcherTouchLastX = touch.px;
             launcherTouchLastY = touch.py;
-            launcherSwipeAccumX += dx;
-            launcherSwipeAccumY += dy;
-            if (std::abs(touch.px - launcherTouchStartX) > 14 ||
-                std::abs(touch.py - launcherTouchStartY) > 14)
+            if (std::abs(touch.px - launcherTouchStartX) > 12 ||
+                std::abs(touch.py - launcherTouchStartY) > 12)
                 launcherTouchDragged = true;
-            if (layout == Settings::Layout::Regular)
+
+            if (layout == Settings::Layout::Regular && launcherTouchDragged)
             {
-                while (launcherSwipeAccumX <= -24 && selectedIndex < APP_COUNT - 1)
-                {
-                    ++selectedIndex;
-                    launcherSwipeAccumX += 24;
-                }
-                while (launcherSwipeAccumX >= 24 && selectedIndex > 0)
-                {
-                    --selectedIndex;
-                    launcherSwipeAccumX -= 24;
-                }
+                const float step = TILE_W + TileGap();
+                const float maxScroll = static_cast<float>(APP_COUNT - 3);
+                const float dragOffset = static_cast<float>(touch.px - launcherTouchStartX) / step;
+                menuScroll = launcherTouchStartScroll - dragOffset;
+                if (menuScroll < 0.0f) menuScroll = 0.0f;
+                if (menuScroll > maxScroll) menuScroll = maxScroll;
+
+                // Keep the focused item near the carousel's center while the
+                // content itself follows the finger continuously.
+                int focused = static_cast<int>(menuScroll + 1.0f);
+                if (focused < 0) focused = 0;
+                if (focused >= APP_COUNT) focused = APP_COUNT - 1;
+                selectedIndex = focused;
             }
-            else
+            else if (layout != Settings::Layout::Regular)
             {
-                while (launcherSwipeAccumY <= -18 && selectedIndex < APP_COUNT - 1)
+                launcherSwipeAccumX += dx;
+                launcherSwipeAccumY += dy;
+                if (layout == Settings::Layout::List)
                 {
-                    ++selectedIndex;
-                    launcherSwipeAccumY += 18;
-                }
-                while (launcherSwipeAccumY >= 18 && selectedIndex > 0)
-                {
-                    --selectedIndex;
-                    launcherSwipeAccumY -= 18;
+                    while (launcherSwipeAccumY <= -18 && selectedIndex < APP_COUNT - 1)
+                    {
+                        ++selectedIndex;
+                        launcherSwipeAccumY += 18;
+                    }
+                    while (launcherSwipeAccumY >= 18 && selectedIndex > 0)
+                    {
+                        --selectedIndex;
+                        launcherSwipeAccumY -= 18;
+                    }
                 }
             }
         }
+        else if (!touchDown && launcherTouchTracking)
+        {
+            // Finger released: snap to the nearest sensible carousel position.
+            // TouchHitApp() will reject the release if this was a drag.
+            if (layout == Settings::Layout::Regular && launcherTouchDragged)
+            {
+                int focused = static_cast<int>(menuScroll + 1.5f);
+                if (focused < 0) focused = 0;
+                if (focused >= APP_COUNT) focused = APP_COUNT - 1;
+                selectedIndex = focused;
+            }
+            launcherTouchTracking = false;
+        }
+
         if (layout == Settings::Layout::Regular)
         {
             if ((pressed & (KEY_LEFT | KEY_L)) && selectedIndex > 0) --selectedIndex;
             if ((pressed & (KEY_RIGHT | KEY_R)) && selectedIndex < APP_COUNT - 1) ++selectedIndex;
-            if (touchPressed && TouchHitApp(touch))
-            {
-                const float step = TILE_W + TileGap();
-                const float offset = touch.px - TILE_X + menuScroll * step;
-                selectedIndex = static_cast<int>(offset / step);
-                if (selectedIndex < 0) selectedIndex = 0;
-                if (selectedIndex >= APP_COUNT) selectedIndex = APP_COUNT - 1;
-            }
         }
         else if (layout == Settings::Layout::List)
         {
             if ((pressed & (KEY_UP | KEY_LEFT | KEY_L)) && selectedIndex > 0) --selectedIndex;
             if ((pressed & (KEY_DOWN | KEY_RIGHT | KEY_R)) && selectedIndex < APP_COUNT - 1) ++selectedIndex;
-            if (touchPressed && TouchHitApp(touch))
-            {
-                selectedIndex = (static_cast<int>(touch.py) - 66) / 18;
-                if (selectedIndex < 0) selectedIndex = 0;
-                if (selectedIndex >= APP_COUNT) selectedIndex = APP_COUNT - 1;
-            }
         }
         else
         {
-            const int rows = Settings::Current().gridRows;
-            const int capacity = 4 * rows;
             if ((pressed & (KEY_LEFT | KEY_L)) && selectedIndex > 0) --selectedIndex;
             if ((pressed & (KEY_RIGHT | KEY_R)) && selectedIndex < APP_COUNT - 1) ++selectedIndex;
+            const int rows = Settings::Current().gridRows;
             if (rows > 1 && (pressed & KEY_UP) && selectedIndex >= 4) selectedIndex -= 4;
             if (rows > 1 && (pressed & KEY_DOWN) && selectedIndex + 4 < APP_COUNT) selectedIndex += 4;
-            if (touchPressed && TouchHitApp(touch))
-            {
-                const int first = (selectedIndex / capacity) * capacity;
-                const int column = (static_cast<int>(touch.px) - 10) / 77;
-                const int row = (static_cast<int>(touch.py) - 64) / 53;
-                const int candidate = first + row * 4 + column;
-                if (column >= 0 && column < 4 && row >= 0 && row < rows && candidate < APP_COUNT) selectedIndex = candidate;
-            }
         }
         return static_cast<App>(selectedIndex);
     }
@@ -346,10 +383,13 @@ namespace Launcher
             menuScroll = static_cast<float>(firstVisible);
             pageIndicatorReady = true;
         }
-        if (Settings::Current().animations)
-            menuScroll += (static_cast<float>(firstVisible) - menuScroll) * 0.22f;
-        else
-            menuScroll = static_cast<float>(firstVisible);
+        if (!launcherTouchTracking || !launcherTouchDragged)
+        {
+            if (Settings::Current().animations)
+                menuScroll += (static_cast<float>(firstVisible) - menuScroll) * 0.22f;
+            else
+                menuScroll = static_cast<float>(firstVisible);
+        }
 
         const float targetX = TILE_X + (selectedId - menuScroll) *
             (TILE_W + TileGap()) + TILE_W / 2.0f;
