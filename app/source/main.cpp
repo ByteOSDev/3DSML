@@ -304,15 +304,12 @@ int main(int, char**)
         }
         else if (inModule)
         {
-            const bool touchedBack = touchReleased &&
-                touch.py >= 220 && touch.py <= 240 && touch.px <= 160;
-
-            // Deliver module tap actions on release, not touch-down. This
-            // lets the shared gesture handler distinguish taps from scrolls
-            // and prevents a swipe from activating the row where it began.
+            // Deliver module tap actions on release, not touch-down. The
+            // module input layer can then suppress taps after a drag, including
+            // the shared Back hit area.
             selected = Modules::Update(selected, pressed, touchReleased, touchDown,
                 touch, yacmPath, sizeof(yacmPath));
-            if (selected == Launcher::App::Count || touchedBack)
+            if (selected == Launcher::App::Count)
             {
                 inModule = false;
                 selected = static_cast<Launcher::App>(Settings::Current().lastApp);
