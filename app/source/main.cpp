@@ -359,7 +359,8 @@ int main(int, char**)
             {
                 if (popupNavigationPressed & (KEY_UP | KEY_CPAD_UP)) UI::ScrollPopup(-4);
                 if (popupNavigationPressed & (KEY_DOWN | KEY_CPAD_DOWN)) UI::ScrollPopup(4);
-                if (pressed & (KEY_A | KEY_B))
+                const bool musicPopupHandled = Modules::HandleMusicAudioPopupInput(pressed);
+                if (!musicPopupHandled && (pressed & (KEY_A | KEY_B)))
                     UI::DismissPopup();
             }
             else
