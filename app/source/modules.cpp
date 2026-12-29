@@ -81,6 +81,7 @@ namespace
     char qrStatus[64] = "Ready to scan";
     bool titleDetails = false;
     bool installConfirm = false;
+    bool installAllConfirm = false;
     bool installActive = false;
     enum class ActionMenu { None, Note, Cia, File, Title };
     ActionMenu actionMenu = ActionMenu::None;
@@ -3514,14 +3515,16 @@ namespace
             char displayName[48] = {};
             std::snprintf(displayName, sizeof(displayName), "%.46s", TitleDisplayName(title));
             UI::DrawText(displayName, 18, 49, 0.45f, colors.accentDark);
-            UI::DrawText("Product code", 18, 75, 0.38f, colors.muted);
-            UI::DrawText(title.productCode, 130, 75, 0.38f, colors.ink);
-            UI::DrawText("Title ID", 18, 104, 0.40f, colors.muted);
-            UI::DrawText(id, 18, 123, 0.42f, colors.ink);
-            UI::DrawText("Version", 18, 148, 0.40f, colors.muted);
-            UI::DrawText(version, 110, 148, 0.42f, colors.ink);
-            UI::DrawText("Size", 18, 168, 0.40f, colors.muted);
-            UI::DrawText(size, 110, 168, 0.42f, colors.ink);
+            UI::DrawText("Product code", 18, 72, 0.38f, colors.muted);
+            UI::DrawText(title.productCode, 130, 72, 0.38f, colors.ink);
+            UI::DrawText("Category", 18, 94, 0.38f, colors.muted);
+            UI::DrawText(TitleCategoryName(title.titleId), 130, 94, 0.38f, colors.ink);
+            UI::DrawText("Title ID", 18, 118, 0.40f, colors.muted);
+            UI::DrawText(id, 18, 137, 0.42f, colors.ink);
+            UI::DrawText("Version", 18, 160, 0.40f, colors.muted);
+            UI::DrawText(version, 110, 160, 0.42f, colors.ink);
+            UI::DrawText("Installed size", 18, 181, 0.40f, colors.muted);
+            UI::DrawText(size, 130, 181, 0.42f, colors.ink);
             UI::DrawText("B back", 16, 224, 0.34f, colors.accentDark);
             return;
         }
@@ -3614,8 +3617,9 @@ namespace
     {
         const UI::Palette& colors = UI::Colors();
         UI::DrawText("CIA install queue", 20, 18, 0.58f, colors.ink);
-        UI::DrawText(installConfirm ? "Press A again to install the first item" :
-            "A Install first   X Clear queue", 20, 46, 0.38f, colors.muted);
+        UI::DrawText(installAllConfirm ? "Press Y again to install all queued CIAs" :
+            (installConfirm ? "Press A again to install next CIA" :
+            "A Install next   Y Install all   X Clear"), 20, 46, 0.34f, colors.muted);
         for (int i = 0; i < queueCount; ++i)
         {
             const char* slash = std::strrchr(queuedFiles[i], '/');
@@ -4388,10 +4392,12 @@ namespace Modules
                 {
                     queueCount = 0;
                     installConfirm = false;
+                    installAllConfirm = false;
                     SetStatus("Install queue cleared");
                 }
                 if (pressed & KEY_A)
                 {
+                    installAllConfirm = false;
                     if (queueCount == 0)
                         SetStatus("Install queue is empty");
                     else if (!installConfirm)
@@ -4405,9 +4411,43 @@ namespace Modules
                         installConfirm = false;
                     }
                 }
+                if (pressed & KEY_Y)
+                {
+                    installConfirm = false;
+                    if (queueCount == 0)
+                        SetStatus("Install queue is empty");
+                    else if (!installAllConfirm)
+                        installAllConfirm = true;
+                    else
+                    {
+                        installAllConfirm = false;
+                        int installed = 0;
+                        while (queueCount > 0)
+                        {
+                            if (!InstallCia(queuedFiles[0]))
+                            {
+                                char failure[64] = {};
+                                std::snprintf(failure, sizeof(failure), "%s", statusMessage);
+                                std::snprintf(statusMessage, sizeof(statusMessage),
+                                    "Stopped after %d; remaining queued", installed);
+                                if (failure[0] && installed == 0)
+                                    std::snprintf(statusMessage, sizeof(statusMessage), "%.63s", failure);
+                                break;
+                            }
+                            for (int index = 1; index < queueCount; ++index)
+                                std::snprintf(queuedFiles[index - 1], sizeof(queuedFiles[index - 1]),
+                                    "%s", queuedFiles[index]);
+                            --queueCount;
+                            ++installed;
+                        }
+                        if (queueCount == 0)
+                            SetStatus("All queued CIAs installed");
+                    }
+                }
                 if (pressed & KEY_B)
                 {
                     installConfirm = false;
+                    installAllConfirm = false;
                     yacmView = VIEW_BROWSER;
                 }
             }
