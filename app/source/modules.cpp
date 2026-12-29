@@ -6013,7 +6013,19 @@ namespace Modules
         if (musicAudioPrompt == MusicAudioPrompt::None) return false;
         if (pressed & KEY_B)
         {
+            const bool wasDumpGuide = musicAudioPrompt == MusicAudioPrompt::DumpGuide;
             musicAudioPrompt = MusicAudioPrompt::None;
+            if (wasDumpGuide && AudioBackend::FirmwareDumpExists() &&
+                AudioBackend::GetMode() == AudioBackend::Mode::Disabled)
+            {
+                AudioBackend::SetMode(AudioBackend::Mode::FirmwareDump);
+                if (AudioBackend::Initialize())
+                    UI::DismissPopup();
+                else
+                    UI::ShowPopup("DSP setup failed",
+                        "The DSP dump was found but could not be initialized. Check sdmc:/3ds/dspfirm.cdc and audio settings.");
+                return true;
+            }
             return false;
         }
         if (musicAudioPrompt == MusicAudioPrompt::Setup && (pressed & KEY_X))
