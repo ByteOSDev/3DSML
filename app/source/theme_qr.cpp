@@ -193,6 +193,7 @@ namespace ThemeQR
         bool textureReady = false;
         bool success = false;
         bool cancelled = false;
+        u32 transferUnit = 0;
 
         if (!frame || !tiled || !decoder ||
             quirc_resize(decoder, CAMERA_WIDTH, CAMERA_HEIGHT) < 0)
@@ -219,7 +220,6 @@ namespace ThemeQR
             goto cleanup;
         }
 
-        u32 transferUnit = 0;
         if (R_FAILED(CAMU_GetMaxBytes(&transferUnit, CAMERA_WIDTH, CAMERA_HEIGHT)) ||
             transferUnit == 0 ||
             R_FAILED(CAMU_SetTransferBytes(PORT_CAM1, transferUnit,
