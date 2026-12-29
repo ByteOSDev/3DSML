@@ -63,6 +63,7 @@ namespace Settings
     bool CheckForUpdates();
     bool UpdateAvailable();
     bool DownloadLatestUpdate();
+    bool DownloadCurrentVersionBuild();
     const char* UpdateFilePath();
     const char* LatestTag();
     void SetStoreDownloadLimitMiB(u32 limit);
