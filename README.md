@@ -15,7 +15,7 @@
 - Added M3U playlist loading/export. A saved `playlist.m3u` in the Music folder is loaded when the saved queue is empty; entries must be absolute SD paths.
 - Added volume adjustment for WAV and OpenDSP streams, plus 10% seeking for PCM WAV and seek-capable OpenDSP formats.
 - Added Default, Midnight, and Warm Music appearances.
-- Added basic MP3 ID3v2 title/artist display, ADTS AAC, Ogg Opus, OPUZ, and MSU-1 playback.
+- Added basic MP3 ID3v2 title/artist display and folder-based PNG album artwork, plus ADTS AAC, Ogg Opus, OPUZ, and MSU-1 playback.
 - Music files are scanned from `sdmc:/3ds/3DSML/music/`, including subfolders.
 
 ### Beta 8 focus
