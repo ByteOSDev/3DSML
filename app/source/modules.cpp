@@ -2662,7 +2662,7 @@ namespace
         char (*lists[])[224] = {musicFavorites, musicQueue, musicRecent};
         int* counts[] = {&musicFavoriteCount, &musicQueueCount, &musicRecentCount};
         const int limits[] = {MAX_MUSIC_FAVORITES, MAX_MUSIC_QUEUE, 10};
-        for (int p = 0; p < 2; ++p)
+        for (int p = 0; p < 3; ++p)
         {
             FILE* file = std::fopen(paths[p], "rb");
             if (!file) continue;
@@ -4016,14 +4016,18 @@ namespace
         {
             UI::FillRect(10, 65, 300, 132, colors.line);
             UI::FillRect(12, 67, 296, 128, colors.panel);
-            UI::DrawText("Queue: A play, X remove, Y export M3U", 18, 72, 0.32f, ink);
-            for (int q = 0; q < musicQueueCount && q < 7; ++q)
+            UI::DrawText(musicRecentOpen ? "Recent: A play, X remove, Y export, R queue" :
+                "Queue: A play, X remove, Y export, R recent", 18, 72, 0.30f, ink);
+            const int visibleCount = musicRecentOpen ? musicRecentCount : musicQueueCount;
+            for (int q = 0; q < visibleCount && q < 7; ++q)
             {
-                const char* slash = std::strrchr(musicQueue[q], '/');
-                UI::DrawText(slash ? slash + 1 : musicQueue[q], 22, 96 + q * 13,
+                const char* path = musicRecentOpen ? musicRecent[q] : musicQueue[q];
+                const char* slash = std::strrchr(path, '/');
+                UI::DrawText(slash ? slash + 1 : path, 22, 96 + q * 13,
                     0.34f, q == musicQueueSelected ? accent : ink);
             }
-            if (!musicQueueCount) UI::DrawText("Queue is empty", 22, 110, 0.38f, muted);
+            if (!visibleCount) UI::DrawText(musicRecentOpen ? "No recent tracks" : "Queue is empty",
+                22, 110, 0.38f, muted);
             return;
         }
         for (int i = musicScroll; i < musicEntryCount && i < musicScroll + 9; ++i)
@@ -5460,24 +5464,30 @@ namespace Modules
             }
             if (musicQueueOpen)
             {
+                if (pressed & KEY_R) { musicRecentOpen = !musicRecentOpen; musicQueueSelected = 0; }
+                const int visibleCount = musicRecentOpen ? musicRecentCount : musicQueueCount;
                 if (pressed & KEY_UP && musicQueueSelected > 0) --musicQueueSelected;
-                if (pressed & KEY_DOWN && musicQueueSelected + 1 < musicQueueCount) ++musicQueueSelected;
-                if ((pressed & KEY_A) && musicQueueSelected < musicQueueCount)
-                    PlayMusicPath(musicQueue[musicQueueSelected]);
-                if ((pressed & KEY_X) && musicQueueSelected < musicQueueCount)
+                if (pressed & KEY_DOWN && musicQueueSelected + 1 < visibleCount) ++musicQueueSelected;
+                if ((pressed & KEY_A) && musicQueueSelected < visibleCount)
+                    PlayMusicPath(musicRecentOpen ? musicRecent[musicQueueSelected] : musicQueue[musicQueueSelected]);
+                if ((pressed & KEY_X) && musicQueueSelected < visibleCount)
                 {
-                    for (int q = musicQueueSelected; q + 1 < musicQueueCount; ++q)
-                        std::memcpy(musicQueue[q], musicQueue[q + 1], 224);
-                    --musicQueueCount;
-                    if (musicQueueSelected >= musicQueueCount && musicQueueSelected) --musicQueueSelected;
+                    char (*list)[224] = musicRecentOpen ? musicRecent : musicQueue;
+                    int* count = musicRecentOpen ? &musicRecentCount : &musicQueueCount;
+                    for (int q = musicQueueSelected; q + 1 < *count; ++q)
+                        std::memcpy(list[q], list[q + 1], 224);
+                    --*count;
+                    if (musicQueueSelected >= *count && musicQueueSelected) --musicQueueSelected;
                     SaveMusicLists();
                 }
                 if (pressed & KEY_Y)
                 {
-                    SaveMusicList("sdmc:/3ds/3DSML/music/playlist.m3u", musicQueue, musicQueueCount);
-                    std::snprintf(musicMessage, sizeof(musicMessage), "Exported playlist.m3u");
+                    SaveMusicList(musicRecentOpen ? "sdmc:/3ds/3DSML/music/recent-export.m3u" :
+                        "sdmc:/3ds/3DSML/music/playlist.m3u",
+                        musicRecentOpen ? musicRecent : musicQueue, visibleCount);
+                    std::snprintf(musicMessage, sizeof(musicMessage), "Exported M3U playlist");
                 }
-                if (pressed & KEY_B) musicQueueOpen = false;
+                if (pressed & KEY_B) { musicQueueOpen = false; musicRecentOpen = false; }
                 return app;
             }
             if (pressed & KEY_X) ToggleMusicFavorite();
