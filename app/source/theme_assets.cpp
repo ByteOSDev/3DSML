@@ -241,6 +241,50 @@ namespace ThemeAssets
             SetError(error, errorSize, "Invalid JPEG cover");
             return false;
         }
+        jpeg_save_markers(&decoder, JPEG_APP0 + 1, 0xFFFF);
+        if (jpeg_read_header(&decoder, TRUE) != JPEG_HEADER_OK)
+        {
+            jpeg_destroy_decompress(&decoder);
+            std::fclose(input);
+            SetError(error, errorSize, "Invalid JPEG cover");
+            return false;
+        }
+        unsigned orientation = 1;
+        for (jpeg_saved_marker_ptr marker = decoder.marker_list; marker; marker = marker->next)
+        {
+            if (marker->marker != JPEG_APP0 + 1 || marker->data_length < 14 ||
+                std::memcmp(marker->data, "Exif\0\0", 6) != 0) continue;
+            const unsigned char* exif = marker->data + 6;
+            const bool little = exif[0] == 'I' && exif[1] == 'I';
+            if (!little && !(exif[0] == 'M' && exif[1] == 'M')) continue;
+            auto read16 = [&](unsigned offset) -> unsigned {
+                if (offset + 2 > marker->data_length - 6) return 0;
+                return little ? (exif[offset] | (exif[offset + 1] << 8)) :
+                    ((exif[offset] << 8) | exif[offset + 1]);
+            };
+            auto read32 = [&](unsigned offset) -> unsigned {
+                if (offset + 4 > marker->data_length - 6) return 0;
+                return little ? (exif[offset] | (exif[offset + 1] << 8) |
+                    (exif[offset + 2] << 16) | (exif[offset + 3] << 24)) :
+                    ((exif[offset] << 24) | (exif[offset + 1] << 16) |
+                    (exif[offset + 2] << 8) | exif[offset + 3]);
+            };
+            if (read16(2) != 42) continue;
+            const unsigned ifd = read32(4);
+            const unsigned count = read16(ifd);
+            if (ifd + 2 + count * 12 > marker->data_length - 6) continue;
+            for (unsigned n = 0; n < count; ++n)
+            {
+                const unsigned entry = ifd + 2 + n * 12;
+                if (read16(entry) == 0x0112 && read16(entry + 2) == 3 &&
+                    read32(entry + 4) >= 1)
+                {
+                    orientation = read16(entry + 8);
+                    break;
+                }
+            }
+            break;
+        }
         decoder.out_color_space = JCS_RGB;
         jpeg_start_decompress(&decoder);
         const unsigned sourceWidth = decoder.output_width;
@@ -253,14 +297,17 @@ namespace ThemeAssets
             SetError(error, errorSize, "JPEG dimensions are unsupported");
             return false;
         }
+        const bool rotate = orientation >= 5 && orientation <= 8;
+        const unsigned orientedWidth = rotate ? sourceHeight : sourceWidth;
+        const unsigned orientedHeight = rotate ? sourceWidth : sourceHeight;
         unsigned drawWidth = targetWidth, drawHeight = targetHeight;
         if (contain)
         {
-            const float scaleX = static_cast<float>(targetWidth) / sourceWidth;
-            const float scaleY = static_cast<float>(targetHeight) / sourceHeight;
+            const float scaleX = static_cast<float>(targetWidth) / orientedWidth;
+            const float scaleY = static_cast<float>(targetHeight) / orientedHeight;
             const float scale = scaleX < scaleY ? scaleX : scaleY;
-            drawWidth = static_cast<unsigned>(sourceWidth * scale);
-            drawHeight = static_cast<unsigned>(sourceHeight * scale);
+            drawWidth = static_cast<unsigned>(orientedWidth * scale);
+            drawHeight = static_cast<unsigned>(orientedHeight * scale);
             if (!drawWidth) drawWidth = 1;
             if (!drawHeight) drawHeight = 1;
         }
@@ -268,63 +315,72 @@ namespace ThemeAssets
         const unsigned top = (targetHeight - drawHeight) / 2;
         unsigned char* scanline = static_cast<unsigned char*>(
             std::malloc(static_cast<size_t>(sourceWidth) * 3));
-        if (!scanline)
+        unsigned short* canvas = static_cast<unsigned short*>(
+            std::malloc(static_cast<size_t>(targetWidth) * targetHeight * sizeof(unsigned short)));
+        if (!scanline || !canvas)
         {
+            if (scanline) std::free(scanline);
+            if (canvas) std::free(canvas);
             jpeg_destroy_decompress(&decoder);
             std::fclose(input);
             SetError(error, errorSize, "Not enough memory for JPEG cover");
             return false;
         }
-        FILE* output = std::fopen(outputPath, "wb");
-        if (!output)
-        {
-            std::free(scanline);
-            jpeg_destroy_decompress(&decoder);
-            std::fclose(input);
-            SetError(error, errorSize, "Could not write cover image");
-            return false;
-        }
-        unsigned sourceRow = 0;
-        unsigned char row[512 * 2] = {};
+        const unsigned short background = static_cast<unsigned short>((28u >> 3) << 11 |
+            (32u >> 2) << 5 | (42u >> 3));
+        for (unsigned i = 0; i < targetWidth * targetHeight; ++i) canvas[i] = background;
         bool success = true;
-        for (unsigned y = 0; y < targetHeight && success; ++y)
+        while (decoder.output_scanline < decoder.output_height && success)
         {
-            std::memset(row, 0, targetWidth * 2);
-            if (y >= top && y < top + drawHeight)
-            {
-                const unsigned wanted = static_cast<unsigned>(
-                    (static_cast<unsigned long long>(y - top) * sourceHeight) / drawHeight);
-                while (sourceRow <= wanted && decoder.output_scanline < decoder.output_height)
-                {
-                    JSAMPROW ptr = scanline;
-                    if (jpeg_read_scanlines(&decoder, &ptr, 1) != 1) break;
-                    ++sourceRow;
-                }
-                if (sourceRow <= wanted) { success = false; break; }
-                for (unsigned x = 0; x < drawWidth; ++x)
-                {
-                    const unsigned sx = static_cast<unsigned>(
-                        (static_cast<unsigned long long>(x) * sourceWidth) / drawWidth);
-                    const unsigned char* rgb = scanline + sx * 3;
-                    const unsigned short pixel = static_cast<unsigned short>(
-                        ((rgb[0] >> 3) << 11) | ((rgb[1] >> 2) << 5) | (rgb[2] >> 3));
-                    const unsigned dx = left + x;
-                    row[dx * 2] = static_cast<unsigned char>(pixel & 255);
-                    row[dx * 2 + 1] = static_cast<unsigned char>(pixel >> 8);
-                }
-            }
-            success = std::fwrite(row, 2, targetWidth, output) == targetWidth;
-        }
-        while (decoder.output_scanline < decoder.output_height)
-        {
+            const unsigned sy = decoder.output_scanline;
             JSAMPROW ptr = scanline;
-            if (jpeg_read_scanlines(&decoder, &ptr, 1) != 1) break;
+            if (jpeg_read_scanlines(&decoder, &ptr, 1) != 1) { success = false; break; }
+            for (unsigned sx = 0; sx < sourceWidth; ++sx)
+            {
+                unsigned ox = sx, oy = sy;
+                switch (orientation)
+                {
+                    case 2: ox = sourceWidth - 1 - sx; break;
+                    case 3: ox = sourceWidth - 1 - sx; oy = sourceHeight - 1 - sy; break;
+                    case 4: oy = sourceHeight - 1 - sy; break;
+                    case 5: ox = sy; oy = sx; break;
+                    case 6: ox = sourceHeight - 1 - sy; oy = sx; break;
+                    case 7: ox = sourceHeight - 1 - sy; oy = sourceWidth - 1 - sx; break;
+                    case 8: ox = sy; oy = sourceWidth - 1 - sx; break;
+                    default: break;
+                }
+                const unsigned dx = left + static_cast<unsigned>(
+                    (static_cast<unsigned long long>(ox) * drawWidth) / orientedWidth);
+                const unsigned dy = top + static_cast<unsigned>(
+                    (static_cast<unsigned long long>(oy) * drawHeight) / orientedHeight);
+                if (dx >= targetWidth || dy >= targetHeight) continue;
+                const unsigned char* rgb = scanline + sx * 3;
+                canvas[dy * targetWidth + dx] = static_cast<unsigned short>(
+                    ((rgb[0] >> 3) << 11) | ((rgb[1] >> 2) << 5) | (rgb[2] >> 3));
+            }
         }
         jpeg_finish_decompress(&decoder);
+        FILE* output = success ? std::fopen(outputPath, "wb") : nullptr;
+        if (!output) success = false;
+        if (success)
+        {
+            unsigned char row[512 * 2] = {};
+            for (unsigned y = 0; y < targetHeight && success; ++y)
+            {
+                for (unsigned x = 0; x < targetWidth; ++x)
+                {
+                    const unsigned short pixel = canvas[y * targetWidth + x];
+                    row[x * 2] = static_cast<unsigned char>(pixel & 255);
+                    row[x * 2 + 1] = static_cast<unsigned char>(pixel >> 8);
+                }
+                success = std::fwrite(row, 2, targetWidth, output) == targetWidth;
+            }
+            if (std::fclose(output) != 0) success = false;
+        }
         jpeg_destroy_decompress(&decoder);
         std::free(scanline);
+        std::free(canvas);
         std::fclose(input);
-        if (std::fclose(output) != 0) success = false;
         if (!success)
         {
             std::remove(outputPath);
