@@ -5776,8 +5776,9 @@ namespace Modules
             }
             else if (touchPressed && touch.py >= 66 && touch.py < 201)
             {
-                const int row = (static_cast<int>(touch.py) - 66) / 15;
-                const int candidate = musicScroll + row;
+                const float rowPosition = musicScrollPosition +
+                    (static_cast<float>(touch.py) - 66.0f) / 15.0f;
+                const int candidate = static_cast<int>(rowPosition + 0.5f);
                 if (candidate < musicEntryCount)
                 {
                     musicSelected = candidate;
