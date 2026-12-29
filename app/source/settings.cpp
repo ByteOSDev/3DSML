@@ -6,8 +6,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <sys/stat.h>
-#include <dirent.h>
-#include <ctime>
 
 
 namespace
