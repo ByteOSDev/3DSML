@@ -77,6 +77,7 @@ namespace
     bool titlesLoaded = false;
     char qrResult[241] = {};
     bool qrHasResult = false;
+    bool qrAwaitingConfirm = false;
     char qrStatus[64] = "Ready to scan";
     bool titleDetails = false;
     bool installConfirm = false;
@@ -3588,7 +3589,7 @@ namespace
         UI::DrawText(qrStatus, 16, 49, 0.40f, colors.accentDark);
         if (qrHasResult)
         {
-            UI::DrawText("Decoded text:", 16, 77, 0.38f, colors.muted);
+            UI::DrawText(qrAwaitingConfirm ? "Review decoded payload:" : "Confirmed payload:", 16, 77, 0.38f, colors.muted);
             const unsigned length = static_cast<unsigned>(std::strlen(qrResult));
             for (unsigned line = 0; line < 5; ++line)
             {
@@ -3599,10 +3600,16 @@ namespace
                 std::memcpy(chunk, qrResult + offset, count);
                 UI::DrawText(chunk, 16, 99 + line * 15, 0.34f, colors.ink);
             }
+            if (qrAwaitingConfirm)
+                UI::DrawText("A Confirm payload   B Discard", 12, 219, 0.36f, colors.accentDark);
+            else
+                UI::DrawText("A Scan again", 16, 219, 0.36f, colors.accentDark);
         }
         else
+        {
             UI::DrawText("No QR payload scanned yet.", 16, 85, 0.40f, colors.muted);
-        UI::DrawText("A Scan with the outer camera", 16, 219, 0.36f, colors.accentDark);
+            UI::DrawText("A Start live camera scan", 16, 219, 0.36f, colors.accentDark);
+        }
     }
 
     void DrawQueue()
@@ -4441,24 +4448,42 @@ namespace Modules
             }
             else if (yacmView == VIEW_QR)
             {
-                if (pressed & KEY_A)
+                if (qrAwaitingConfirm)
+                {
+                    if (pressed & KEY_A)
+                    {
+                        qrAwaitingConfirm = false;
+                        std::snprintf(qrStatus, sizeof(qrStatus), "Payload confirmed; not opened");
+                        SetStatus("QR payload confirmed");
+                    }
+                    else if (pressed & KEY_B)
+                    {
+                        qrAwaitingConfirm = false;
+                        qrHasResult = false;
+                        qrResult[0] = '\0';
+                        std::snprintf(qrStatus, sizeof(qrStatus), "Payload discarded");
+                        SetStatus("QR payload discarded");
+                    }
+                }
+                else if (pressed & KEY_A)
                 {
                     char error[64] = {};
                     qrResult[0] = '\0';
                     qrHasResult = false;
                     SetStatus("Scanning QR code");
-                    UI::DrawLoadingScreen("YACM QR scanner", "Capturing with outer camera");
                     if (ThemeQR::ScanText(qrResult, sizeof(qrResult), error, sizeof(error)))
                     {
                         qrHasResult = true;
-                        std::snprintf(qrStatus, sizeof(qrStatus), "Scan complete (%u characters)",
+                        qrAwaitingConfirm = true;
+                        std::snprintf(qrStatus, sizeof(qrStatus), "Found %u characters; review below",
                             static_cast<unsigned>(std::strlen(qrResult)));
-                        SetStatus("QR code scanned");
+                        SetStatus("QR code detected; awaiting confirmation");
                     }
                     else
                     {
+                        qrAwaitingConfirm = false;
                         std::snprintf(qrStatus, sizeof(qrStatus), "%.63s", error);
-                        SetStatus("QR scan failed");
+                        SetStatus("QR scan ended");
                     }
                 }
             }
