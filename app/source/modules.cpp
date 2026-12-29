@@ -2764,6 +2764,7 @@ namespace
         }
         if (ok)
         {
+            if (!ndspReady) AudioDecoder::SetVolume(static_cast<float>(musicVolume) / 10.0f);
             std::snprintf(musicCurrentPath, sizeof(musicCurrentPath), "%s", path);
             musicPaused = false;
             AddMusicRecent(path);
@@ -2779,7 +2780,15 @@ namespace
 
     void SeekWav(bool forward)
     {
-        if (!ndspReady || !wavAllocation || !wavDataSize || !wavChannels) return;
+        if (!ndspReady || !wavAllocation || !wavDataSize || !wavChannels)
+        {
+            if (AudioDecoder::SeekRelative(forward))
+                std::snprintf(musicMessage, sizeof(musicMessage), "Seeked stream position");
+            else
+                std::snprintf(musicMessage, sizeof(musicMessage),
+                    "This format cannot seek in that direction");
+            return;
+        }
         const u32 block = static_cast<u32>(wavChannels) * 2;
         const u32 step = wavDataSize / 10;
         const u32 current = static_cast<u32>(
@@ -2838,6 +2847,9 @@ namespace
         if (!dot) return false;
         return std::strcmp(dot, ".mp3") == 0 || std::strcmp(dot, ".MP3") == 0 ||
             std::strcmp(dot, ".aac") == 0 || std::strcmp(dot, ".AAC") == 0 ||
+            std::strcmp(dot, ".opus") == 0 || std::strcmp(dot, ".OPUS") == 0 ||
+            std::strcmp(dot, ".opuz") == 0 || std::strcmp(dot, ".OPUZ") == 0 ||
+            std::strcmp(dot, ".msu") == 0 || std::strcmp(dot, ".MSU") == 0 ||
             std::strcmp(dot, ".wav") == 0 || std::strcmp(dot, ".WAV") == 0 ||
             std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0 ||
             std::strcmp(dot, ".bcstm") == 0 || std::strcmp(dot, ".BCSTM") == 0;
@@ -5505,21 +5517,18 @@ namespace Modules
             if (pressed & KEY_RIGHT && musicVolume < 10) ++musicVolume;
             if (pressed & (KEY_LEFT | KEY_RIGHT))
             {
-                if (AudioBackend::GetMode() == AudioBackend::Mode::FirmwareDump &&
-                    AudioBackend::Initialize())
+                const float volume = static_cast<float>(musicVolume) / 10.0f;
+                if (ndspReady)
                 {
-                    ndspSetMasterVol(static_cast<float>(musicVolume) / 10.0f);
-                    if (ndspReady)
-                    {
-                        float mix[12] = {};
-                        mix[0] = mix[1] = static_cast<float>(musicVolume) / 10.0f;
-                        ndspChnSetMix(0, mix);
-                    }
+                    float mix[12] = {};
+                    mix[0] = mix[1] = volume;
+                    ndspChnSetMix(0, mix);
                     std::snprintf(musicMessage, sizeof(musicMessage), "Volume: %d%%", musicVolume * 10);
                 }
+                else if (AudioDecoder::SetVolume(volume))
+                    std::snprintf(musicMessage, sizeof(musicMessage), "Volume: %d%%", musicVolume * 10);
                 else
-                    std::snprintf(musicMessage, sizeof(musicMessage),
-                        "Volume control requires DSP firmware mode");
+                    std::snprintf(musicMessage, sizeof(musicMessage), "No active stream volume to change");
             }
             if (pressed & KEY_ZL) SeekWav(false);
             if (pressed & KEY_ZR) SeekWav(true);
