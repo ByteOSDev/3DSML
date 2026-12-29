@@ -1900,15 +1900,15 @@ namespace
                 if (appIndex >= 0 && appIndex < storeEntryCount &&
                     optionIndex < storeEntries[appIndex].optionCount)
                 {
-                    UI::DrawText(storeEntries[appIndex].title, 12, y, 0.33f,
+                    UI::DrawText(storeEntries[appIndex].title, 12, y, 0.39f,
                         row == storeQueueSelection ? colors.panel : colors.ink);
                     UI::DrawText(storeEntries[appIndex].options[optionIndex].label,
-                        178, y, 0.28f, row == storeQueueSelection ? colors.panel : colors.muted);
+                        178, y, 0.34f, row == storeQueueSelection ? colors.panel : colors.muted);
                 }
             }
-            UI::DrawText("A Next   Y Install All   X Clear   B Menu", 5, 220, 0.27f, colors.accentDark);
+            UI::DrawText("A Next   Y Install All   X Clear   B Menu", 5, 220, 0.33f, colors.accentDark);
         }
-        UI::DrawText(storeMessage, 12, 198, 0.29f, colors.muted);
+        UI::DrawText(storeMessage, 12, 198, 0.34f, colors.muted);
         if (storeInstallPrompt)
         {
             UI::FillRect(12, 72, 296, 100, colors.line);
