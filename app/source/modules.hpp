@@ -6,6 +6,7 @@
 namespace Modules
 {
     void UpdateThemeMusic(bool inModule, u8 activeModule);
+    bool HandleMusicAudioPopupInput(u32 pressed);
     void UpdateAudio();
     void Shutdown();
     bool IsInstallActive();
