@@ -16,6 +16,7 @@
 - Added eased vertical list scrolling and a horizontal marquee for long selected filenames.
 - Increased Music menu, metadata, queue, and status text sizes.
 - Playback failures now display a diagnostic popup instead of silently leaving the track stopped; WAV extension matching is case-insensitive.
+- If audio mode is Disabled, pressing Play now opens the audio setup prompt and remembers the requested track. Selecting a working backend retries that track automatically.
 - Music library discovery now runs in small per-frame batches and shows a scanning screen with a live track count instead of freezing during a synchronous directory walk.
 - Track metadata is loaded only for the selected item, and embedded/folder artwork decoding is deferred until playback is requested to keep browsing responsive.
 - Expanded the playback queue to 16 full paths, with queue/recent views, removal, M3U export/import, shuffle, Repeat All/One/Off, persistent favorites, and recently played history.
