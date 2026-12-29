@@ -10,6 +10,7 @@
 #include <3ds.h>
 #include <opendsp/audio.h>
 #include <cstdio>
+#include <climits>
 #include <cstring>
 
 namespace
