@@ -123,11 +123,9 @@ External references:
 
 ### Luma3DS, Rosalina, and GodMode9
 
-- **Rosalina is part of Luma3DS**, not an independent package. A Luma update must treat the matching boot.firm and release files as one versioned package.
-- The Updater currently displays Luma3DS/Rosalina and GodMode9 as planned targets; it does not install either yet.
-- Luma3DS releases include a release archive and boot.firm. A safe updater needs to verify the selected stable release, stage a backup, verify the downloaded file, and provide a recoverable replacement flow.
-- GodMode9 releases are archives with more than one relevant file. Supporting them requires verified archive extraction and preserving the expected SD-card directory structure.
-- No updater action should write to NAND or silently change boot-critical files. Firmware-component updates should remain opt-in, clearly show the exact files being changed, and preserve a rollback copy.
+- 3DSML does not update Luma3DS, replace `boot.firm`, or create/restore Luma backups. Those operations were removed because they modify boot-critical files and are outside the scope of the 3DSML updater.
+- The network stack may read the existing Luma3DS CA bundle at `sdmc:/config/ssl/cacert.pem` for HTTPS certificate verification. Network repair can inspect its presence and basic PEM structure, but does not replace it.
+- Rosalina remains part of Luma3DS and is referenced only for user-guided system settings such as clock synchronization or personal DSP firmware setup.
 
 ### UI and runtime
 
