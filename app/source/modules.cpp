@@ -3780,8 +3780,6 @@ namespace
     {
         const char* actions[4] = { "Power off", "Restart", "HB Launcher", "Back" };
         UI::DrawText("Power menu", 18, 18, 0.70f, colors.ink);
-        UI::DrawText("System actions are guarded until hardware validation.", 18, 47,
-            0.38f, colors.muted);
         for (int i = 0; i < 4; ++i)
         {
             const float y = 78.0f + i * 23.0f;
@@ -3834,8 +3832,6 @@ namespace
         UI::FillRect(8, 44, 300, 1, colors.line);
         if (settingsSection == 0)
         {
-            UI::DrawText("Version", 18, 49, 0.43f, colors.muted);
-            UI::DrawText(Settings::VersionName(), 18, 63, 0.49f, colors.ink);
             UI::DrawText("Animations", 18, 79, 0.40f, colors.muted);
             UI::DrawText(Settings::Current().animations ? "On" : "Off", 18, 91, 0.42f, settingsItem == 0 ? colors.accentDark : colors.ink);
             UI::DrawText("Auto update check", 18, 103, 0.40f, colors.muted);
@@ -3949,7 +3945,6 @@ namespace Modules
         if (app == Launcher::App::YACM)
         {
             UI::DrawText("Yet Another CIA Manager", 18, 48, 0.58f, colors.ink);
-            UI::DrawText("CIA and installed-title management", 18, 81, 0.42f, colors.muted);
             UI::DrawText(path, 18, 111, 0.42f, colors.accentDark);
             UI::DrawText(statusMessage, 18, 142, 0.50f, colors.ink);
             UI::DrawText("L/R View   B Back", 18, 211, 0.40f, colors.accentDark);
@@ -3958,7 +3953,6 @@ namespace Modules
         if (app == Launcher::App::Music)
         {
             UI::DrawText("Music", 18, 48, 0.86f, colors.ink);
-            UI::DrawText("Library and playback foundation", 18, 82, 0.48f, colors.muted);
             UI::DrawText(musicLoaded ? "Library scanned" : "Library ready to scan", 18, 116,
                 0.45f, colors.accentDark);
             UI::DrawText(musicMessage, 18, 150, 0.40f, colors.muted);
@@ -3968,7 +3962,6 @@ namespace Modules
         if (app == Launcher::App::Notes)
         {
             UI::DrawText("Notes", 18, 48, 0.86f, colors.ink);
-            UI::DrawText("Text-note storage and preview foundation", 18, 82, 0.45f, colors.muted);
             UI::DrawText(notesLoaded ? "Notes folder scanned" : "Notes folder ready", 18, 116,
                 0.45f, colors.accentDark);
             UI::DrawText(noteOpen ? "Editing note" : "A actions  X text  Y drawing", 18, 150,
@@ -3979,7 +3972,6 @@ namespace Modules
         if (app == Launcher::App::Power)
         {
             UI::DrawText("Power", 18, 48, 0.86f, colors.ink);
-            UI::DrawText("Safe console action menu", 18, 82, 0.48f, colors.muted);
             UI::DrawText("Actions require physical-console validation", 18, 119,
                 0.42f, colors.accentDark);
             UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
@@ -3988,35 +3980,24 @@ namespace Modules
         if (app == Launcher::App::Updater)
         {
             UI::DrawText("Updater", 18, 48, 0.86f, colors.ink);
-            UI::DrawText("3DSML updates and network diagnostics.", 18, 82, 0.45f, colors.muted);
-            UI::DrawText("Clock + CA repair tools are in this app.", 18, 119,
-                0.38f, colors.muted);
             UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
             return;
         }
         if (app == Launcher::App::Store)
         {
             UI::DrawText("Store", 18, 48, 0.86f, colors.ink);
-            UI::DrawText("Trusted homebrew catalogs", 18, 82, 0.48f, colors.muted);
-            UI::DrawText("Download UniStore catalogs to your SD card", 18, 119,
-                0.42f, colors.accentDark);
             UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
             return;
         }
         if (app == Launcher::App::Help)
         {
             UI::DrawText("Help", 18, 48, 0.86f, colors.ink);
-            UI::DrawText("Homebrew basics and safe key combos", 18, 82, 0.48f, colors.muted);
-            UI::DrawText("Offline guide: no network connection required", 18, 119,
-                0.42f, colors.accentDark);
             UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
             return;
         }
         UI::DrawText(Launcher::Name(app), 18, 48, 0.86f, colors.ink);
-        UI::DrawText(Launcher::Description(app), 18, 83, 0.48f, colors.muted);
         UI::FillRect(18, 116, 364, 1, colors.line);
         UI::DrawText("3DS Multipurpose Loader", 18, 142, 0.62f, colors.ink);
-        UI::DrawText("v" THREEDSML_VERSION " development build", 18, 169, 0.45f, colors.muted);
         UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
     }
 
@@ -4032,7 +4013,6 @@ namespace Modules
             if (yacmView == VIEW_START)
             {
                 UI::DrawText("YACM", 18, 17, 0.72f, colors.ink);
-                UI::DrawText("Choose a tool or file view", 18, 43, 0.38f, colors.muted);
                 const char* choices[7] = { "Browse all files", "CIA installer", "Installed titles",
                     "SD storage", "Install queue", "Nearby transfer", "QR scanner" };
                 for (int i = 0; i < 7; ++i)
@@ -4149,8 +4129,6 @@ namespace Modules
         }
         UI::DrawText("This module is planned for a later v0.2 release slice.", 18, 40,
             0.48f, colors.ink);
-        UI::DrawText("Shared launcher, theme, and storage foundations are ready.", 18, 66,
-            0.38f, colors.muted);
         UI::DrawText("B Back to launcher", 18, 216, 0.40f, colors.accentDark);
     }
 
