@@ -234,13 +234,6 @@ namespace ThemeAssets
         }
         jpeg_create_decompress(&decoder);
         jpeg_stdio_src(&decoder, input);
-        if (jpeg_read_header(&decoder, TRUE) != JPEG_HEADER_OK)
-        {
-            jpeg_destroy_decompress(&decoder);
-            std::fclose(input);
-            SetError(error, errorSize, "Invalid JPEG cover");
-            return false;
-        }
         jpeg_save_markers(&decoder, JPEG_APP0 + 1, 0xFFFF);
         if (jpeg_read_header(&decoder, TRUE) != JPEG_HEADER_OK)
         {
@@ -270,9 +263,11 @@ namespace ThemeAssets
                     (exif[offset + 2] << 8) | exif[offset + 3]);
             };
             if (read16(2) != 42) continue;
+            const unsigned exifLength = marker->data_length - 6;
             const unsigned ifd = read32(4);
+            if (ifd > exifLength || exifLength - ifd < 2) continue;
             const unsigned count = read16(ifd);
-            if (ifd + 2 + count * 12 > marker->data_length - 6) continue;
+            if (count > (exifLength - ifd - 2) / 12) continue;
             for (unsigned n = 0; n < count; ++n)
             {
                 const unsigned entry = ifd + 2 + n * 12;
@@ -285,6 +280,14 @@ namespace ThemeAssets
             }
             break;
         }
+        // Let libjpeg perform its scaled IDCT for large covers before the
+        // final square fit; this avoids expensive full-resolution sampling.
+        const unsigned largestSource = decoder.image_width > decoder.image_height ?
+            decoder.image_width : decoder.image_height;
+        decoder.scale_num = 1;
+        decoder.scale_denom = largestSource > targetWidth * 8 ? 8 :
+            largestSource > targetWidth * 4 ? 4 :
+            largestSource > targetWidth * 2 ? 2 : 1;
         decoder.out_color_space = JCS_RGB;
         jpeg_start_decompress(&decoder);
         const unsigned sourceWidth = decoder.output_width;
