@@ -175,6 +175,10 @@ namespace
     bool themePrefsLoadedForAudio = false;
     bool wasMusicModule = false;
     bool musicPaused = false;
+    enum class MusicAudioPrompt { None, Setup, OpenDspRequired, DumpGuide };
+    MusicAudioPrompt musicAudioPrompt = MusicAudioPrompt::None;
+    bool musicAudioSetupPrompted = false;
+    char musicPendingPath[224] = {};
     constexpr const char* DEFAULT_UNISTORE_URL =
         "https://raw.githubusercontent.com/Universal-Team/db/master/docs/unistore/universal-db.unistore";
     char storeMessage[1024] = "Universal-DB ready";
@@ -2755,6 +2759,22 @@ namespace
     bool PlayMusicPath(const char* path)
     {
         if (!path || !*path) return false;
+        const char* extension = std::strrchr(path, '.');
+        const bool needsOpenDsp = extension &&
+            (!std::strcmp(extension, ".mp3") || !std::strcmp(extension, ".MP3") ||
+             !std::strcmp(extension, ".ogg") || !std::strcmp(extension, ".OGG") ||
+             !std::strcmp(extension, ".opus") || !std::strcmp(extension, ".OPUS") ||
+             !std::strcmp(extension, ".aac") || !std::strcmp(extension, ".AAC") ||
+             !std::strcmp(extension, ".opuz") || !std::strcmp(extension, ".OPUZ") ||
+             !std::strcmp(extension, ".msu") || !std::strcmp(extension, ".MSU"));
+        if (needsOpenDsp && AudioBackend::GetMode() == AudioBackend::Mode::FirmwareDump)
+        {
+            std::snprintf(musicPendingPath, sizeof(musicPendingPath), "%s", path);
+            musicAudioPrompt = MusicAudioPrompt::OpenDspRequired;
+            UI::ShowPopup("OpenDSP required",
+                "This audio format needs OpenDSP.\n\nA: Enable OpenDSP\nB: Ignore");
+            return false;
+        }
         StopWav();
         AudioDecoder::Stop();
         const char* dot = std::strrchr(path, '.');
@@ -4547,6 +4567,18 @@ namespace Modules
         }
         if (app == Launcher::App::Music)
         {
+            if (!musicAudioSetupPrompted)
+            {
+                musicAudioSetupPrompted = true;
+                if (AudioBackend::GetMode() == AudioBackend::Mode::Disabled)
+                {
+                    musicAudioPrompt = MusicAudioPrompt::Setup;
+                    UI::ShowPopup("Audio setup needed",
+                        AudioBackend::FirmwareDumpExists() ?
+                        "Choose an audio method for Music.\n\nA: Enable OpenDSP\nX: Use DSP dump\nB: Ignore" :
+                        "Choose an audio method for Music.\n\nA: Enable OpenDSP\nX: Dump DSP firmware\nB: Ignore");
+                }
+            }
             if (!musicLoaded)
                 LoadMusic();
             if (ndspReady && wavBuffer.status == NDSP_WBUF_DONE && musicCurrentPath[0])
@@ -4596,6 +4628,12 @@ namespace Modules
     Launcher::App Update(Launcher::App app, u32 pressed, bool touchPressed,
         bool touchDown, const touchPosition& touch, char* path, unsigned pathSize)
     {
+        if (app != Launcher::App::Music)
+        {
+            musicAudioSetupPrompted = false;
+            if (musicAudioPrompt == MusicAudioPrompt::Setup)
+                musicAudioPrompt = MusicAudioPrompt::None;
+        }
         // Convert touchscreen drags into the same navigation events used by
         // physical controls. This keeps each module's existing bounds checks
         // and selection logic in one place instead of duplicating scroll code.
@@ -5968,6 +6006,64 @@ namespace Modules
             return Launcher::App::Count;
         }
         return app;
+    }
+
+    bool HandleMusicAudioPopupInput(u32 pressed)
+    {
+        if (musicAudioPrompt == MusicAudioPrompt::None) return false;
+        if (pressed & KEY_B)
+        {
+            musicAudioPrompt = MusicAudioPrompt::None;
+            return false;
+        }
+        if (musicAudioPrompt == MusicAudioPrompt::Setup && (pressed & KEY_X))
+        {
+            if (AudioBackend::FirmwareDumpExists())
+            {
+                AudioBackend::SetMode(AudioBackend::Mode::FirmwareDump);
+                musicAudioPrompt = MusicAudioPrompt::None;
+                if (!AudioBackend::Initialize())
+                    UI::ShowPopup("DSP setup failed", "The DSP dump could not be initialized. Check sdmc:/3ds/dspfirm.cdc and audio settings.");
+                else
+                    UI::DismissPopup();
+            }
+            else
+            {
+                musicAudioPrompt = MusicAudioPrompt::DumpGuide;
+                UI::ShowPopup("Dump DSP firmware",
+                    "Open the Rosalina menu with L + Down + SELECT. Choose Miscellaneous options, then Dump DSP firmware.\n\nThe file should be sdmc:/3ds/dspfirm.cdc. Return to Music after dumping it.\n\nB: Close");
+            }
+            return true;
+        }
+        if ((musicAudioPrompt == MusicAudioPrompt::Setup ||
+             musicAudioPrompt == MusicAudioPrompt::OpenDspRequired) && (pressed & KEY_A))
+        {
+            if (!AudioBackend::OpenDSPSupported())
+            {
+                musicAudioPrompt = MusicAudioPrompt::None;
+                UI::ShowPopup("OpenDSP unavailable",
+                    "OpenDSP is currently supported only on New 3DS. This Original 3DS must use a DSP firmware dump for WAV, BCSTM, and M4A AAC-LC. MP3, Ogg, and other OpenDSP-only formats cannot play here.");
+                return true;
+            }
+            AudioBackend::SetMode(AudioBackend::Mode::OpenDSP);
+            musicAudioPrompt = MusicAudioPrompt::None;
+            if (!AudioBackend::Initialize())
+            {
+                UI::ShowPopup("OpenDSP setup failed",
+                    "OpenDSP could not initialize. Check the audio mode in Settings.");
+                return true;
+            }
+            UI::DismissPopup();
+            if (musicPendingPath[0])
+            {
+                char pending[sizeof(musicPendingPath)] = {};
+                std::snprintf(pending, sizeof(pending), "%s", musicPendingPath);
+                musicPendingPath[0] = 0;
+                PlayMusicPath(pending);
+            }
+            return true;
+        }
+        return false;
     }
 
     void UpdateThemeMusic(bool inModule, u8 activeModule)
