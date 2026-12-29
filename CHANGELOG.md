@@ -1,5 +1,15 @@
 ## 0.6.0 Beta 9 — v0.6.0-beta.9
 
+### Music audio setup prompts
+
+- Opening Music with no selected audio backend now shows an audio setup popup.
+- A enables the built-in OpenDSP backend on supported New 3DS systems; OpenDSP is bundled with 3DSML and does not need a separate download.
+- X is offered only in the initial no-audio-setup popup. It opens DSP-dump instructions, or selects an existing DSP dump.
+- B dismisses the prompt without changing the audio configuration.
+- Attempting MP3, Ogg, Opus, ADTS AAC, OPUZ, or MSU-1 playback while using the DSP-dump backend now displays an OpenDSP-required popup.
+- A switches to OpenDSP and retries the selected track when supported; B ignores the prompt.
+- Original 3DS currently cannot initialize OpenDSP. On that hardware, the popup explains the limitation and directs users to the DSP-dump option; OpenDSP-only formats remain unavailable.
+
 ### Music player and library
 
 - Expanded the playback queue to 16 full paths, with queue/recent views, removal, M3U export/import, shuffle, Repeat All/One/Off, persistent favorites, and recently played history.
