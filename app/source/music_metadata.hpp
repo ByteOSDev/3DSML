@@ -16,6 +16,7 @@ namespace MusicMetadata
         char comment[80];
         char codec[16];
         char technical[32];
+        char duration[16];
         char coverPath[224];
     };
 
