@@ -340,16 +340,26 @@ int main(int, char**)
         }
         else if (inModule)
         {
-            // Deliver module tap actions on release, not touch-down. The
-            // module input layer can then suppress taps after a drag, including
-            // the shared Back hit area.
-            selected = Modules::Update(selected, pressed, touchReleased, touchDown,
-                touch, yacmPath, sizeof(yacmPath));
-            if (selected == Launcher::App::Count)
+            if (UI::PopupVisible())
             {
-                inModule = false;
-                selected = static_cast<Launcher::App>(Settings::Current().lastApp);
-                Launcher::SetSelected(selected);
+                if (popupNavigationPressed & (KEY_UP | KEY_CPAD_UP)) UI::ScrollPopup(-4);
+                if (popupNavigationPressed & (KEY_DOWN | KEY_CPAD_DOWN)) UI::ScrollPopup(4);
+                const bool musicPopupHandled = Modules::HandleMusicAudioPopupInput(pressed);
+                if (!musicPopupHandled && (pressed & (KEY_A | KEY_B)))
+                    UI::DismissPopup();
+            }
+            else
+            {
+                // Deliver module tap actions on release, not touch-down. The
+                // module input layer can then suppress taps after a drag.
+                selected = Modules::Update(selected, pressed, touchReleased, touchDown,
+                    touch, yacmPath, sizeof(yacmPath));
+                if (selected == Launcher::App::Count)
+                {
+                    inModule = false;
+                    selected = static_cast<Launcher::App>(Settings::Current().lastApp);
+                    Launcher::SetSelected(selected);
+                }
             }
         }
         else
