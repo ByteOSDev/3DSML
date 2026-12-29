@@ -2784,9 +2784,9 @@ namespace
             return false;
         }
         const bool needsOpenDsp = extension &&
-            (!strcasecmp(extension, ".mp3") || !strcasecmp(extension, ".ogg") ||
-             !strcasecmp(extension, ".opus") || !strcasecmp(extension, ".aac") ||
-             !strcasecmp(extension, ".opuz") || !strcasecmp(extension, ".msu"));
+            (!strcasecmp(extension, ".ogg") || !strcasecmp(extension, ".opus") ||
+             !strcasecmp(extension, ".aac") || !strcasecmp(extension, ".opuz") ||
+             !strcasecmp(extension, ".msu"));
         if (needsOpenDsp && audioMode == AudioBackend::Mode::FirmwareDump)
         {
             std::snprintf(musicPendingPath, sizeof(musicPendingPath), "%s", path);
