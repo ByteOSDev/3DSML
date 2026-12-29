@@ -5013,7 +5013,30 @@ namespace Modules
                 {
                     musicSelected = candidate;
                     ActivateMusicSelection();
+                    musicPaused = false;
                 }
+            }
+            else if (touchPressed && touch.py >= 210)
+            {
+                if (touch.px < 80)
+                {
+                    musicPaused = !musicPaused;
+                    if (ndspReady) ndspChnSetPaused(0, musicPaused);
+                    else AudioDecoder::SetPaused(musicPaused);
+                    std::snprintf(musicMessage, sizeof(musicMessage), "%s",
+                        musicPaused ? "Playback paused" : "Playback resumed");
+                }
+                else if (touch.px < 160)
+                {
+                    StopWav();
+                    AudioDecoder::Stop();
+                    musicPaused = false;
+                    std::snprintf(musicMessage, sizeof(musicMessage), "Playback stopped");
+                }
+                else if (touch.px < 240)
+                    LoadMusic();
+                else
+                    return Launcher::App::Count;
             }
         }
         if (app == Launcher::App::Notes)
@@ -5041,6 +5064,19 @@ namespace Modules
             }
             if (noteOpen)
             {
+                if (noteDrawing && touchPressed && touch.py >= 214)
+                {
+                    SaveDrawing();
+                    noteOpen = false;
+                    noteDrawing = false;
+                    drawingWasDown = false;
+                    return app;
+                }
+                if (!noteDrawing && touchPressed && touch.py >= 214)
+                {
+                    EditSelectedNote();
+                    return app;
+                }
                 if (noteDrawing && touchDown && touch.py >= 55 && touch.py < 215)
                     AppendDrawingPoint(static_cast<u16>(touch.px), static_cast<u16>(touch.py));
                 if (noteDrawing && !touchDown && drawingWasDown)
@@ -5092,6 +5128,11 @@ namespace Modules
                         actionSelection = 0;
                         actionConfirm = false;
                     }
+                }
+                else if (touchPressed && touch.py >= 214)
+                {
+                    if (touch.px < 160) CreateNote();
+                    else CreateDrawing();
                 }
             }
         }
