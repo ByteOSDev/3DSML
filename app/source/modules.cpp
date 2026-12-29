@@ -135,6 +135,7 @@ namespace
     int musicScroll = 0;
     float musicScrollPosition = 0.0f;
     unsigned musicMarqueeTick = 0;
+    unsigned musicTopMarqueeTick = 0;
     bool musicLoaded = false;
     constexpr unsigned MAX_MUSIC_SCAN_DEPTH = 6;
     DIR* musicScanDirectories[MAX_MUSIC_SCAN_DEPTH] = {};
