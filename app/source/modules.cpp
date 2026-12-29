@@ -89,6 +89,7 @@ namespace
     char statusMessage[64] = "Ready";
     int settingsSection = 0;
     int settingsItem = 0;
+    bool settingsResetConfirm = false;
     int updaterSelection = 0;
     bool updatePrompt = false;
     bool updateRestartPrompt = false;
@@ -3844,7 +3845,10 @@ namespace
                 settingsItem == 5 ? colors.accentDark : colors.ink);
             UI::DrawButton(yacmUnlimited ? "NO LIMIT: ON" : "NO LIMIT: OFF",
                 180, 207, 128, settingsItem == 6);
-            UI::DrawText("0 = unlimited; memory and SD contents still apply.", 18, 231, 0.32f, colors.muted);
+            UI::DrawButton(settingsResetConfirm ? "CONFIRM RESET DEFAULTS" : "RESET TO DEFAULTS",
+                18, 224, 276, settingsItem == 7);
+            if (settingsResetConfirm)
+                UI::DrawText("A confirm   B cancel", 18, 209, 0.32f, colors.accentDark);
         }
         else if (settingsSection == 1)
         {
@@ -3910,7 +3914,7 @@ namespace
                     UI::DrawSelection(12, y - 2, 284, 16);
                 const char* moduleName = Launcher::Name(static_cast<Launcher::App>(i));
                 const u8 assigned = Settings::Current().moduleThemes[i];
-                const char* themeName = assigned == 255 ? "Global" :
+                const char* themeName = assigned == 255 ? "Default" :
                     Settings::ThemeLabel(static_cast<Settings::Theme>(assigned));
                 UI::DrawText(moduleName, 18, y, 0.46f,
                     i == settingsItem ? colors.panel : colors.ink);
@@ -3918,7 +3922,7 @@ namespace
                     i == settingsItem ? colors.panel : colors.accentDark);
             }
             UI::DrawText("A / LEFT / RIGHT  Change theme", 18, 225, 0.38f, colors.accentDark);
-            UI::DrawText("X  Use global theme", 18, 210, 0.38f, colors.muted);
+            UI::DrawText("Default follows the global color preset.", 18, 210, 0.34f, colors.muted);
         }
     }
 }
@@ -4504,11 +4508,11 @@ namespace Modules
             if (pressed & KEY_L) nextSection = (settingsSection + 3) % 4;
             if (pressed & KEY_R) nextSection = (settingsSection + 1) % 4;
             if (touchPressed && touch.py >= 16 && touch.py < 45) nextSection = touch.px < 80 ? 0 : touch.px < 156 ? 1 : touch.px < 232 ? 2 : 3;
-            if (nextSection != settingsSection) { settingsSection = nextSection; settingsItem = 0; }
+            if (nextSection != settingsSection) { settingsSection = nextSection; settingsItem = 0; settingsResetConfirm = false; }
             if (settingsSection == 0)
             {
                 if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
-                if (pressed & KEY_DOWN && settingsItem < 6) ++settingsItem;
+                if (pressed & KEY_DOWN && settingsItem < 7) ++settingsItem;
                 if ((pressed & KEY_A) && settingsItem == 3)
                     EditStoreDownloadLimit();
                 else if ((pressed & KEY_A) && settingsItem == 4)
@@ -4524,6 +4528,21 @@ namespace Modules
                 {
                     const u32 current = Settings::Current().yacmListingLimit;
                     Settings::SetYacmListingLimit(current == 0 ? 256 : 0);
+                }
+                else if ((pressed & KEY_A) && settingsItem == 7)
+                {
+                    if (!settingsResetConfirm)
+                    {
+                        settingsResetConfirm = true;
+                        SetStatus("Press A again to reset settings");
+                    }
+                    else
+                    {
+                        Settings::Reset();
+                        settingsResetConfirm = false;
+                        settingsItem = 0;
+                        SetStatus("Settings restored to defaults");
+                    }
                 }
                 else if (pressed & KEY_A)
                 {
@@ -4565,12 +4584,14 @@ namespace Modules
                 if (pressed & (KEY_A | KEY_LEFT | KEY_RIGHT))
                 {
                     const u8 current = Settings::Current().moduleThemes[settingsItem];
-                    const unsigned base = current == 255 ?
-                        static_cast<unsigned>(Settings::Current().theme) :
-                        static_cast<unsigned>(current);
-                    const unsigned next = (base + 1) % static_cast<unsigned>(Settings::Theme::Count);
-                    Settings::SetModuleTheme(static_cast<u8>(settingsItem),
-                        static_cast<Settings::Theme>(next));
+                    const unsigned optionCount = static_cast<unsigned>(Settings::Theme::Count) + 1;
+                    const unsigned currentOption = current == 255 ? 0 : static_cast<unsigned>(current) + 1;
+                    const bool forward = (pressed & KEY_LEFT) == 0;
+                    const unsigned nextOption = forward ? (currentOption + 1) % optionCount :
+                        (currentOption + optionCount - 1) % optionCount;
+                    if (nextOption == 0) Settings::ClearModuleTheme(static_cast<u8>(settingsItem));
+                    else Settings::SetModuleTheme(static_cast<u8>(settingsItem),
+                        static_cast<Settings::Theme>(nextOption - 1));
                 }
                 if (pressed & KEY_X)
                     Settings::ClearModuleTheme(static_cast<u8>(settingsItem));
@@ -4583,12 +4604,12 @@ namespace Modules
                         if (touch.px >= 160)
                         {
                             const u8 current = Settings::Current().moduleThemes[row];
-                            const unsigned base = current == 255 ?
-                                static_cast<unsigned>(Settings::Current().theme) :
-                                static_cast<unsigned>(current);
-                            Settings::SetModuleTheme(static_cast<u8>(row),
-                                static_cast<Settings::Theme>((base + 1) %
-                                    static_cast<unsigned>(Settings::Theme::Count)));
+                            const unsigned optionCount = static_cast<unsigned>(Settings::Theme::Count) + 1;
+                            const unsigned currentOption = current == 255 ? 0 : static_cast<unsigned>(current) + 1;
+                            const unsigned nextOption = (currentOption + 1) % optionCount;
+                            if (nextOption == 0) Settings::ClearModuleTheme(static_cast<u8>(row));
+                            else Settings::SetModuleTheme(static_cast<u8>(row),
+                                static_cast<Settings::Theme>(nextOption - 1));
                         }
                     }
                 }
@@ -4716,7 +4737,11 @@ namespace Modules
                     }
                 }
             }
-            if ((pressed & KEY_X) && settingsSection != 3) Settings::Reset();
+            if (settingsSection == 0 && settingsResetConfirm && (pressed & KEY_B))
+            {
+                settingsResetConfirm = false;
+                SetStatus("Reset cancelled");
+            }
         }
         if (app == Launcher::App::Updater)
         {
