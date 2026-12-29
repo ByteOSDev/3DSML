@@ -58,3 +58,10 @@ A successful CI compile only proves that the source builds. Beta 8 stability and
 - Shared module swipes map to existing directional navigation; Notes drawing mode is explicitly excluded from gesture-to-navigation conversion.
 - Updater and Network repair now have touch hit regions for primary rows, update prompts, scan/help controls, and help-page Back.
 - Launcher diagnostic popups support vertical touch scrolling. Physical-console verification remains required, especially for gesture thresholds and edge hitboxes.
+
+
+## Settings touch coverage follow-up
+- General settings now have separate hit regions for three toggles, Store/YACM limit editors and no-limit switches, and the two-step reset control. The General page was vertically compacted to prevent the reset button and YACM limit row from overlapping.
+- Themes, Console, and Apps now expose direct touch actions aligned with their visible controls. Imported Themes has visible Apply, Import QR, Delete/Confirm, and Back controls, plus a touchable assignment target.
+- Power menu taps now activate the tapped action rather than only moving focus.
+- These are source-level changes; compile validation and physical O3DS interaction tests are still required.
