@@ -135,6 +135,9 @@ namespace
     bool musicQueueOpen = false;
     char musicFavorites[MAX_MUSIC_FAVORITES][224] = {};
     int musicFavoriteCount = 0;
+    char musicRecent[10][224] = {};
+    int musicRecentCount = 0;
+    bool musicRecentOpen = false;
     bool musicShuffle = false;
     int musicRepeatMode = 0;
     int musicVolume = 8;
@@ -2650,14 +2653,15 @@ namespace
 
     void LoadMusicLists()
     {
-        musicFavoriteCount = musicQueueCount = 0;
+        musicFavoriteCount = musicQueueCount = musicRecentCount = 0;
         const char* paths[] = {
             "sdmc:/3ds/3DSML/music/favorites.m3u",
-            "sdmc:/3ds/3DSML/music/queue.m3u"
+            "sdmc:/3ds/3DSML/music/queue.m3u",
+            "sdmc:/3ds/3DSML/music/recent.m3u"
         };
-        char (*lists[])[224] = {musicFavorites, musicQueue};
-        int* counts[] = {&musicFavoriteCount, &musicQueueCount};
-        const int limits[] = {MAX_MUSIC_FAVORITES, MAX_MUSIC_QUEUE};
+        char (*lists[])[224] = {musicFavorites, musicQueue, musicRecent};
+        int* counts[] = {&musicFavoriteCount, &musicQueueCount, &musicRecentCount};
+        const int limits[] = {MAX_MUSIC_FAVORITES, MAX_MUSIC_QUEUE, 10};
         for (int p = 0; p < 2; ++p)
         {
             FILE* file = std::fopen(paths[p], "rb");
@@ -2679,6 +2683,7 @@ namespace
     {
         SaveMusicList("sdmc:/3ds/3DSML/music/favorites.m3u", musicFavorites, musicFavoriteCount);
         SaveMusicList("sdmc:/3ds/3DSML/music/queue.m3u", musicQueue, musicQueueCount);
+        SaveMusicList("sdmc:/3ds/3DSML/music/recent.m3u", musicRecent, musicRecentCount);
     }
 
     void ToggleMusicFavorite()
@@ -2725,6 +2730,24 @@ namespace
         std::snprintf(musicMessage, sizeof(musicMessage), "Added to queue");
     }
 
+    void AddMusicRecent(const char* path)
+    {
+        if (!path || !*path) return;
+        for (int i = 0; i < musicRecentCount; ++i)
+            if (std::strcmp(musicRecent[i], path) == 0)
+            {
+                for (int j = i; j > 0; --j) std::memcpy(musicRecent[j], musicRecent[j - 1], 224);
+                std::snprintf(musicRecent[0], 224, "%s", path);
+                SaveMusicLists();
+                return;
+            }
+        if (musicRecentCount < 10) ++musicRecentCount;
+        for (int i = musicRecentCount - 1; i > 0; --i)
+            std::memcpy(musicRecent[i], musicRecent[i - 1], 224);
+        std::snprintf(musicRecent[0], 224, "%s", path);
+        SaveMusicLists();
+    }
+
     bool PlayMusicPath(const char* path)
     {
         if (!path || !*path) return false;
@@ -2743,6 +2766,7 @@ namespace
         {
             std::snprintf(musicCurrentPath, sizeof(musicCurrentPath), "%s", path);
             musicPaused = false;
+            AddMusicRecent(path);
         }
         return ok;
     }
