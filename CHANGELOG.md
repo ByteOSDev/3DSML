@@ -1,5 +1,7 @@
 ## 0.6.0 Beta 8 — v0.6.0-beta.8
 
+- Removed the version display from Settings and removed generic descriptive subtitles from module landing screens.
+
 ### YACM improvements — in progress
 - Added continuous, finger-following horizontal scrolling in the Regular launcher layout, with a smooth snap animation after release.
 - Improved launcher touch recognition: dragging scrolls the carousel without opening apps; only a stationary tap activates an app.
