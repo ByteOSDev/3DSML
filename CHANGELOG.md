@@ -1,6 +1,9 @@
 ## 0.6.0 Beta 8 — v0.6.0-beta.8
 
 ### YACM improvements — in progress
+- Added touch-drag navigation to the launcher (horizontal in Regular layout; vertical in List/Grid layouts) and routed module swipes through existing directional navigation.
+- Added a visible status when YACM's 128-title in-memory list limit truncates the installed-title list.
+- Corrected the CI artifact label to `3DSML-beta8-build`.
 - Expand installed-title metadata presentation and validation, including title category, product code, version, size, and exact title ID.
 - Improve title-library scanning and refresh behavior; verify known-title lookup and safe fallbacks for unknown/system titles.
 - Review browsing behavior for large SD-card directories, listing limits, sorting, navigation, and low-memory failure handling.
