@@ -255,9 +255,12 @@ namespace
         std::free(data);
     }
 
-    bool SavePng(const unsigned char* data, size_t size, const char* path)
+    bool SaveImage(const unsigned char* data, size_t size, const char* path)
     {
-        if (!data || size < 8 || std::memcmp(data,pngSignature,8)) return false;
+        const bool png = data && size >= 8 && std::memcmp(data,pngSignature,8) == 0;
+        const bool jpeg = data && size >= 3 && data[0] == 0xFF &&
+            data[1] == 0xD8 && data[2] == 0xFF;
+        if (!png && !jpeg) return false;
         FILE* f=std::fopen(path,"wb");
         if(!f)return false;
         const bool ok=std::fwrite(data,1,size,f)==size;
@@ -276,7 +279,9 @@ namespace
         {
             const unsigned char* f=b+p;
             if(!f[0])break;
-            const unsigned size=Be32(f+4);
+            const unsigned size=(b[3]==4) ?
+                ((f[4]&127u)<<21)|((f[5]&127u)<<14)|((f[6]&127u)<<7)|(f[7]&127u) :
+                Be32(f+4);
             if(!size||size>end-p-10)break;
             if(!std::memcmp(f,"APIC",4))
             {
@@ -289,7 +294,7 @@ namespace
                 ++d;--left;
                 if(enc==0||enc==3){while(left&&*d){++d;--left;}if(!left)break;++d;--left;}
                 else {while(left>=2&&(d[0]||d[1])){d+=2;left-=2;}if(left<2)break;d+=2;left-=2;}
-                if(SavePng(d,left,out))return true;
+                if(SaveImage(d,left,out))return true;
             }
             p+=10+size;
         }
@@ -354,11 +359,34 @@ namespace MusicMetadata
                     if(q+20>p+len)break;
                     q+=16;
                     const unsigned image=Be32(data+q);q+=4;
-                    if(image<=p+len-q)ok=SavePng(data+q,image,outputPath);
+                    if(image<=p+len-q)ok=SaveImage(data+q,image,outputPath);
                     if(ok)break;
                 }
+                const bool last=(data[p-4]&128u)!=0;
                 p+=len;
-                if(data[p-len-4]&128u)break;
+                if(last)break;
+            }
+        }
+        if(!ok && Ext(path,".m4a"))
+        {
+            // iTunes-style covr atoms contain a nested data atom with an
+            // eight-byte type/locale prefix followed by PNG or JPEG bytes.
+            for(size_t p=0;p+16<n;++p)
+            {
+                if(std::memcmp(data+p,"covr",4)!=0)continue;
+                const size_t limit=(p+4+4<=n) ?
+                    (p+Be32(data+p-4)<=n ? p+Be32(data+p-4) : n) : n;
+                for(size_t q=p+4;q+16<=limit;++q)
+                {
+                    if(std::memcmp(data+q,"data",4)!=0)continue;
+                    const unsigned atomSize=Be32(data+q-4);
+                    if(atomSize<16||atomSize>limit-(q-4))continue;
+                    const size_t imageStart=q+12;
+                    const size_t imageSize=atomSize-16;
+                    ok=SaveImage(data+imageStart,imageSize,outputPath);
+                    if(ok)break;
+                }
+                if(ok)break;
             }
         }
         std::free(data);
