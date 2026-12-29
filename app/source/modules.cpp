@@ -2821,6 +2821,8 @@ namespace
         return ok;
     }
 
+    void PrepareMusicArtwork();
+
     void ActivateMusicSelection()
     {
         if (musicSelected < 0 || musicSelected >= musicEntryCount) return;
