@@ -29,6 +29,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <cstring>
+#include <strings.h>
 
 namespace
 {
@@ -131,6 +132,8 @@ namespace
     int musicEntryCount = 0;
     int musicSelected = 0;
     int musicScroll = 0;
+    float musicScrollPosition = 0.0f;
+    unsigned musicMarqueeTick = 0;
     bool musicLoaded = false;
     constexpr unsigned MAX_MUSIC_SCAN_DEPTH = 6;
     DIR* musicScanDirectories[MAX_MUSIC_SCAN_DEPTH] = {};
@@ -2768,12 +2771,9 @@ namespace
         if (!path || !*path) return false;
         const char* extension = std::strrchr(path, '.');
         const bool needsOpenDsp = extension &&
-            (!std::strcmp(extension, ".mp3") || !std::strcmp(extension, ".MP3") ||
-             !std::strcmp(extension, ".ogg") || !std::strcmp(extension, ".OGG") ||
-             !std::strcmp(extension, ".opus") || !std::strcmp(extension, ".OPUS") ||
-             !std::strcmp(extension, ".aac") || !std::strcmp(extension, ".AAC") ||
-             !std::strcmp(extension, ".opuz") || !std::strcmp(extension, ".OPUZ") ||
-             !std::strcmp(extension, ".msu") || !std::strcmp(extension, ".MSU"));
+            (!strcasecmp(extension, ".mp3") || !strcasecmp(extension, ".ogg") ||
+             !strcasecmp(extension, ".opus") || !strcasecmp(extension, ".aac") ||
+             !strcasecmp(extension, ".opuz") || !strcasecmp(extension, ".msu"));
         if (needsOpenDsp && AudioBackend::GetMode() == AudioBackend::Mode::FirmwareDump)
         {
             std::snprintf(musicPendingPath, sizeof(musicPendingPath), "%s", path);
@@ -2786,7 +2786,7 @@ namespace
         AudioDecoder::Stop();
         const char* dot = std::strrchr(path, '.');
         bool ok = false;
-        if (dot && (std::strcmp(dot, ".wav") == 0 || std::strcmp(dot, ".WAV") == 0))
+        if (dot && strcasecmp(dot, ".wav") == 0)
             ok = PlayWav(path);
         else
         {
@@ -2799,6 +2799,12 @@ namespace
             std::snprintf(musicCurrentPath, sizeof(musicCurrentPath), "%s", path);
             musicPaused = false;
             AddMusicRecent(path);
+        }
+        else
+        {
+            musicCurrentPath[0] = 0;
+            UI::ShowPopup("Could not play track", musicMessage[0] ?
+                musicMessage : "The selected audio file could not be started.");
         }
         return ok;
     }
@@ -4114,8 +4120,8 @@ namespace
             (musicTheme == 3 ? "Cassette" : "DS")));
         char heading[48] = {};
         std::snprintf(heading, sizeof(heading), "Music / %s", skinName);
-        UI::DrawText(heading, 18, 18, 0.70f, ink);
-        UI::DrawText("SD:/3ds/3DSML/music and subfolders", 18, 46, 0.42f, accent);
+        UI::DrawText(heading, 18, 16, 0.78f, ink);
+        UI::DrawText("SD:/3ds/3DSML/music and subfolders", 18, 45, 0.48f, accent);
         if (!musicLoaded)
         {
             UI::FillRect(18, 88, 284, 12, colors.line);
@@ -4129,8 +4135,8 @@ namespace
             UI::DrawText("B  Back to launcher", 20, 211, 0.40f, accent);
             return;
         }
-        UI::DrawText("A Play  Y Queue  X Favorite  L Pause  R Shuffle", 8, 211, 0.29f, muted);
-        UI::DrawText("SELECT Repeat  START Queue  LEFT/RIGHT Volume", 8, 225, 0.27f, muted);
+        UI::DrawText("A Play  Y Queue  X Favorite  L Pause  R Shuffle", 8, 211, 0.34f, muted);
+        UI::DrawText("SELECT Repeat  START Queue  LEFT/RIGHT Volume", 8, 226, 0.32f, muted);
         if (musicQueueOpen)
         {
             UI::FillRect(10, 65, 300, 132, colors.line);
@@ -4149,15 +4155,39 @@ namespace
                 22, 110, 0.38f, muted);
             return;
         }
-        for (int i = musicScroll; i < musicEntryCount && i < musicScroll + 9; ++i)
+        constexpr float listTop = 66.0f;
+        constexpr float rowHeight = 15.0f;
+        musicScrollPosition += (static_cast<float>(musicScroll) - musicScrollPosition) * 0.28f;
+        if (std::fabs(static_cast<float>(musicScroll) - musicScrollPosition) < 0.025f)
+            musicScrollPosition = static_cast<float>(musicScroll);
+        const int firstRow = static_cast<int>(musicScrollPosition);
+        ++musicMarqueeTick;
+        for (int i = firstRow; i < musicEntryCount && i < firstRow + 10; ++i)
         {
-            const float y = 75.0f + (i - musicScroll) * 11.0f;
+            const float y = listTop + (static_cast<float>(i) - musicScrollPosition) * rowHeight;
             if (i == musicSelected)
-                UI::DrawSelection(14, y - 2, 292, 13);
-            char row[64] = {};
-            std::snprintf(row, sizeof(row), "%s%s",
-                MusicIsFavorite(musicEntries[i].path) ? "* " : "", musicEntries[i].name);
-            UI::DrawText(row, 22, y, 0.42f,
+                UI::DrawSelection(12, y, 296, rowHeight);
+            const bool favorite = MusicIsFavorite(musicEntries[i].path);
+            const char* name = musicEntries[i].name;
+            char row[48] = {};
+            unsigned prefix = favorite ? 2u : 0u;
+            if (i == musicSelected && std::strlen(name) > 29)
+            {
+                constexpr unsigned visible = 29;
+                const unsigned length = static_cast<unsigned>(std::strlen(name));
+                const unsigned cycle = length + 5;
+                const unsigned start = (musicMarqueeTick / 7) % cycle;
+                if (favorite) { row[0] = '*'; row[1] = ' '; }
+                for (unsigned n = 0; n < visible; ++n)
+                {
+                    const unsigned at = (start + n) % cycle;
+                    row[prefix + n] = at < length ? name[at] : ' ';
+                }
+                row[prefix + visible] = 0;
+            }
+            else
+                std::snprintf(row, sizeof(row), "%s%.43s", favorite ? "* " : "", name);
+            UI::DrawText(row, 19, y + 3.0f, 0.49f,
                 i == musicSelected ? colors.panel : ink);
         }
         if (musicEntryCount == 0)
@@ -5633,6 +5663,7 @@ namespace Modules
             if (pressed & KEY_UP && musicSelected > 0)
             {
                 --musicSelected;
+                musicMarqueeTick = 0;
                 musicArtworkTrack[0] = 0;
                 musicArtworkRgbPath[0] = 0;
                 if (musicSelected < musicScroll)
@@ -5641,6 +5672,7 @@ namespace Modules
             if (pressed & KEY_DOWN && musicSelected + 1 < musicEntryCount)
             {
                 ++musicSelected;
+                musicMarqueeTick = 0;
                 musicArtworkTrack[0] = 0;
                 musicArtworkRgbPath[0] = 0;
                 if (musicSelected >= musicScroll + 9)
@@ -5730,13 +5762,14 @@ namespace Modules
                     PlayMusicPath(musicQueue[candidate]);
                 }
             }
-            else if (touchPressed && touch.py >= 75 && touch.py < 174)
+            else if (touchPressed && touch.py >= 66 && touch.py < 201)
             {
-                const int row = (static_cast<int>(touch.py) - 75) / 11;
+                const int row = (static_cast<int>(touch.py) - 66) / 15;
                 const int candidate = musicScroll + row;
                 if (candidate < musicEntryCount)
                 {
                     musicSelected = candidate;
+                    musicMarqueeTick = 0;
                     musicArtworkTrack[0] = 0;
                     musicArtworkRgbPath[0] = 0;
                     ActivateMusicSelection();
