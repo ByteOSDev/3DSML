@@ -346,6 +346,26 @@ namespace
         }
         return false;
     }
+    bool ExtractM4aCoverBytes(const unsigned char* data, size_t size, const char* outputPath)
+    {
+        if (!data || size < 16) return false;
+        for (size_t p = 4; p + 16 <= size; ++p)
+        {
+            if (std::memcmp(data + p, "covr", 4) != 0) continue;
+            const unsigned coverSize = Be32(data + p - 4);
+            const size_t limit = coverSize >= 8 &&
+                coverSize <= size - (p - 4) ? p - 4 + coverSize : size;
+            for (size_t q = p + 4; q + 16 <= limit; ++q)
+            {
+                if (std::memcmp(data + q, "data", 4) != 0) continue;
+                const unsigned atomSize = Be32(data + q - 4);
+                if (atomSize < 16 || atomSize > limit - (q - 4)) continue;
+                if (SaveImage(data + q + 12, atomSize - 16, outputPath))
+                    return true;
+            }
+        }
+        return false;
+    }
 }
 
 namespace MusicMetadata
@@ -386,7 +406,6 @@ namespace MusicMetadata
         unsigned char* data=static_cast<unsigned char*>(std::malloc(2*1024*1024));
         if(!data){std::fclose(f);return false;}
         const size_t n=std::fread(data,1,2*1024*1024,f);
-        std::fclose(f);
         bool ok=ExtractId3Cover(data,n,outputPath);
         if(!ok&&n>=4&&!std::memcmp(data,"fLaC",4))
         {
@@ -415,27 +434,19 @@ namespace MusicMetadata
         }
         if(!ok && Ext(path,".m4a"))
         {
-            // iTunes-style covr atoms contain a nested data atom with an
-            // eight-byte type/locale prefix followed by PNG or JPEG bytes.
-            for(size_t p=0;p+16<n;++p)
+            ok = ExtractM4aCoverBytes(data, n, outputPath);
+            if (!ok && std::fseek(f, 0, SEEK_END) == 0)
             {
-                if(std::memcmp(data+p,"covr",4)!=0)continue;
-                const unsigned coverAtomSize = Be32(data + p - 4);
-                const size_t limit = coverAtomSize >= 8 &&
-                    coverAtomSize <= n - (p - 4) ? p - 4 + coverAtomSize : n;
-                for(size_t q=p+4;q+16<=limit;++q)
+                const long fileSize = std::ftell(f);
+                if (fileSize > 2 * 1024 * 1024 &&
+                    std::fseek(f, fileSize - 2 * 1024 * 1024, SEEK_SET) == 0)
                 {
-                    if(std::memcmp(data+q,"data",4)!=0)continue;
-                    const unsigned atomSize=Be32(data+q-4);
-                    if(atomSize<16||atomSize>limit-(q-4))continue;
-                    const size_t imageStart=q+12;
-                    const size_t imageSize=atomSize-16;
-                    ok=SaveImage(data+imageStart,imageSize,outputPath);
-                    if(ok)break;
+                    const size_t tailSize = std::fread(data, 1, 2 * 1024 * 1024, f);
+                    ok = ExtractM4aCoverBytes(data, tailSize, outputPath);
                 }
-                if(ok)break;
             }
         }
+        std::fclose(f);
         std::free(data);
         return ok;
     }
