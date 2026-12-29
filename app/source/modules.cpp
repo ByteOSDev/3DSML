@@ -4091,8 +4091,9 @@ namespace Modules
                 UI::FillRect(12, 78, 296, 86, colors.line);
                 UI::FillRect(14, 80, 292, 82, colors.panel);
                 UI::DrawText("Update installed", 25, 91, 0.58f, colors.ink);
-                UI::DrawText("Close and reopen 3DSML to apply it.", 25, 117, 0.37f, colors.muted);
-                UI::DrawText("A Done", 25, 140, 0.42f, colors.accentDark);
+                UI::DrawText("Reboot to apply the update.", 25, 117, 0.39f, colors.muted);
+                UI::DrawText("A Reboot", 25, 140, 0.42f, colors.accentDark);
+                UI::DrawText("B Ignore", 174, 140, 0.42f, colors.ink);
             }
             if (updatePrompt)
             {
@@ -4929,8 +4930,24 @@ namespace Modules
             }
             if (updateRestartPrompt)
             {
-                if ((pressed & KEY_A) || (touchPressed && touch.py >= 130))
+                if ((pressed & KEY_B) ||
+                    (touchPressed && touch.py >= 132 && touch.px >= 160))
                     updateRestartPrompt = false;
+                else if ((pressed & KEY_A) ||
+                    (touchPressed && touch.py >= 132 && touch.px < 160))
+                {
+                    updateRestartPrompt = false;
+                    Result result = ptmSysmInit();
+                    if (R_SUCCEEDED(result))
+                    {
+                        result = PTMSYSM_RebootAsync(0);
+                        if (R_FAILED(result))
+                            ptmSysmExit();
+                    }
+                    if (R_FAILED(result))
+                        UI::ShowPopup("Reboot failed",
+                            "The update is installed. Restart the console manually to apply it.");
+                }
                 return app;
             }
             if (reinstallPrompt)
