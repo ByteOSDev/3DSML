@@ -1,24 +1,26 @@
 ## 0.6.0 Beta 9 — v0.6.0-beta.9
 
-### Music player
+### Music player and library
 
-- Expanded the playback queue from four display-name entries to 16 full file paths. The queue now has its own panel, supports direct playback/removal, and can automatically advance after WAV and compressed-stream tracks finish.
-- Added shuffle and three repeat modes: Off, Repeat All, and Repeat One.
-- Added persistent favorites and a recently played list. Favorites and recent history are stored as M3U files inside the 3DSML music folder.
-- Added M3U queue export and startup loading of `playlist.m3u` when the saved queue is empty. Playlist entries must use absolute `sdmc:/` paths.
-- Added volume controls for OpenDSP streams and PCM WAV playback. Added 10% seek steps for PCM WAV and seek-capable OpenDSP formats; MP3/AAC can restart from the beginning only.
-- Added five Music skins: Default, PSP, iPod, Cassette, and DS. Tap the Music heading area to cycle them.
-- Added basic ID3v2 MP3 title and artist display, plus cached album-art rendering from a track folder's `cover.png`, `folder.png`, or `front.png`.
-- Added ADTS AAC, Ogg Opus, OPUZ, and MSU-1 support through the bundled OpenDSP streaming decoder. MP3, Ogg Vorbis/Opus, AAC, OPUZ, and MSU-1 use OpenDSP mode; WAV and BCSTM retain their existing playback paths.
-- Music library scanning now uses `sdmc:/3ds/3DSML/music/` and recursively includes supported files in subfolders.
+- Expanded the playback queue to 16 full paths, with queue/recent views, removal, M3U export/import, shuffle, Repeat All/One/Off, persistent favorites, and recently played history.
+- Added volume adjustment for WAV and OpenDSP streams, plus 10% seeking for PCM WAV and seek-capable OpenDSP formats. MP3/AAC seeking can restart from the beginning only.
+- Added five Music skins: Default, PSP, iPod, Cassette, and DS.
+- The library scans `sdmc:/3ds/3DSML/music/` recursively, including subfolders.
+- Added a richer metadata view with title, artist, album, album artist, genre, year, track, disc, composer, comment, codec, duration, sample rate, and channel information where the file contains those tags.
+- Metadata readers now handle common ID3v2 and ID3v1 fields in MP3, Vorbis comments in FLAC/Ogg Vorbis/Opus, RIFF INFO tags in WAV, and common iTunes metadata in M4A. FLAC/WAV/M4A duration and audio properties are also read where available.
+- Added embedded album-art extraction from MP3 APIC, FLAC PICTURE, Ogg/Opus picture comments, and M4A `covr` atoms.
+- Added PNG and JPEG album-art display. External folder artwork is searched using `cover`, `folder`, `front`, `album`, `artwork`, and `AlbumArt` PNG/JPG names.
+- Added M4A playback for AAC-LC tracks. The app demuxes AAC samples into a temporary ADTS stream for the existing OpenDSP decoder; the original M4A file is not modified.
+- Retained WAV, BCSTM, MP3, Ogg Vorbis/Opus, ADTS AAC, OPUZ, and MSU-1 playback paths.
 
 ### Compatibility notes
 
-- Seeking works for PCM WAV and OpenDSP formats that expose arbitrary seeking (such as Vorbis/Opus). MP3/AAC seeking is limited to restarting at frame zero; the separate BCSTM stream does not expose seeking.
-- Album artwork currently supports PNG files only; JPEG/WebP and embedded ID3 artwork are not handled. MP3 title/artist parsing is basic ID3v2 text-frame support, not a complete tag reader.
-- ADTS AAC is supported; M4A/MP4 containers remain unsupported. Ogg files may contain Vorbis or Opus; standalone Opus, OPUZ, and MSU-1 are also recognized.
-- The queue and playlist limits are bounded for Original 3DS memory constraints.
-- CI compilation passed. Physical Original 3DS playback, audio transitions, and long-session memory behavior still require device testing.
+- M4A support is for AAC-LC audio tracks; other codecs/profiles and unsupported MP4 variants are rejected with an explanatory error.
+- Metadata is limited to common standard tags present in each file. Unsupported/custom tags and formats without a tag reader may show the filename and detected codec instead of full details.
+- PNG and JPEG cover images are supported; animated formats and other image formats are not.
+- Seeking remains format-dependent: PCM WAV and seek-capable OpenDSP streams support seeking; MP3/AAC restart at frame zero, and BCSTM does not expose seeking.
+- Queue and metadata buffers are bounded for Original 3DS memory constraints.
+- CI compilation passed. Physical Original 3DS playback, M4A sample compatibility, artwork decoding, audio transitions, and long-session memory behavior still require device testing.
 
 ## 0.6.0 Beta 8 — v0.6.0-beta.8
 
