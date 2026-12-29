@@ -5505,14 +5505,21 @@ namespace Modules
             if (pressed & KEY_RIGHT && musicVolume < 10) ++musicVolume;
             if (pressed & (KEY_LEFT | KEY_RIGHT))
             {
-                ndspSetMasterVol(static_cast<float>(musicVolume) / 10.0f);
-                if (ndspReady)
+                if (AudioBackend::GetMode() == AudioBackend::Mode::FirmwareDump &&
+                    AudioBackend::Initialize())
                 {
-                    float mix[12] = {};
-                    mix[0] = mix[1] = static_cast<float>(musicVolume) / 10.0f;
-                    ndspChnSetMix(0, mix);
+                    ndspSetMasterVol(static_cast<float>(musicVolume) / 10.0f);
+                    if (ndspReady)
+                    {
+                        float mix[12] = {};
+                        mix[0] = mix[1] = static_cast<float>(musicVolume) / 10.0f;
+                        ndspChnSetMix(0, mix);
+                    }
+                    std::snprintf(musicMessage, sizeof(musicMessage), "Volume: %d%%", musicVolume * 10);
                 }
-                std::snprintf(musicMessage, sizeof(musicMessage), "Volume: %d%%", musicVolume * 10);
+                else
+                    std::snprintf(musicMessage, sizeof(musicMessage),
+                        "Volume control requires DSP firmware mode");
             }
             if (pressed & KEY_ZL) SeekWav(false);
             if (pressed & KEY_ZR) SeekWav(true);
