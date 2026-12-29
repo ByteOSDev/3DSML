@@ -11,7 +11,7 @@
 ### Beta 9 — Music player expansion
 
 - Added a 16-entry path-based playback queue with a dedicated queue/recent panel, removal, M3U export, and automatic track advance for WAV and compressed streams.
-- Added Shuffle, Repeat Off/All/One, persistent favorites, and a recently played list.
+- Added Shuffle, Repeat Off/All/One, persistent favorites, and a recently played list. Music skins include Default, PSP, iPod, Cassette, and DS.
 - Added M3U playlist loading/export. A saved `playlist.m3u` in the Music folder is loaded when the saved queue is empty; entries must be absolute SD paths.
 - Added volume adjustment for WAV and OpenDSP streams, plus 10% seeking for PCM WAV and seek-capable OpenDSP formats.
 - Added Default, Midnight, and Warm Music appearances.
