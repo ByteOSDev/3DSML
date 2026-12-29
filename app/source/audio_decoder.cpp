@@ -12,6 +12,7 @@ namespace
     opendspAudioStream* compressedStream = nullptr;
     bool compressedEngineReady = false;
     bool closePending = false;
+    bool playbackFinished = false;
     char message[96] = "No audio selected";
 
     void SetMessage(const char* value)
@@ -53,6 +54,7 @@ namespace AudioDecoder
     bool Play(const char* path)
     {
         Stop();
+        playbackFinished = false;
         if (!path || !*path)
         {
             SetMessage("Invalid audio path");
@@ -151,7 +153,10 @@ namespace AudioDecoder
             SetMessage("Audio decoder stopped after an error");
         }
         else if (state == OPENDSP_AUDIO_FINISHED)
+        {
+            playbackFinished = true;
             SetMessage("Playback finished");
+        }
     }
 
     void SetPaused(bool paused)
@@ -189,5 +194,10 @@ namespace AudioDecoder
     const char* Message()
     {
         return message;
+    }
+
+    bool IsFinished()
+    {
+        return playbackFinished;
     }
 }
