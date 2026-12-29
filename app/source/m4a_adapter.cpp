@@ -56,6 +56,50 @@ namespace
 
 namespace M4AAdapter
 {
+    bool ReadMetadata(const char* inputPath, Metadata* metadata)
+    {
+        if (!inputPath || !metadata) return false;
+        std::memset(metadata, 0, sizeof(*metadata));
+        FILE* input = std::fopen(inputPath, "rb");
+        if (!input) return false;
+        if (std::fseek(input, 0, SEEK_END) != 0)
+        {
+            std::fclose(input);
+            return false;
+        }
+        const long size = std::ftell(input);
+        MP4D_demux_t mp4 = {};
+        const bool opened = size > 0 && MP4D_open(&mp4, ReadAt, input, size);
+        if (opened)
+        {
+            const auto copy = [](char* out, size_t cap, const unsigned char* value)
+            {
+                if (value) std::snprintf(out, cap, "%s", reinterpret_cast<const char*>(value));
+            };
+            copy(metadata->title, sizeof(metadata->title), mp4.tag.title);
+            copy(metadata->artist, sizeof(metadata->artist), mp4.tag.artist);
+            copy(metadata->album, sizeof(metadata->album), mp4.tag.album);
+            copy(metadata->year, sizeof(metadata->year), mp4.tag.year);
+            copy(metadata->comment, sizeof(metadata->comment), mp4.tag.comment);
+            copy(metadata->genre, sizeof(metadata->genre), mp4.tag.genre);
+            for (unsigned i = 0; i < mp4.track_count; ++i)
+            {
+                const MP4D_track_t& track = mp4.track[i];
+                if (track.handler_type == MP4D_HANDLER_TYPE_SOUN)
+                {
+                    std::snprintf(metadata->codec, sizeof(metadata->codec), "AAC");
+                    std::snprintf(metadata->technical, sizeof(metadata->technical),
+                        "%u Hz / %u ch", track.SampleDescription.audio.samplerate_hz,
+                        track.SampleDescription.audio.channelcount);
+                    break;
+                }
+            }
+            MP4D_close(&mp4);
+        }
+        std::fclose(input);
+        return opened;
+    }
+
     bool ConvertToAdts(const char* inputPath, const char* outputPath,
         char* error, unsigned errorSize)
     {
