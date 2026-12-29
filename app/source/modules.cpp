@@ -15,6 +15,7 @@
 #include <archive.h>
 #include <archive_entry.h>
 #include <algorithm>
+#include <cmath>
 #include <3ds/applets/swkbd.h>
 #include <arpa/inet.h>
 #include <fcntl.h>
