@@ -1,4 +1,5 @@
 #include "theme_qr.hpp"
+#include "ui.hpp"
 #include "quirc/quirc.h"
 
 #include <3ds.h>
@@ -11,8 +12,10 @@ namespace
 {
     constexpr int CAMERA_WIDTH = 320;
     constexpr int CAMERA_HEIGHT = 240;
+    constexpr int TEXTURE_WIDTH = 512;
+    constexpr int TEXTURE_HEIGHT = 256;
     constexpr u32 CAMERA_BYTES = CAMERA_WIDTH * CAMERA_HEIGHT * 2;
-    constexpr u64 CAMERA_TIMEOUT = 300000000ULL;
+    constexpr u64 CAMERA_TIMEOUT = 1000000000ULL;
 
     void Error(char* output, unsigned size, const char* message)
     {
@@ -56,6 +59,110 @@ namespace
         }
         return hostChar;
     }
+
+    bool UploadPreview(C3D_Tex* texture, C2D_Image* image,
+        Tex3DS_SubTexture* sub, const u8* frame, u16* tiled)
+    {
+        if (!texture || !image || !sub || !frame || !tiled)
+            return false;
+
+        std::memset(tiled, 0, TEXTURE_WIDTH * TEXTURE_HEIGHT * sizeof(u16));
+        const u16* source = reinterpret_cast<const u16*>(frame);
+        for (int y = 0; y < CAMERA_HEIGHT; ++y)
+            for (int x = 0; x < CAMERA_WIDTH; ++x)
+            {
+                const unsigned tile = (y / 8) * (TEXTURE_WIDTH / 8) + (x / 8);
+                const unsigned pixel = tile * 64 + (y % 8) * 8 + (x % 8);
+                tiled[pixel] = source[y * CAMERA_WIDTH + x];
+            }
+
+        C3D_TexUpload(texture, tiled);
+        sub->left = 0.0f;
+        sub->right = static_cast<float>(CAMERA_WIDTH) / TEXTURE_WIDTH;
+        sub->top = 0.0f;
+        sub->bottom = static_cast<float>(CAMERA_HEIGHT) / TEXTURE_HEIGHT;
+        sub->width = CAMERA_WIDTH;
+        sub->height = CAMERA_HEIGHT;
+        image->tex = texture;
+        image->subtex = sub;
+        return true;
+    }
+
+    void DrawPreview(C2D_Image image, const UI::Palette& colors)
+    {
+        UI::BeginFrame();
+        C2D_TargetClear(UI::TopTarget(), colors.background);
+        C2D_SceneBegin(UI::TopTarget());
+        UI::SetStereoOffset(-1.0f);
+        UI::DrawThemeBackground(true);
+        UI::DrawStatusBar();
+        UI::DrawCenteredText("QR scanner", 200, 76, 0.78f, colors.ink);
+        UI::DrawCenteredText("Point the outer camera at a QR code", 200, 116, 0.38f, colors.muted);
+
+        C2D_TargetClear(UI::TopRightTarget(), colors.background);
+        C2D_SceneBegin(UI::TopRightTarget());
+        UI::SetStereoOffset(1.0f);
+        UI::DrawThemeBackground(true);
+        UI::DrawStatusBar();
+        UI::DrawCenteredText("QR scanner", 200, 76, 0.78f, colors.ink);
+        UI::DrawCenteredText("Scanning automatically", 200, 116, 0.42f, colors.muted);
+
+        C2D_TargetClear(UI::BottomTarget(), colors.background);
+        C2D_SceneBegin(UI::BottomTarget());
+        UI::SetStereoOffset(0.0f);
+        C2D_DrawImageAt(image, 0.0f, 0.0f, 0.0f);
+        UI::FillRect(0, 211, 320, 29, C2D_Color32(0, 0, 0, 190));
+        UI::DrawText("B Cancel", 12, 218, 0.38f, C2D_Color32(255, 255, 255, 255));
+        UI::EndFrame();
+        UI::SetStereoOffset(0.0f);
+        gspWaitForVBlank();
+    }
+
+    bool DecodeFrame(struct quirc* decoder, const u8* frame,
+        char* output, unsigned outputSize)
+    {
+        int width = 0;
+        int height = 0;
+        u8* grayscale = quirc_begin(decoder, &width, &height);
+        if (!grayscale || width != CAMERA_WIDTH || height != CAMERA_HEIGHT)
+            return false;
+
+        for (int y = 0; y < CAMERA_HEIGHT; ++y)
+            for (int x = 0; x < CAMERA_WIDTH; ++x)
+            {
+                const unsigned offset = (y * CAMERA_WIDTH + x) * 2;
+                const u16 pixel = static_cast<u16>(frame[offset]) |
+                    (static_cast<u16>(frame[offset + 1]) << 8);
+                const unsigned red = (pixel >> 11) & 31;
+                const unsigned green = (pixel >> 5) & 63;
+                const unsigned blue = pixel & 31;
+                const unsigned r8 = (red * 255) / 31;
+                const unsigned g8 = (green * 255) / 63;
+                const unsigned b8 = (blue * 255) / 31;
+                grayscale[y * CAMERA_WIDTH + x] =
+                    static_cast<u8>((77 * r8 + 150 * g8 + 29 * b8) >> 8);
+            }
+        quirc_end(decoder);
+
+        const int count = quirc_count(decoder);
+        for (int index = 0; index < count; ++index)
+        {
+            struct quirc_code code = {};
+            struct quirc_data data = {};
+            quirc_extract(decoder, index, &code);
+            if (quirc_decode(&code, &data) != QUIRC_SUCCESS)
+                continue;
+            if (IsPrintableText(reinterpret_cast<const char*>(data.payload),
+                static_cast<unsigned>(data.payload_len)) &&
+                data.payload_len + 1 <= static_cast<int>(outputSize))
+            {
+                std::memcpy(output, data.payload, data.payload_len);
+                output[data.payload_len] = '\0';
+                return true;
+            }
+        }
+        return false;
+    }
 }
 
 namespace ThemeQR
@@ -76,16 +183,30 @@ namespace ThemeQR
         }
 
         u8* frame = static_cast<u8*>(linearAlloc(CAMERA_BYTES));
+        u16* tiled = static_cast<u16*>(linearAlloc(TEXTURE_WIDTH * TEXTURE_HEIGHT * sizeof(u16)));
         struct quirc* decoder = quirc_new();
+        C3D_Tex texture = {};
+        Tex3DS_SubTexture sub = {};
+        C2D_Image preview = {};
         Handle receiveEvent = 0;
         bool capturing = false;
+        bool textureReady = false;
         bool success = false;
+        bool cancelled = false;
 
-        if (!frame || !decoder || quirc_resize(decoder, CAMERA_WIDTH, CAMERA_HEIGHT) < 0)
+        if (!frame || !tiled || !decoder ||
+            quirc_resize(decoder, CAMERA_WIDTH, CAMERA_HEIGHT) < 0)
         {
             Error(error, errorSize, "Not enough memory for QR scanning");
             goto cleanup;
         }
+        if (!C3D_TexInit(&texture, TEXTURE_WIDTH, TEXTURE_HEIGHT, GPU_RGB565))
+        {
+            Error(error, errorSize, "Could not create camera preview texture");
+            goto cleanup;
+        }
+        textureReady = true;
+        C3D_TexSetFilter(&texture, GPU_NEAREST, GPU_NEAREST);
 
         if (R_FAILED(CAMU_SetSize(SELECT_OUT1, SIZE_QVGA, CONTEXT_A)) ||
             R_FAILED(CAMU_SetOutputFormat(SELECT_OUT1, OUTPUT_RGB_565, CONTEXT_A)) ||
@@ -120,70 +241,44 @@ namespace ThemeQR
         }
         capturing = true;
 
-        if (R_FAILED(CAMU_SetReceiving(&receiveEvent, frame, PORT_CAM1,
-            CAMERA_BYTES, static_cast<s16>(CAMERA_BYTES))) ||
-            R_FAILED(svcWaitSynchronization(receiveEvent, CAMERA_TIMEOUT)))
+        while (aptMainLoop() && !success && !cancelled)
         {
-            Error(error, errorSize, "Camera capture timed out");
-            goto cleanup;
-        }
-
-        {
-            int width = 0;
-            int height = 0;
-            u8* grayscale = quirc_begin(decoder, &width, &height);
-            if (!grayscale || width != CAMERA_WIDTH || height != CAMERA_HEIGHT)
+            receiveEvent = 0;
+            if (R_FAILED(CAMU_SetReceiving(&receiveEvent, frame, PORT_CAM1,
+                CAMERA_BYTES, static_cast<s16>(CAMERA_BYTES))))
             {
-                Error(error, errorSize, "QR decoder buffer unavailable");
-                goto cleanup;
-            }
-
-            for (int y = 0; y < CAMERA_HEIGHT; ++y)
-            {
-                for (int x = 0; x < CAMERA_WIDTH; ++x)
-                {
-                    const unsigned offset = (y * CAMERA_WIDTH + x) * 2;
-                    const u16 pixel = static_cast<u16>(frame[offset]) |
-                        (static_cast<u16>(frame[offset + 1]) << 8);
-                    const unsigned red = (pixel >> 11) & 31;
-                    const unsigned green = (pixel >> 5) & 63;
-                    const unsigned blue = pixel & 31;
-                    const unsigned r8 = (red * 255) / 31;
-                    const unsigned g8 = (green * 255) / 63;
-                    const unsigned b8 = (blue * 255) / 31;
-                    grayscale[y * CAMERA_WIDTH + x] =
-                        static_cast<u8>((77 * r8 + 150 * g8 + 29 * b8) >> 8);
-                }
-            }
-            quirc_end(decoder);
-        }
-
-        if (quirc_count(decoder) <= 0)
-        {
-            Error(error, errorSize, "No QR code detected; try better lighting");
-            goto cleanup;
-        }
-
-        for (int index = 0; index < quirc_count(decoder); ++index)
-        {
-            struct quirc_code code = {};
-            struct quirc_data data = {};
-            quirc_extract(decoder, index, &code);
-            if (quirc_decode(&code, &data) != QUIRC_SUCCESS)
-                continue;
-            if (IsPrintableText(reinterpret_cast<const char*>(data.payload),
-                static_cast<unsigned>(data.payload_len)) &&
-                data.payload_len + 1 <= static_cast<int>(outputSize))
-            {
-                std::memcpy(output, data.payload, data.payload_len);
-                output[data.payload_len] = '\0';
-                success = true;
+                Error(error, errorSize, "Could not receive camera frame");
                 break;
             }
+            const Result waitResult = svcWaitSynchronization(receiveEvent, CAMERA_TIMEOUT);
+            svcCloseHandle(receiveEvent);
+            receiveEvent = 0;
+            if (R_FAILED(waitResult))
+            {
+                Error(error, errorSize, "Camera frame timed out");
+                break;
+            }
+
+            hidScanInput();
+            if (hidKeysDown() & KEY_B)
+            {
+                cancelled = true;
+                break;
+            }
+
+            if (!UploadPreview(&texture, &preview, &sub, frame, tiled))
+            {
+                Error(error, errorSize, "Could not update camera preview");
+                break;
+            }
+            DrawPreview(preview, UI::Colors());
+            success = DecodeFrame(decoder, frame, output, outputSize);
         }
 
-        if (!success)
-            Error(error, errorSize, "QR did not contain readable text");
+        if (cancelled)
+            Error(error, errorSize, "QR scan cancelled");
+        else if (!success && (!error || !error[0]))
+            Error(error, errorSize, "No readable QR code detected");
 
     cleanup:
         if (capturing)
@@ -192,8 +287,12 @@ namespace ThemeQR
         if (receiveEvent)
             svcCloseHandle(receiveEvent);
         camExit();
+        if (textureReady)
+            C3D_TexDelete(&texture);
         if (decoder)
             quirc_destroy(decoder);
+        if (tiled)
+            linearFree(tiled);
         if (frame)
             linearFree(frame);
         return success;
