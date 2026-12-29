@@ -8,14 +8,14 @@
 - Added M3U queue export and startup loading of `playlist.m3u` when the saved queue is empty. Playlist entries must use absolute `sdmc:/` paths.
 - Added volume controls for OpenDSP streams and PCM WAV playback. Added 10% seek steps for PCM WAV and seek-capable OpenDSP formats; MP3/AAC can restart from the beginning only.
 - Added three Music screen appearances: Default, Midnight, and Warm. Tap the Music heading area to cycle them.
-- Added basic ID3v2 MP3 title and artist display.
+- Added basic ID3v2 MP3 title and artist display, plus cached album-art rendering from a track folder's `cover.png`, `folder.png`, or `front.png`.
 - Added ADTS AAC, Ogg Opus, OPUZ, and MSU-1 support through the bundled OpenDSP streaming decoder. MP3, Ogg Vorbis/Opus, AAC, OPUZ, and MSU-1 use OpenDSP mode; WAV and BCSTM retain their existing playback paths.
 - Music library scanning now uses `sdmc:/3ds/3DSML/music/` and recursively includes supported files in subfolders.
 
 ### Compatibility notes
 
 - Seeking works for PCM WAV and OpenDSP formats that expose arbitrary seeking (such as Vorbis/Opus). MP3/AAC seeking is limited to restarting at frame zero; the separate BCSTM stream does not expose seeking.
-- Album-art rendering is not included in Beta 9. MP3 title/artist parsing is basic ID3v2 text-frame support, not a complete tag reader.
+- Album artwork currently supports PNG files only; JPEG/WebP and embedded ID3 artwork are not handled. MP3 title/artist parsing is basic ID3v2 text-frame support, not a complete tag reader.
 - ADTS AAC is supported; M4A/MP4 containers remain unsupported. Ogg files may contain Vorbis or Opus; standalone Opus, OPUZ, and MSU-1 are also recognized.
 - The queue and playlist limits are bounded for Original 3DS memory constraints.
 - CI compilation passed. Physical Original 3DS playback, audio transitions, and long-session memory behavior still require device testing.
