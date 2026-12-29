@@ -4386,8 +4386,9 @@ namespace Modules
                 line("Composer", meta.composer, 178);
                 line("Comment", meta.comment, 192);
                 char tech[64] = {};
-                std::snprintf(tech, sizeof(tech), "%s%s%s", meta.codec,
-                    meta.technical[0] ? "  " : "", meta.technical);
+                std::snprintf(tech, sizeof(tech), "%s%s%s%s%s",
+                    meta.codec, meta.technical[0] ? "  " : "", meta.technical,
+                    meta.duration[0] ? "  " : "", meta.duration);
                 UI::DrawText(tech, 18, 208, 0.28f, colors.muted);
             }
             else
