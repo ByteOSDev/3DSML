@@ -2791,8 +2791,11 @@ namespace
         {
             std::snprintf(musicPendingPath, sizeof(musicPendingPath), "%s", path);
             musicAudioPrompt = MusicAudioPrompt::OpenDspRequired;
-            UI::ShowPopup("OpenDSP required",
-                "This audio format needs OpenDSP.\n\nA: Enable OpenDSP\nB: Ignore");
+            bool isNew3DS = false;
+            const bool supportsOpenDsp = R_SUCCEEDED(APT_CheckNew3DS(&isNew3DS)) && isNew3DS;
+            UI::ShowPopup("OpenDSP required", supportsOpenDsp ?
+                "This audio format needs OpenDSP.\n\nA: Enable OpenDSP\nB: Ignore" :
+                "MP3/Ogg/Opus playback needs OpenDSP, which is unavailable on Original 3DS.\n\nUse PCM WAV, BCSTM, or AAC-LC M4A with a DSP dump.");
             return false;
         }
         StopWav();
@@ -3115,10 +3118,26 @@ namespace
         if (std::strcmp(selectedPath, musicArtworkTrack) == 0) return;
         std::snprintf(musicArtworkTrack, sizeof(musicArtworkTrack), "%s", selectedPath);
         musicArtworkRgbPath[0] = 0;
+        // Cache each converted cover by track path so revisiting a song does
+        // not repeatedly parse its tags, decompress JPEG, and upload textures.
+        u32 hash = 2166136261u;
+        for (const unsigned char* p = reinterpret_cast<const unsigned char*>(selectedPath); *p; ++p)
+            hash = (hash ^ *p) * 16777619u;
+        char output[224] = {};
+        std::snprintf(output, sizeof(output),
+            "sdmc:/3ds/3DSML/music/.cover-%08lx.rgb565", static_cast<unsigned long>(hash));
+        struct stat cached = {};
+        if (stat(output, &cached) == 0 && cached.st_size == 240 * 240 * 2)
+        {
+            std::snprintf(musicArtworkRgbPath, sizeof(musicArtworkRgbPath), "%s", output);
+            return;
+        }
         const char* slash = std::strrchr(selectedPath, '/');
         if (!slash) return;
         char candidate[224] = {};
-        const char* embedded = "sdmc:/3ds/3DSML/music/.embedded-cover.img";
+        char embedded[224] = {};
+        std::snprintf(embedded, sizeof(embedded),
+            "sdmc:/3ds/3DSML/music/.embedded-%08lx.img", static_cast<unsigned long>(hash));
         if (MusicMetadata::ExtractCover(selectedPath, embedded))
             std::snprintf(candidate, sizeof(candidate), "%s", embedded);
         else
@@ -3139,9 +3158,8 @@ namespace
             }
         }
         if (!candidate[0]) return;
-        const char* output = "sdmc:/3ds/3DSML/music/.current-cover.rgb565";
         char error[96] = {};
-        if (ThemeAssets::ConvertImageToRgb565(candidate, output, 412, 240, true,
+        if (ThemeAssets::ConvertImageToRgb565(candidate, output, 240, 240, true,
             error, sizeof(error)))
             std::snprintf(musicArtworkRgbPath, sizeof(musicArtworkRgbPath), "%s", output);
     }
@@ -4202,7 +4220,7 @@ namespace
             }
             else
                 std::snprintf(row, sizeof(row), "%s%.43s", favorite ? "* " : "", name);
-            UI::DrawText(row, 19, y + 3.0f, 0.49f,
+            UI::DrawCenteredText(row, 160, y + 1.5f, 0.49f,
                 i == musicSelected ? colors.panel : ink);
         }
         if (musicEntryCount == 0)
