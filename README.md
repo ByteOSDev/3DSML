@@ -40,7 +40,7 @@ The current development build contains:
 - Regular, List, and Grid launcher layouts; Grid supports one, two, or three visible rows, and Regular supports Compact, Normal, and Wide icon spacing.
 - A selected-app information area on the top screen.
 - A Settings foundation with eight built-in color presets, Regular/List/Grid launcher layouts, one-to-three-row Grid configuration, adjustable Regular-layout icon spacing, D-pad theme/layout/row/spacing controls, animation preference, reset, update-channel selection, and SD-backed persistence.
-- A four-section Settings screen covering General, Themes, Console, and Apps, with a dedicated Updater app for 3DSML release checks, CIA download and installation, and network diagnostics.
+- A four-section Settings screen covering General, Themes, Console, and Apps, with Reset to Defaults and per-app Default theme inheritance, plus a dedicated Updater app for 3DSML release checks, CIA download and installation, and network diagnostics.
 - A functional YACM foundation with dynamically allocated directory browsing, a configurable listing limit (zero means unlimited), a startup tool selector, CIA filtering, scalable sorting, storage overview, a visible install queue, CIA context actions, and a QR Scanner tab for printable QR payloads.
 - YACM (Yet Another CIA Manager) Installed Titles view using initialized AM title metadata, a 128-title display capacity, details, and a toggle to filter numeric-only entries. An offline 5,923-entry regional title-ID database displays readable names for matched titles; unmatched titles use a category fallback.
 - Bounded nearby CIA transfer over the local network: send a selected CIA by IPv4 address or receive one into the 3DSML inbox. The YACM tab is labeled Receive.
