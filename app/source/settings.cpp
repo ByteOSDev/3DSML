@@ -463,7 +463,7 @@ namespace Settings
 
     void Reset()
     {
-        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, false, {255,255,255,255,255,255,255,255,255}, 0, 0, 32, 32 };
+        state = { Theme::Warm, Layout::Regular, 3, 12, true, 0, false, true, false, {255,255,255,255,255,255,255,255,255}, 0, 0, 32, 0 };
         Save();
     }
 
