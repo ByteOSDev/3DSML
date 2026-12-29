@@ -3845,8 +3845,8 @@ namespace
                 settingsItem == 5 ? colors.accentDark : colors.ink);
             UI::DrawButton(yacmUnlimited ? "NO LIMIT: ON" : "NO LIMIT: OFF",
                 180, 207, 128, settingsItem == 6);
-            UI::DrawButton(settingsResetConfirm ? "CONFIRM RESET DEFAULTS" : "RESET TO DEFAULTS",
-                18, 224, 276, settingsItem == 7);
+            UI::DrawButton(settingsResetConfirm ? "CONFIRM RESET" : "RESET TO DEFAULTS",
+                18, 224, 150, settingsItem == 7);
             if (settingsResetConfirm)
                 UI::DrawText("A confirm   B cancel", 18, 209, 0.32f, colors.accentDark);
         }
@@ -4511,6 +4511,22 @@ namespace Modules
             if (nextSection != settingsSection) { settingsSection = nextSection; settingsItem = 0; settingsResetConfirm = false; }
             if (settingsSection == 0)
             {
+                if (touchPressed && touch.py >= 224 && touch.py < 240 && touch.px >= 18 && touch.px < 168)
+                {
+                    settingsItem = 7;
+                    if (!settingsResetConfirm)
+                    {
+                        settingsResetConfirm = true;
+                        SetStatus("Press A or tap again to reset");
+                    }
+                    else
+                    {
+                        Settings::Reset();
+                        settingsResetConfirm = false;
+                        settingsItem = 0;
+                        SetStatus("Settings restored to defaults");
+                    }
+                }
                 if (pressed & KEY_UP && settingsItem > 0) --settingsItem;
                 if (pressed & KEY_DOWN && settingsItem < 7) ++settingsItem;
                 if ((pressed & KEY_A) && settingsItem == 3)
