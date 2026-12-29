@@ -46,7 +46,8 @@ bool Get(const char* url,const char* agent,unsigned long maxBytes,DataCallback c
  curl_easy_setopt(curl,CURLOPT_LOW_SPEED_LIMIT,1L); curl_easy_setopt(curl,CURLOPT_LOW_SPEED_TIME,90L);
  curl_easy_setopt(curl,CURLOPT_ACCEPT_ENCODING,"");
  if(progress) { curl_easy_setopt(curl,CURLOPT_NOPROGRESS,0L); curl_easy_setopt(curl,CURLOPT_XFERINFOFUNCTION,ProgressData); curl_easy_setopt(curl,CURLOPT_XFERINFODATA,&t); }
- curl_easy_setopt(curl,CURLOPT_BUFFERSIZE,16384L); curl_easy_setopt(curl,CURLOPT_NOSIGNAL,1L);
+ // A larger receive buffer reduces callback and SD-write overhead on 3DS Wi-Fi.
+ curl_easy_setopt(curl,CURLOPT_BUFFERSIZE,65536L); curl_easy_setopt(curl,CURLOPT_NOSIGNAL,1L);
  curl_easy_setopt(curl,CURLOPT_ERRORBUFFER,errorBuffer); curl_easy_setopt(curl,CURLOPT_WRITEFUNCTION,WriteData); curl_easy_setopt(curl,CURLOPT_WRITEDATA,&t);
  CURLcode code=CURLE_OK;
  for(int attempt=0;attempt<3;++attempt) {
