@@ -1,3 +1,33 @@
+## Beta 8 YACM improvements
+
+- [ ] Enumerate installed SD titles repeatedly; confirm AM service initialization and cleanup on success and every failure path.
+- [ ] Verify known title IDs resolve to the correct database names and unknown/system titles use a safe category fallback.
+- [ ] Verify each title's category, exact 64-bit title ID, product code, version, and installed size are internally consistent.
+- [ ] Refresh the title list after install/delete and confirm selection and scroll positions remain in bounds.
+- [ ] Test title lists with zero, one, maximum-capacity, and more-than-capacity installed titles.
+- [ ] Test title filtering and sorting with numeric-only product codes, missing product codes, duplicate display names, updates, DLC, system titles, and homebrew titles.
+- [ ] Test QR camera start, repeated detection, confirm/discard, B cancellation, camera unavailable, malformed payloads, long payloads, and camera cleanup after leaving YACM.
+- [ ] Browse empty folders, deeply nested folders, very large folders, long filenames, inaccessible paths, and directories near the configured listing limit.
+- [ ] Confirm allocation failures leave the previous directory state safe and do not leak or double-free the listing buffer.
+- [ ] Test CIA queue add/remove/clear, duplicate entries, missing files, invalid CIA headers, successful installation, failed installation, cancellation, and retry.
+- [ ] Confirm successful queue entries are removed and unprocessed entries remain after a failure; verify status/progress is accurate.
+- [ ] Confirm no CIA is installed or deleted without an explicit user action and confirmation.
+
+## Beta 8 cross-module stability and Original 3DS compatibility
+
+- [ ] Perform a clean CI build and review compiler warnings; verify 3DSX and CIA packaging where the toolchain supports it.
+- [ ] On an Original 3DS, cold-boot repeatedly and enter/exit every module: Settings, YACM, Music, Notes, Power, Store, Help, and Updater.
+- [ ] Check memory use and allocation behavior during large YACM listings, title enumeration, QR camera operation, Store catalog parsing, archive extraction, and audio playback.
+- [ ] Exercise allocation failure and low-memory paths; confirm the app reports failure without crashing or corrupting persistent settings/files.
+- [ ] Test SD-card read-only/full conditions, failed writes, rename failures, interrupted transfers, and partial-file cleanup.
+- [ ] Test network unavailable, DNS failure, TLS failure, timeout, cancellation, and recovery after Wi-Fi returns.
+- [ ] Test camera, AM, FS, SOC, DSP/NDSP, and other service initialization failures; confirm services are closed only when successfully initialized.
+- [ ] Verify OpenDSP remains blocked on Original 3DS and the selected safe audio fallback works.
+- [ ] Verify app exit/relaunch and recovery after returning from the Homebrew Launcher.
+- [ ] Confirm Settings reset and per-app Default theme inheritance persist correctly across restart.
+- [ ] Record device model, firmware/Luma environment, build commit, exact reproduction steps, and diagnostics for every failure.
+- [ ] Mark physical-console checks complete only after they have been run on hardware; successful compilation alone does not establish compatibility.
+
 # 3DSML testing status
 
 ## Beta 2 Store, DNS, and navigation checks
