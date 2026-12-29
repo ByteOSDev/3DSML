@@ -1,3 +1,13 @@
+## 0.6.0 Beta 7 — v0.6.0-beta.7
+
+### Added
+- Added **Install All** to the Store download queue. Queued items are processed sequentially; successful items are removed, and processing stops on the first failure so remaining items stay queued.
+- Increased the font size of Store queue item names, option labels, status text, and button hints for readability.
+
+### Validation
+- GitHub Actions build is required for this beta. Store queue installation and the larger queue text still need physical Original 3DS testing.
+- Live-camera QR scanning with automatic detection and a decoded-payload confirmation screen remains planned and is not included in this beta.
+
 ## 0.6.0 Beta 6 — v0.6.0-beta.6
 
 ### Fixed
