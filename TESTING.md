@@ -1,5 +1,10 @@
 ## Beta 9 Music player regression
 
+- [ ] Verify opening Music immediately displays a scanning screen rather than blocking while the SD card is searched.
+- [ ] Verify recursive scanning is incremental, the found-track count updates, and the menu remains responsive during large-library scans.
+- [ ] Cancel a scan with B, confirm Music returns to the launcher, then reopen Music and verify scanning restarts cleanly without stale directory handles.
+- [ ] Confirm metadata is read only for the selected track and album-art extraction happens only after playback is requested; moving through the list should remain responsive.
+- [ ] Test empty, missing, deeply nested, and large music folders, including the 64-track library cap.
 - [ ] Confirm the Music library scans `sdmc:/3ds/3DSML/music/` and nested folders, and ignores playlist/history files as playable audio.
 - [ ] Add/remove queue entries, verify duplicate prevention and the 16-entry limit, and test queue playback and automatic advance.
 - [ ] Test WAV, MP3, Ogg Vorbis/Opus, standalone Opus, OPUZ, MSU-1, BCSTM, ADTS AAC, and AAC-LC M4A with the appropriate audio mode; confirm unsupported M4A codecs/profiles fail with a clear message.
