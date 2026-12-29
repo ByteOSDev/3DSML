@@ -1683,6 +1683,60 @@ namespace
         }
     }
 
+    void ProcessAllStoreQueue()
+    {
+        if (storeQueueCount <= 0)
+        {
+            std::snprintf(storeMessage, sizeof(storeMessage), "Download queue is empty");
+            return;
+        }
+
+        const int requested = storeQueueCount;
+        int completed = 0;
+        while (storeQueueCount > 0 && aptMainLoop())
+        {
+            const int packed = storeQueue[0];
+            const int appIndex = packed / MAX_STORE_OPTIONS;
+            const int optionIndex = packed % MAX_STORE_OPTIONS;
+            if (appIndex < 0 || appIndex >= storeEntryCount ||
+                optionIndex < 0 || optionIndex >= storeEntries[appIndex].optionCount)
+            {
+                storeErrorPending = true;
+                std::snprintf(storeMessage, sizeof(storeMessage), "Queue item is no longer valid");
+                break;
+            }
+
+            storeSelected = appIndex;
+            storeOptionSelected = optionIndex;
+            char progress[96] = {};
+            std::snprintf(progress, sizeof(progress), "Item %d of %d: %.54s",
+                completed + 1, requested, storeEntries[appIndex].title);
+            UI::DrawLoadingScreen("Store queue", progress);
+            storeErrorPending = false;
+            DownloadSelectedStoreEntry();
+            if (storeErrorPending)
+                break;
+
+            for (int i = 1; i < storeQueueCount; ++i)
+                storeQueue[i - 1] = storeQueue[i];
+            --storeQueueCount;
+            ++completed;
+        }
+
+        storeQueueSelection = storeQueueCount > 0 ?
+            std::min(storeQueueSelection, storeQueueCount - 1) : 0;
+        if (storeErrorPending)
+        {
+            char failure[64] = {};
+            std::snprintf(failure, sizeof(failure), "%.63s", storeMessage);
+            std::snprintf(storeMessage, sizeof(storeMessage),
+                "%d/%d completed; stopped: %.36s", completed, requested, failure);
+        }
+        else
+            std::snprintf(storeMessage, sizeof(storeMessage),
+                "Install All finished: %d item(s)", completed);
+    }
+
     void DownloadDefaultStore()
     {
         mkdir("sdmc:/3ds", 0777);
@@ -1852,7 +1906,7 @@ namespace
                         178, y, 0.28f, row == storeQueueSelection ? colors.panel : colors.muted);
                 }
             }
-            UI::DrawText("A Download next   X Clear   B Menu", 8, 220, 0.30f, colors.accentDark);
+            UI::DrawText("A Next   Y Install All   X Clear   B Menu", 5, 220, 0.27f, colors.accentDark);
         }
         UI::DrawText(storeMessage, 12, 198, 0.29f, colors.muted);
         if (storeInstallPrompt)
@@ -5146,6 +5200,12 @@ namespace Modules
                 if (pressed & KEY_UP && storeQueueSelection > 0) --storeQueueSelection;
                 if (pressed & KEY_DOWN && storeQueueSelection + 1 < storeQueueCount) ++storeQueueSelection;
                 if (pressed & KEY_X) { storeQueueCount = 0; storeQueueSelection = 0; std::snprintf(storeMessage, sizeof(storeMessage), "Download queue cleared"); }
+                if (pressed & KEY_Y)
+                {
+                    storeErrorPending = false;
+                    ProcessAllStoreQueue();
+                    if (storeErrorPending) UI::ShowPopup("Store queue stopped", storeMessage);
+                }
                 if (pressed & KEY_A)
                 {
                     if (storeQueueCount > 0)
