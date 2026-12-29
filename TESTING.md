@@ -393,3 +393,14 @@ The Beta 4 feature checklist above covers current PNG conversion, theme previews
 - Test both formats, cancellation during download, insufficient SD space, existing destination folders/files, and a second download of the same title.
 - Confirm that Store format switching continues to filter CIA and 3DSX catalogue files independently.
 - Companion assets and optional add-ons are not yet installed by Beta 3; verify the app still launches with the main 3DSX where applicable.
+
+
+## Beta 8 touchscreen regression tests
+- Tap each launcher layout (Regular, List, Grid) and verify the selected app opens only after release.
+- Swipe horizontally in Regular layout; swipe vertically in List/Grid; confirm selection changes without launching an app.
+- In every module, tap a row/control and verify it activates once on release; swipe a list and verify it scrolls without activating the starting row.
+- Test horizontal swipes across tabs and settings selectors; verify D-pad and Circle Pad controls still work.
+- In Notes drawing mode, draw slow and fast strokes; confirm strokes remain continuous and do not navigate the list.
+- Test Updater main rows, update prompt choices, Network repair scan, both help pages, and touch Back.
+- Open long diagnostic popups from both launcher and modules; swipe up/down and verify scrolling, then dismiss normally.
+- Test touches at screen edges and near Back controls to check for accidental activation.
