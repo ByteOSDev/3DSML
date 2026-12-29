@@ -13,6 +13,7 @@
 - [ ] Verify FLAC and Ogg Vorbis/Opus common comments: title, artist, album, album artist, genre, date, track number, disc number, composer, and comment.
 - [ ] Verify WAV RIFF INFO title, artist, album, genre, and date; verify duration, sample rate, channels, and bit depth.
 - [ ] Verify M4A title, artist, album, year, genre, comment, duration, sample rate, and channel metadata. Test AAC-LC, unsupported profiles/codecs, multiple tracks, malformed atoms, large files, and temporary-file cleanup.
+- [ ] On Original 3DS with the existing DSP-dump audio mode, test ARM11 AAC decoding, NDSP buffering/refill, pause/resume, volume, end-of-file drain, track advance, restart-from-beginning seek, and stopping during playback. On New 3DS, test the OpenDSP streaming path.
 - [ ] Test embedded APIC, FLAC PICTURE, Ogg/Opus METADATA_BLOCK_PICTURE/COVERART, and M4A `covr` images in PNG and JPEG. Include M4A metadata near the end of a large file.
 - [ ] Test external `cover`, `folder`, `front`, `album`, `artwork`, and `AlbumArt` PNG/JPG/JPEG images, missing files, invalid images, large dimensions, and folder changes.
 - [ ] Verify metadata fields with no source tag remain blank/fall back to the filename rather than displaying invented values.
