@@ -808,3 +808,11 @@ This section records the initial development history; it is not a list of separa
 - Added a choice to install the downloaded item now or keep the downloaded file without installing.
 - The Store continues to let users switch between CIA and 3DSX catalogue entries with the format control.
 - This release does not yet install arbitrary companion assets or optional add-ons from catalogue metadata; only the selected CIA or 3DSX file is processed. Physical console validation is still required.
+
+
+### Beta 8 touchscreen completion pass
+- Module taps now activate on touch release, allowing the shared gesture layer to distinguish taps from drags and preventing a scroll gesture from also selecting its starting row.
+- Vertical and horizontal swipes navigate module lists and tabs through their existing directional controls. The Notes drawing canvas keeps exclusive ownership of touch input so drawing strokes are not converted into navigation.
+- Added touchscreen controls to Updater and Network repair actions, including update prompts and the repair help pages.
+- Added swipe scrolling for launcher diagnostic popups.
+- These input changes are pending CI compilation and still need physical Original 3DS touch testing.
