@@ -1,12 +1,22 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.6.0-beta.8`
-**Status:** Beta 0.6-8 development build; YACM metadata/scanning/browsing/installation-management improvements and cross-module stability validation are the current focus; physical Original 3DS validation pending
+**Current version:** `0.6.0-beta.9`
+**Status:** Beta 0.6-9 development build; Music player expansion; physical Original 3DS validation pending
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
 3DS Multipurpose Loader is a planned collection of utilities for Nintendo 3DS. It is designed around a two-screen interface inspired by the Nintendo 3DS and DSi menus. It is not intended to replace the system HOME Menu.
 
 ## Current build status
+
+### Beta 9 — Music player expansion
+
+- Added a 16-entry path-based playback queue with a dedicated queue/recent panel, removal, M3U export, and automatic track advance for WAV and compressed streams.
+- Added Shuffle, Repeat Off/All/One, persistent favorites, and a recently played list.
+- Added M3U playlist loading/export. A saved `playlist.m3u` in the Music folder is loaded when the saved queue is empty; entries must be absolute SD paths.
+- Added volume adjustment and 10% seeking for PCM WAV.
+- Added Default, Midnight, and Warm Music appearances.
+- Added basic MP3 ID3v2 title/artist display and ADTS AAC playback.
+- Music files are scanned from `sdmc:/3ds/3DSML/music/`, including subfolders.
 
 ### Beta 8 focus
 
