@@ -42,6 +42,10 @@ namespace
     Tex3DS_SubTexture previewSub = {};
     bool previewReady = false;
     char previewFolder[48] = {};
+    C3D_Tex musicArtworkTexture = {};
+    Tex3DS_SubTexture musicArtworkSub = {};
+    bool musicArtworkReady = false;
+    char musicArtworkPath[224] = {};
     char loadedThemeFolder[48] = {};
     char cachedPaletteFolder[48] = {};
     UI::Palette cachedImportedPalette = {};
@@ -352,6 +356,32 @@ namespace UI
         DrawLine(x, y + height, x + width, y + height, 1.0f, Colors().line);
         DrawLine(x, y, x, y + height, 1.0f, Colors().line);
         DrawLine(x + width, y, x + width, y + height, 1.0f, Colors().line);
+    }
+
+    void DrawMusicArtwork(const char* rgb565Path, float x, float y,
+        float width, float height)
+    {
+        const char* requested = rgb565Path ? rgb565Path : "";
+        if (std::strncmp(requested, musicArtworkPath, sizeof(musicArtworkPath)) != 0)
+        {
+            if (musicArtworkReady) C3D_TexDelete(&musicArtworkTexture);
+            musicArtworkTexture = {};
+            musicArtworkReady = false;
+            std::snprintf(musicArtworkPath, sizeof(musicArtworkPath), "%.223s", requested);
+            if (*musicArtworkPath)
+                musicArtworkReady = LoadRgb565Texture(musicArtworkPath, true,
+                    &musicArtworkTexture, &musicArtworkSub);
+        }
+        FillRect(x, y, width, height, Colors().panel);
+        if (musicArtworkReady)
+        {
+            const C2D_Image image = { &musicArtworkTexture, &musicArtworkSub };
+            C2D_DrawImageAt(image, x + stereoOffset, y, 0.0f, nullptr,
+                width / 400.0f, height / 240.0f);
+        }
+        else
+            DrawCenteredText("No cover.png", x + width / 2.0f,
+                y + height / 2.0f - 4.0f, 0.30f, Colors().muted);
     }
 
     void PrepareThemeBackground()
