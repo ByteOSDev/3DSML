@@ -1,7 +1,9 @@
 ## 0.6.0 Beta 8 — v0.6.0-beta.8
 
 ### YACM improvements — in progress
-- Added touch-drag navigation to the launcher (horizontal in Regular layout; vertical in List/Grid layouts) and routed module swipes through existing directional navigation.
+- Added continuous, finger-following horizontal scrolling in the Regular launcher layout, with a smooth snap animation after release.
+- Improved launcher touch recognition: dragging scrolls the carousel without opening apps; only a stationary tap activates an app.
+- Kept vertical swipe navigation in List/Grid layouts and routed module swipes through existing directional navigation.
 - Added a visible status when YACM's 128-title in-memory list limit truncates the installed-title list.
 - Corrected the CI artifact label to `3DSML-beta8-build`.
 - Expand installed-title metadata presentation and validation, including title category, product code, version, size, and exact title ID.
