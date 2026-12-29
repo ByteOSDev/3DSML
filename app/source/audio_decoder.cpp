@@ -36,6 +36,7 @@ namespace
         }
 
         closePending = false;
+        std::remove(convertedM4aPath);
         if (compressedEngineReady)
         {
             opendspAudioExit();
@@ -110,17 +111,20 @@ namespace AudioDecoder
         // host the bundled compressed-audio engine.
         if (AudioBackend::GetMode() != AudioBackend::Mode::OpenDSP)
         {
-            SetMessage("MP3/Ogg playback requires OpenDSP audio mode");
+            if (m4a) std::remove(convertedM4aPath);
+            SetMessage("Compressed audio requires OpenDSP audio mode");
             return false;
         }
         if (!AudioBackend::Initialize())
         {
+            if (m4a) std::remove(convertedM4aPath);
             SetMessage("Audio service unavailable");
             return false;
         }
         const Result initResult = opendspAudioInit(1u << 0);
         if (R_FAILED(initResult))
         {
+            if (m4a) std::remove(convertedM4aPath);
             SetMessage("Compressed audio engine unavailable");
             return false;
         }
