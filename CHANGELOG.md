@@ -1,3 +1,25 @@
+## 0.6.0 Beta 9 — v0.6.0-beta.9
+
+### Music player
+
+- Expanded the playback queue from four display-name entries to 16 full file paths. The queue now has its own panel, supports direct playback/removal, and can automatically advance after WAV and compressed-stream tracks finish.
+- Added shuffle and three repeat modes: Off, Repeat All, and Repeat One.
+- Added persistent favorites and a recently played list. Favorites and recent history are stored as M3U files inside the 3DSML music folder.
+- Added M3U queue export and startup loading of `playlist.m3u` when the saved queue is empty. Playlist entries must use absolute `sdmc:/` paths.
+- Added volume controls and 10% seek steps for uncompressed PCM WAV tracks.
+- Added three Music screen appearances: Default, Midnight, and Warm. Tap the Music heading area to cycle them.
+- Added basic ID3v2 MP3 title and artist display.
+- Added ADTS AAC playback through the bundled OpenDSP audio decoder. MP3, Ogg Vorbis, and ADTS AAC require OpenDSP audio mode; WAV and BCSTM retain their existing playback paths.
+- Music library scanning now uses `sdmc:/3ds/3DSML/music/` and recursively includes supported files in subfolders.
+
+### Compatibility notes
+
+- Seeking is currently implemented for PCM WAV only; the compressed-stream and BCSTM interfaces do not expose seeking in this build.
+- Album-art rendering is not included in Beta 9. MP3 title/artist parsing is basic ID3v2 text-frame support, not a complete tag reader.
+- ADTS AAC is supported; M4A/MP4 containers remain unsupported.
+- The queue and playlist limits are bounded for Original 3DS memory constraints.
+- CI compilation passed. Physical Original 3DS playback, audio transitions, and long-session memory behavior still require device testing.
+
 ## 0.6.0 Beta 8 — v0.6.0-beta.8
 
 - Removed the version display from Settings and removed generic descriptive subtitles from module landing screens.
