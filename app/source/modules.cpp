@@ -8,6 +8,7 @@
 #include "theme_assets.hpp"
 #include "imported_theme_prefs.hpp"
 #include "theme_qr.hpp"
+#include "music_metadata.hpp"
 #include "title_database.hpp"
 
 #include <dirent.h>
@@ -119,6 +120,7 @@ namespace
         char title[64];
         char artist[48];
         u64 size;
+        MusicMetadata::Track metadata;
     };
     constexpr int MAX_SIMPLE_ENTRIES = 12;
     constexpr int MAX_MUSIC_ENTRIES = 64;
@@ -2854,6 +2856,7 @@ namespace
             std::strcmp(dot, ".msu") == 0 || std::strcmp(dot, ".MSU") == 0 ||
             std::strcmp(dot, ".wav") == 0 || std::strcmp(dot, ".WAV") == 0 ||
             std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0 ||
+            std::strcmp(dot, ".m4a") == 0 || std::strcmp(dot, ".M4A") == 0 ||
             std::strcmp(dot, ".bcstm") == 0 || std::strcmp(dot, ".BCSTM") == 0;
     }
 
@@ -2895,67 +2898,9 @@ namespace
 
     void ReadMusicMetadata(SimpleEntry& entry)
     {
-        const char* dot = std::strrchr(entry.path, '.');
-        if (!dot || (std::strcmp(dot, ".mp3") != 0 && std::strcmp(dot, ".MP3") != 0))
-            return;
-        FILE* file = std::fopen(entry.path, "rb");
-        if (!file) return;
-        u8 header[10] = {};
-        if (std::fread(header, 1, sizeof(header), file) != sizeof(header) ||
-            std::memcmp(header, "ID3", 3) != 0)
-        {
-            std::fclose(file);
-            return;
-        }
-        const u32 tagSize = (static_cast<u32>(header[6] & 0x7F) << 21) |
-            (static_cast<u32>(header[7] & 0x7F) << 14) |
-            (static_cast<u32>(header[8] & 0x7F) << 7) | (header[9] & 0x7F);
-        if (tagSize > 65536)
-        {
-            std::fclose(file);
-            return;
-        }
-        u8* tag = static_cast<u8*>(std::malloc(tagSize));
-        if (!tag)
-        {
-            std::fclose(file);
-            return;
-        }
-        const bool readOk = std::fread(tag, 1, tagSize, file) == tagSize;
-        std::fclose(file);
-        if (readOk)
-        {
-            u32 pos = 0;
-            while (pos + 10 <= tagSize)
-            {
-                const u8* frame = tag + pos;
-                if (!frame[0] || !frame[1] || !frame[2] || !frame[3]) break;
-                const u32 size = (static_cast<u32>(frame[4]) << 24) |
-                    (static_cast<u32>(frame[5]) << 16) |
-                    (static_cast<u32>(frame[6]) << 8) | frame[7];
-                if (size < 2 || size > tagSize - pos - 10) break;
-                char* output = nullptr;
-                size_t capacity = 0;
-                if (std::memcmp(frame, "TIT2", 4) == 0)
-                {
-                    output = entry.title;
-                    capacity = sizeof(entry.title);
-                }
-                else if (std::memcmp(frame, "TPE1", 4) == 0)
-                {
-                    output = entry.artist;
-                    capacity = sizeof(entry.artist);
-                }
-                if (output && frame[10] == 0)
-                {
-                    const size_t copy = size - 1 < capacity - 1 ? size - 1 : capacity - 1;
-                    std::memcpy(output, frame + 11, copy);
-                    output[copy] = 0;
-                }
-                pos += 10 + size;
-            }
-        }
-        std::free(tag);
+        MusicMetadata::Read(entry.path, entry.name, &entry.metadata);
+        std::snprintf(entry.title, sizeof(entry.title), "%s", entry.metadata.title);
+        std::snprintf(entry.artist, sizeof(entry.artist), "%s", entry.metadata.artist);
     }
 
     void ScanMusicDirectory(const char* directoryPath, unsigned depth)
@@ -3017,17 +2962,24 @@ namespace
         musicArtworkRgbPath[0] = 0;
         const char* slash = std::strrchr(selectedPath, '/');
         if (!slash) return;
-        const int folderLength = static_cast<int>(slash - selectedPath);
-        const char* names[] = {"cover.png", "folder.png", "front.png"};
         char candidate[224] = {};
-        struct stat info = {};
-        for (unsigned i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+        const char* embedded = "sdmc:/3ds/3DSML/music/.embedded-cover.png";
+        if (MusicMetadata::ExtractCover(selectedPath, embedded))
+            std::snprintf(candidate, sizeof(candidate), "%s", embedded);
+        else
         {
-            std::snprintf(candidate, sizeof(candidate), "%.*s/%s",
-                folderLength, selectedPath, names[i]);
-            if (stat(candidate, &info) == 0 && S_ISREG(info.st_mode) && info.st_size > 0)
-                break;
-            candidate[0] = 0;
+            const int folderLength = static_cast<int>(slash - selectedPath);
+            const char* names[] = {"cover.png", "folder.png", "front.png",
+                "album.png", "artwork.png", "AlbumArt.png"};
+            struct stat info = {};
+            for (unsigned i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+            {
+                std::snprintf(candidate, sizeof(candidate), "%.*s/%s",
+                    folderLength, selectedPath, names[i]);
+                if (stat(candidate, &info) == 0 && S_ISREG(info.st_mode) && info.st_size > 0)
+                    break;
+                candidate[0] = 0;
+            }
         }
         if (!candidate[0]) return;
         const char* output = "sdmc:/3ds/3DSML/music/.current-cover.rgb565";
@@ -4410,20 +4362,37 @@ namespace Modules
         }
         if (app == Launcher::App::Music)
         {
-            UI::DrawText("Music", 18, 48, 0.86f, colors.ink);
-            UI::DrawText(musicLoaded ? "Library scanned" : "Library ready to scan", 18, 116,
-                0.45f, colors.accentDark);
+            UI::DrawText("Music", 18, 42, 0.78f, colors.ink);
             if (musicSelected >= 0 && musicSelected < musicEntryCount)
             {
-                UI::DrawText(musicEntries[musicSelected].title, 18, 136, 0.38f, colors.ink);
-                UI::DrawText(musicEntries[musicSelected].artist, 18, 158, 0.32f, colors.muted);
+                const MusicMetadata::Track& meta = musicEntries[musicSelected].metadata;
+                auto line = [&](const char* label, const char* value, float y)
+                {
+                    if (!value || !*value) return;
+                    char text[112] = {};
+                    std::snprintf(text, sizeof(text), "%s: %.76s", label, value);
+                    UI::DrawText(text, 18, y, 0.32f, colors.ink);
+                };
+                line("Title", meta.title, 72);
+                line("Artist", meta.artist, 90);
+                line("Album", meta.album, 108);
+                line("Album artist", meta.albumArtist, 126);
+                line("Genre", meta.genre, 144);
+                line("Year", meta.year, 162);
+                line("Track / Disc", meta.track[0] ? meta.track : meta.disc,
+                    180);
+                line("Composer", meta.composer, 198);
+                char tech[64] = {};
+                std::snprintf(tech, sizeof(tech), "%s%s%s", meta.codec,
+                    meta.technical[0] ? "  " : "", meta.technical);
+                UI::DrawText(tech, 18, 218, 0.28f, colors.muted);
             }
-            UI::DrawText(musicMessage, 18, 181, 0.36f, colors.muted);
-            UI::DrawText(musicCurrentPath[0] ? musicCurrentPath : "No track playing",
-                18, 176, 0.28f, colors.muted);
+            else
+                UI::DrawText(musicLoaded ? "No supported songs found" : "Library ready to scan",
+                    18, 112, 0.42f, colors.muted);
             PrepareMusicArtwork();
-            UI::DrawMusicArtwork(musicArtworkRgbPath, 260, 58, 125, 75);
-            UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
+            UI::DrawMusicArtwork(musicArtworkRgbPath, 260, 78, 125, 125);
+            UI::DrawText(musicMessage, 260, 211, 0.26f, colors.muted);
             return;
         }
         if (app == Launcher::App::Notes)
