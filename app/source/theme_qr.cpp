@@ -219,16 +219,14 @@ namespace ThemeQR
             goto cleanup;
         }
 
+        u32 transferUnit = 0;
+        if (R_FAILED(CAMU_GetMaxBytes(&transferUnit, CAMERA_WIDTH, CAMERA_HEIGHT)) ||
+            transferUnit == 0 ||
+            R_FAILED(CAMU_SetTransferBytes(PORT_CAM1, transferUnit,
+                CAMERA_WIDTH, CAMERA_HEIGHT)))
         {
-            u32 maxBytes = 0;
-            if (R_FAILED(CAMU_GetMaxBytes(&maxBytes, CAMERA_WIDTH, CAMERA_HEIGHT)) ||
-                maxBytes < CAMERA_BYTES ||
-                R_FAILED(CAMU_SetTransferBytes(PORT_CAM1, maxBytes,
-                    CAMERA_WIDTH, CAMERA_HEIGHT)))
-            {
-                Error(error, errorSize, "Could not configure camera buffer");
-                goto cleanup;
-            }
+            Error(error, errorSize, "Could not configure camera buffer");
+            goto cleanup;
         }
 
         CAMU_Activate(SELECT_OUT1);
@@ -245,7 +243,7 @@ namespace ThemeQR
         {
             receiveEvent = 0;
             if (R_FAILED(CAMU_SetReceiving(&receiveEvent, frame, PORT_CAM1,
-                CAMERA_BYTES, static_cast<s16>(CAMERA_BYTES))))
+                CAMERA_BYTES, static_cast<s16>(transferUnit))))
             {
                 Error(error, errorSize, "Could not receive camera frame");
                 break;
