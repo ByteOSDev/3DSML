@@ -350,6 +350,8 @@ namespace
         std::free(data);
     }
 
+    bool SaveImage(const unsigned char* data, size_t size, const char* path);
+
     int Base64Value(unsigned char c)
     {
         if(c>='A'&&c<='Z')return c-'A';
@@ -422,7 +424,7 @@ namespace
                 const size_t key=static_cast<size_t>(equals-(packet+p));
                 const char* value=reinterpret_cast<const char*>(equals+1);
                 const size_t valueLength=n-key-1;
-                if(key==21&&!std::memcmp(packet+p,"METADATA_BLOCK_PICTURE",21))
+                if(key==22&&!std::memcmp(packet+p,"METADATA_BLOCK_PICTURE",22))
                 {
                     const size_t decodedSize=DecodeBase64(value,valueLength,decoded,2*1024*1024);
                     found=decodedSize&&ExtractFlacPictureBlock(decoded,decodedSize,outputPath);
