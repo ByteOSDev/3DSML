@@ -1,3 +1,13 @@
+## 0.6.0 Beta 8 — v0.6.0-beta.8
+
+### Changed
+- Removed the Luma3DS updater, full Luma backup, and boot.firm restore features from the Updater app.
+- Removed the code paths that download, copy, replace, or restore Luma boot files. The Updater now handles 3DSML updates and network diagnostics only.
+- Existing files and backup folders already on the SD card are left untouched; 3DSML does not delete them.
+
+### Safety
+- 3DSML no longer writes to `sdmc:/luma/` or `sdmc:/boot.firm` for Luma maintenance. The network diagnostic may still read the existing CA bundle for inspection, and HTTPS may read it for certificate verification.
+
 ## 0.6.0 Beta 7 — v0.6.0-beta.7
 
 ### Added
