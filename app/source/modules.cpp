@@ -2643,7 +2643,7 @@ namespace
         FILE* file = std::fopen(path, "wb");
         if (!file) return;
         for (int i = 0; i < count; ++i)
-            if (list[i][0]) std::fprintf(file, "%s\\n", list[i]);
+            if (list[i][0]) std::fprintf(file, "%s\n", list[i]);
         std::fclose(file);
     }
 
@@ -2665,7 +2665,7 @@ namespace
             while (*counts[p] < limits[p] && std::fgets(line, sizeof(line), file))
             {
                 size_t n = std::strlen(line);
-                while (n && (line[n - 1] == '\\n' || line[n - 1] == '\\r')) line[--n] = 0;
+                while (n && (line[n - 1] == '\n' || line[n - 1] == '\r')) line[--n] = 0;
                 if (!n || line[0] == '#') continue;
                 if (std::strncmp(line, "sdmc:/", 6) != 0) continue;
                 std::snprintf(lists[p][(*counts[p])++], 224, "%s", line);
@@ -2992,7 +2992,7 @@ namespace
                 while (musicQueueCount < MAX_MUSIC_QUEUE && std::fgets(line, sizeof(line), playlist))
                 {
                     size_t n = std::strlen(line);
-                    while (n && (line[n - 1] == '\\n' || line[n - 1] == '\\r')) line[--n] = 0;
+                    while (n && (line[n - 1] == '\n' || line[n - 1] == '\r')) line[--n] = 0;
                     if (n && line[0] != '#' && std::strncmp(line, "sdmc:/", 6) == 0)
                         std::snprintf(musicQueue[musicQueueCount++], 224, "%s", line);
                 }
