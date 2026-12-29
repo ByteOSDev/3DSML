@@ -4145,6 +4145,41 @@ namespace Modules
     Launcher::App Update(Launcher::App app, u32 pressed, bool touchPressed,
         bool touchDown, const touchPosition& touch, char* path, unsigned pathSize)
     {
+        // Convert touchscreen drags into the same navigation events used by
+        // physical controls. This keeps each module's existing bounds checks
+        // and selection logic in one place instead of duplicating scroll code.
+        static bool moduleTouchTracking = false;
+        static int moduleTouchLastX = 0;
+        static int moduleTouchLastY = 0;
+        static int moduleSwipeX = 0;
+        static int moduleSwipeY = 0;
+        if (touchPressed)
+        {
+            moduleTouchTracking = true;
+            moduleTouchLastX = touch.px;
+            moduleTouchLastY = touch.py;
+            moduleSwipeX = moduleSwipeY = 0;
+        }
+        else if (touchDown && moduleTouchTracking)
+        {
+            moduleSwipeX += touch.px - moduleTouchLastX;
+            moduleSwipeY += touch.py - moduleTouchLastY;
+            moduleTouchLastX = touch.px;
+            moduleTouchLastY = touch.py;
+            if (std::abs(moduleSwipeY) >= 20)
+            {
+                pressed |= moduleSwipeY < 0 ? KEY_DOWN : KEY_UP;
+                moduleSwipeY = 0;
+            }
+            if (std::abs(moduleSwipeX) >= 28)
+            {
+                pressed |= moduleSwipeX < 0 ? KEY_RIGHT : KEY_LEFT;
+                moduleSwipeX = 0;
+            }
+        }
+        else if (!touchDown)
+            moduleTouchTracking = false;
+
         // START is the global emergency return-to-launcher control. Handle it
         // before popup and per-app input so every app responds consistently.
 
