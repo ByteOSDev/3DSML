@@ -1,5 +1,10 @@
 ## Beta 9 Music player regression
 
+- [ ] Verify the selected-song highlight is centered on its row and touch selection uses the same row boundaries.
+- [ ] Verify D-pad and touch scrolling animate smoothly without skipping entries.
+- [ ] Verify long selected filenames marquee horizontally and remain readable.
+- [ ] Verify music text and metadata are readable at the increased font sizes on both screens.
+- [ ] Test playback with WAV, BCSTM, M4A/AAC-LC, MP3, Ogg, and Opus under the correct backend; confirm failed playback displays the exact reason.
 - [ ] Verify opening Music immediately displays a scanning screen rather than blocking while the SD card is searched.
 - [ ] Verify recursive scanning is incremental, the found-track count updates, and the menu remains responsive during large-library scans.
 - [ ] Cancel a scan with B, confirm Music returns to the launcher, then reopen Music and verify scanning restarts cleanly without stale directory handles.
