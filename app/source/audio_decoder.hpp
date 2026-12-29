@@ -9,4 +9,6 @@ namespace AudioDecoder
     void Shutdown();
     const char* Message();
     bool IsFinished();
+    bool SetVolume(float volume);
+    bool SeekRelative(bool forward);
 }
