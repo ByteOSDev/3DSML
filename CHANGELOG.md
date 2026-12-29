@@ -12,6 +12,8 @@
 
 ### Music player and library
 
+- Music library discovery now runs in small per-frame batches and shows a scanning screen with a live track count instead of freezing during a synchronous directory walk.
+- Track metadata is loaded only for the selected item, and embedded/folder artwork decoding is deferred until playback is requested to keep browsing responsive.
 - Expanded the playback queue to 16 full paths, with queue/recent views, removal, M3U export/import, shuffle, Repeat All/One/Off, persistent favorites, and recently played history.
 - Added volume adjustment for WAV and OpenDSP streams, plus 10% seeking for PCM WAV and seek-capable OpenDSP formats. MP3/AAC seeking can restart from the beginning only.
 - Added five Music skins: Default, PSP, iPod, Cassette, and DS.
