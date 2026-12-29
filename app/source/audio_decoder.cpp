@@ -79,13 +79,16 @@ namespace AudioDecoder
         const bool mp3 = IsExtension(dot, ".mp3", ".MP3");
         const bool ogg = IsExtension(dot, ".ogg", ".OGG");
         const bool aac = IsExtension(dot, ".aac", ".AAC");
+        const bool opus = IsExtension(dot, ".opus", ".OPUS");
+        const bool opuz = IsExtension(dot, ".opuz", ".OPUZ");
+        const bool msu1 = IsExtension(dot, ".msu", ".MSU");
         const bool m4a = IsExtension(dot, ".m4a", ".M4A");
         if (m4a)
         {
             SetMessage("M4A/MP4 containers are not supported yet");
             return false;
         }
-        if (!mp3 && !ogg && !aac)
+        if (!mp3 && !ogg && !aac && !opus && !opuz && !msu1)
         {
             SetMessage("Unsupported audio format");
             return false;
@@ -130,7 +133,9 @@ namespace AudioDecoder
             return false;
         }
 
-        SetMessage(mp3 ? "Playing MP3" : (ogg ? "Playing Ogg Vorbis" : "Playing ADTS AAC"));
+        SetMessage(mp3 ? "Playing MP3" : (ogg ? "Playing Ogg audio" :
+            (aac ? "Playing ADTS AAC" : (opus ? "Playing Opus" :
+            (opuz ? "Playing OPUZ" : "Playing MSU-1")))));
         return true;
     }
 
@@ -200,5 +205,30 @@ namespace AudioDecoder
     bool IsFinished()
     {
         return playbackFinished;
+    }
+
+    bool SetVolume(float volume)
+    {
+        if (!compressedStream) return false;
+        if (volume < 0.0f) volume = 0.0f;
+        if (volume > 1.0f) volume = 1.0f;
+        return R_SUCCEEDED(opendspAudioSetVolume(compressedStream, volume));
+    }
+
+    bool SeekRelative(bool forward)
+    {
+        if (!compressedStream) return false;
+        opendspAudioInfo info = {};
+        info.struct_size = sizeof(info);
+        if (R_FAILED(opendspAudioGetInfo(compressedStream, &info))) return false;
+        if (info.format == OPENDSP_AUDIO_MP3 || info.format == OPENDSP_AUDIO_AAC)
+            return !forward && R_SUCCEEDED(opendspAudioSeek(compressedStream, 0));
+        if (!info.duration_known || !info.total_frames) return false;
+        const u64 position = opendspAudioGetPosition(compressedStream);
+        const u64 step = info.total_frames / 10;
+        const u64 target = forward ?
+            (position + step > info.total_frames ? info.total_frames : position + step) :
+            (position > step ? position - step : 0);
+        return R_SUCCEEDED(opendspAudioSeek(compressedStream, target));
     }
 }
