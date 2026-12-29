@@ -4150,7 +4150,7 @@ namespace
                 const char* path = musicRecentOpen ? musicRecent[q] : musicQueue[q];
                 const char* slash = std::strrchr(path, '/');
                 UI::DrawText(slash ? slash + 1 : path, 22, 96 + q * 13,
-                    0.34f, q == musicQueueSelected ? accent : ink);
+                    0.39f, q == musicQueueSelected ? accent : ink);
             }
             if (!visibleCount) UI::DrawText(musicRecentOpen ? "No recent tracks" : "Queue is empty",
                 22, 110, 0.38f, muted);
@@ -4197,13 +4197,13 @@ namespace
             UI::DrawText("WAV, BCSTM, and optional OGG/MP3 are supported.", 20, 116,
                 0.36f, muted);
         }
-        UI::DrawText(musicMessage, 20, 174, 0.34f, muted);
+        UI::DrawText(musicMessage, 20, 174, 0.39f, muted);
         char mode[64] = {};
         std::snprintf(mode, sizeof(mode), "%s | Repeat %s | Vol %d%%",
             musicShuffle ? "Shuffle" : "In order",
             musicRepeatMode == 0 ? "Off" : (musicRepeatMode == 1 ? "All" : "One"),
             musicVolume * 10);
-        UI::DrawText(mode, 20, 190, 0.31f, accent);
+        UI::DrawText(mode, 20, 190, 0.36f, accent);
     }
 
     void DrawNotes(const UI::Palette& colors)
@@ -4516,7 +4516,7 @@ namespace Modules
                     if (!value || !*value) return;
                     char text[112] = {};
                     std::snprintf(text, sizeof(text), "%s: %.76s", label, value);
-                    UI::DrawText(text, 18, y, 0.32f, colors.ink);
+                    UI::DrawText(text, 18, y, 0.37f, colors.ink);
                 };
                 line("Title", meta.title, 66);
                 line("Artist", meta.artist, 80);
@@ -4532,14 +4532,14 @@ namespace Modules
                 std::snprintf(tech, sizeof(tech), "%s%s%s%s%s",
                     meta.codec, meta.technical[0] ? "  " : "", meta.technical,
                     meta.duration[0] ? "  " : "", meta.duration);
-                UI::DrawText(tech, 18, 208, 0.28f, colors.muted);
+                UI::DrawText(tech, 18, 208, 0.32f, colors.muted);
             }
             else
                 UI::DrawText(musicLoaded ? "No supported songs found" : "Library ready to scan",
                     18, 112, 0.42f, colors.muted);
             if (musicLoaded)
                 UI::DrawMusicArtwork(musicArtworkRgbPath, 260, 78, 125, 125);
-            UI::DrawText(musicMessage, 260, 211, 0.26f, colors.muted);
+            UI::DrawText(musicMessage, 260, 211, 0.32f, colors.muted);
             return;
         }
         if (app == Launcher::App::Notes)
