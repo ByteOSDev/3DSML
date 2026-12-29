@@ -4375,19 +4375,20 @@ namespace Modules
                     std::snprintf(text, sizeof(text), "%s: %.76s", label, value);
                     UI::DrawText(text, 18, y, 0.32f, colors.ink);
                 };
-                line("Title", meta.title, 72);
-                line("Artist", meta.artist, 90);
-                line("Album", meta.album, 108);
-                line("Album artist", meta.albumArtist, 126);
-                line("Genre", meta.genre, 144);
-                line("Year", meta.year, 162);
-                line("Track / Disc", meta.track[0] ? meta.track : meta.disc,
-                    180);
-                line("Composer", meta.composer, 198);
+                line("Title", meta.title, 66);
+                line("Artist", meta.artist, 80);
+                line("Album", meta.album, 94);
+                line("Album artist", meta.albumArtist, 108);
+                line("Genre", meta.genre, 122);
+                line("Year", meta.year, 136);
+                line("Track", meta.track, 150);
+                line("Disc", meta.disc, 164);
+                line("Composer", meta.composer, 178);
+                line("Comment", meta.comment, 192);
                 char tech[64] = {};
                 std::snprintf(tech, sizeof(tech), "%s%s%s", meta.codec,
                     meta.technical[0] ? "  " : "", meta.technical);
-                UI::DrawText(tech, 18, 218, 0.28f, colors.muted);
+                UI::DrawText(tech, 18, 208, 0.28f, colors.muted);
             }
             else
                 UI::DrawText(musicLoaded ? "No supported songs found" : "Library ready to scan",
