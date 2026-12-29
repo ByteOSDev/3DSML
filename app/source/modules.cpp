@@ -2378,6 +2378,14 @@ namespace
             return;
         }
         const u32 count = total < MAX_INSTALLED_TITLES ? total : MAX_INSTALLED_TITLES;
+        if (total > MAX_INSTALLED_TITLES)
+        {
+            char limitMessage[64] = {};
+            std::snprintf(limitMessage, sizeof(limitMessage),
+                "Showing first %d of %lu SD titles", MAX_INSTALLED_TITLES,
+                static_cast<unsigned long>(total));
+            SetStatus(limitMessage);
+        }
         u64 titleIds[MAX_INSTALLED_TITLES] = {};
         u32 read = 0;
         if (R_FAILED(AM_GetTitleList(&read, MEDIATYPE_SD, count, titleIds)))
