@@ -1,12 +1,18 @@
 # 3DS Multipurpose Loader (3DSML)
 
-**Current version:** `0.6.0-beta.7`
-**Status:** Beta 0.6-7 development build; live QR camera scanning and payload confirmation; Store queue Install All; larger Store queue text; physical hardware validation pending
+**Current version:** `0.6.0-beta.8`
+**Status:** Beta 0.6-8 development build; YACM metadata/scanning/browsing/installation-management improvements and cross-module stability validation are the current focus; physical Original 3DS validation pending
 **Target hardware:** Original Nintendo 3DS (O3DS), with New Nintendo 3DS compatibility where practical.
 
 3DS Multipurpose Loader is a planned collection of utilities for Nintendo 3DS. It is designed around a two-screen interface inspired by the Nintendo 3DS and DSi menus. It is not intended to replace the system HOME Menu.
 
 ## Current build status
+
+### Beta 8 focus
+
+- Improve YACM title metadata, title scanning/refresh, large-directory browsing, and CIA installation queue management.
+- Run a cross-module stability pass covering memory usage, Original 3DS compatibility, and recovery from interrupted or failed operations.
+- These are active Beta 8 work items; they are not considered validated until the corresponding checks in [TESTING.md](TESTING.md) pass on hardware.
 
 ### Beta 7 updates
 
