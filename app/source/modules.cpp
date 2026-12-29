@@ -2963,14 +2963,16 @@ namespace
         const char* slash = std::strrchr(selectedPath, '/');
         if (!slash) return;
         char candidate[224] = {};
-        const char* embedded = "sdmc:/3ds/3DSML/music/.embedded-cover.png";
+        const char* embedded = "sdmc:/3ds/3DSML/music/.embedded-cover.img";
         if (MusicMetadata::ExtractCover(selectedPath, embedded))
             std::snprintf(candidate, sizeof(candidate), "%s", embedded);
         else
         {
             const int folderLength = static_cast<int>(slash - selectedPath);
-            const char* names[] = {"cover.png", "folder.png", "front.png",
-                "album.png", "artwork.png", "AlbumArt.png"};
+            const char* names[] = {"cover.png", "cover.jpg", "cover.jpeg",
+                "folder.png", "folder.jpg", "front.png", "front.jpg",
+                "album.png", "album.jpg", "artwork.png", "artwork.jpg",
+                "AlbumArt.png", "AlbumArt.jpg"};
             struct stat info = {};
             for (unsigned i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
             {
@@ -2984,7 +2986,7 @@ namespace
         if (!candidate[0]) return;
         const char* output = "sdmc:/3ds/3DSML/music/.current-cover.rgb565";
         char error[96] = {};
-        if (ThemeAssets::ConvertPngToRgb565(candidate, output, 412, 240, true,
+        if (ThemeAssets::ConvertImageToRgb565(candidate, output, 412, 240, true,
             error, sizeof(error)))
             std::snprintf(musicArtworkRgbPath, sizeof(musicArtworkRgbPath), "%s", output);
     }
