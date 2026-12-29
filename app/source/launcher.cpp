@@ -39,6 +39,14 @@ namespace
     float pageIndicatorX = TILE_X + TILE_W / 2.0f;
     float menuScroll = 0.0f;
     bool pageIndicatorReady = false;
+    bool launcherTouchTracking = false;
+    bool launcherTouchDragged = false;
+    int launcherTouchStartX = 0;
+    int launcherTouchStartY = 0;
+    int launcherTouchLastX = 0;
+    int launcherTouchLastY = 0;
+    int launcherSwipeAccumX = 0;
+    int launcherSwipeAccumY = 0;
 
     int FirstVisible(int selected)
     {
@@ -167,9 +175,55 @@ namespace Launcher
             touch.py >= tileY && touch.py < tileY + 49;
     }
 
-    App Update(u32 pressed, u32, bool touchPressed, const touchPosition& touch)
+    App Update(u32 pressed, u32, bool touchPressed, bool touchDown, const touchPosition& touch)
     {
         const Settings::Layout layout = Settings::Current().layout;
+        if (touchPressed)
+        {
+            launcherTouchTracking = true;
+            launcherTouchDragged = false;
+            launcherTouchStartX = launcherTouchLastX = touch.px;
+            launcherTouchStartY = launcherTouchLastY = touch.py;
+            launcherSwipeAccumX = launcherSwipeAccumY = 0;
+        }
+        else if (touchDown && launcherTouchTracking)
+        {
+            const int dx = touch.px - launcherTouchLastX;
+            const int dy = touch.py - launcherTouchLastY;
+            launcherTouchLastX = touch.px;
+            launcherTouchLastY = touch.py;
+            launcherSwipeAccumX += dx;
+            launcherSwipeAccumY += dy;
+            if (std::abs(touch.px - launcherTouchStartX) > 14 ||
+                std::abs(touch.py - launcherTouchStartY) > 14)
+                launcherTouchDragged = true;
+            if (layout == Settings::Layout::Regular)
+            {
+                while (launcherSwipeAccumX <= -24 && selectedIndex < APP_COUNT - 1)
+                {
+                    ++selectedIndex;
+                    launcherSwipeAccumX += 24;
+                }
+                while (launcherSwipeAccumX >= 24 && selectedIndex > 0)
+                {
+                    --selectedIndex;
+                    launcherSwipeAccumX -= 24;
+                }
+            }
+            else
+            {
+                while (launcherSwipeAccumY <= -18 && selectedIndex < APP_COUNT - 1)
+                {
+                    ++selectedIndex;
+                    launcherSwipeAccumY += 18;
+                }
+                while (launcherSwipeAccumY >= 18 && selectedIndex > 0)
+                {
+                    --selectedIndex;
+                    launcherSwipeAccumY -= 18;
+                }
+            }
+        }
         if (layout == Settings::Layout::Regular)
         {
             if ((pressed & (KEY_LEFT | KEY_L)) && selectedIndex > 0) --selectedIndex;
@@ -210,6 +264,11 @@ namespace Launcher
                 const int candidate = first + row * 4 + column;
                 if (column >= 0 && column < 4 && row >= 0 && row < rows && candidate < APP_COUNT) selectedIndex = candidate;
             }
+        }
+        if (!touchDown && !touchPressed)
+        {
+            launcherTouchTracking = false;
+            launcherTouchDragged = false;
         }
         return static_cast<App>(selectedIndex);
     }
@@ -412,7 +471,7 @@ namespace Launcher
                 5.0f, dot == selectedId ? palette.accentDark : palette.line);
         UI::SetStereoDepth(0.6f);
         UI::FillRect(16, 205, 288, 1, palette.line);
-        UI::DrawText("D-PAD / L/R  Select", 16, 216, 0.40f, palette.muted);
-        UI::DrawText("A Open   START/X Quit", 154, 216, 0.38f, palette.muted);
+        UI::DrawText("Swipe left/right or tap an app", 16, 216, 0.40f, palette.muted);
+        UI::DrawText("A Open   START/X Quit", 184, 216, 0.34f, palette.muted);
     }
 }
