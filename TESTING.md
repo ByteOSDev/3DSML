@@ -2,12 +2,12 @@
 
 - [ ] Confirm the Music library scans `sdmc:/3ds/3DSML/music/` and nested folders, and ignores playlist/history files as playable audio.
 - [ ] Add/remove queue entries, verify duplicate prevention and the 16-entry limit, and test queue playback and automatic advance.
-- [ ] Test WAV, MP3, Ogg Vorbis, BCSTM, and ADTS AAC with the appropriate audio mode; confirm unsupported containers fail with a clear message.
+- [ ] Test WAV, MP3, Ogg Vorbis/Opus, standalone Opus, OPUZ, MSU-1, BCSTM, and ADTS AAC with the appropriate audio mode; confirm unsupported containers fail with a clear message.
 - [ ] Verify Shuffle, Repeat Off/All/One, pause/resume, stop, and queue behavior at the end of a track.
 - [ ] Add/remove favorites, restart 3DSML, and verify `favorites.m3u` persists correctly.
 - [ ] Play tracks in different orders, restart 3DSML, and verify the recent list is ordered and persisted in `recent.m3u`.
 - [ ] Export a queue to `playlist.m3u`, clear the saved queue, restart, and verify the playlist loads. Test malformed lines, relative paths, missing files, and over-limit playlists.
-- [ ] Adjust volume at minimum/maximum and verify it does not exceed the supported range. Test 10% seek steps on PCM WAV; compressed formats should not claim seek support.
+- [ ] Adjust volume at minimum/maximum for WAV and OpenDSP streams. Test 10% seek steps on PCM WAV and Vorbis/Opus; verify MP3/AAC only restart from the beginning and BCSTM does not claim seeking.
 - [ ] Cycle Default, Midnight, and Warm appearances by tapping the Music heading area; verify text contrast and touch controls remain usable.
 - [ ] Test ID3v2 MP3 title/artist display with missing tags, short tags, large tags, and non-ASCII text.
 - [ ] On Original 3DS, test long playback sessions, repeated track transitions, queue changes during playback, low memory, and returning to the launcher.
