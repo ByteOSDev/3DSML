@@ -199,12 +199,14 @@ namespace
     {
         if (!AudioBackend::Initialize())
         {
+            std::remove(convertedM4aPath);
             SetMessage("DSP audio output is unavailable");
             return false;
         }
         standaloneAacFile = std::fopen(convertedM4aPath, "rb");
         if (!standaloneAacFile)
         {
+            std::remove(convertedM4aPath);
             SetMessage("Could not open converted M4A audio");
             return false;
         }
