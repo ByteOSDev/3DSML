@@ -14,8 +14,10 @@
 - Added Shuffle, Repeat Off/All/One, persistent favorites, and a recently played list. Music skins include Default, PSP, iPod, Cassette, and DS.
 - Added M3U playlist loading/export. A saved `playlist.m3u` in the Music folder is loaded when the saved queue is empty; entries must be absolute SD paths.
 - Added volume adjustment for WAV and OpenDSP streams, plus 10% seeking for PCM WAV and seek-capable OpenDSP formats.
-- Added Default, Midnight, and Warm Music appearances.
-- Added basic MP3 ID3v2 title/artist display and folder-based PNG album artwork, plus ADTS AAC, Ogg Opus, OPUZ, and MSU-1 playback.
+- Added a richer metadata view for common ID3, Vorbis-comment, RIFF INFO, and M4A tags, including track/disc, composer, comment, codec, duration, and audio properties where available.
+- Added embedded PNG/JPEG album art for MP3, FLAC, Ogg/Opus, and M4A, plus external folder artwork lookup.
+- Added AAC-LC M4A playback by demuxing its audio samples into a temporary ADTS stream; the source file is unchanged.
+- Retained ADTS AAC, Ogg Opus, OPUZ, and MSU-1 playback alongside WAV, BCSTM, and MP3.
 - Music files are scanned from `sdmc:/3ds/3DSML/music/`, including subfolders.
 
 ### Beta 8 focus
