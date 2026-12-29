@@ -5064,7 +5064,7 @@ namespace Modules
             }
             if (noteOpen)
             {
-                if (noteDrawing && touchPressed && touch.py >= 214)
+                if (noteDrawing && touchPressed && touch.py >= 215)
                 {
                     SaveDrawing();
                     noteOpen = false;
@@ -5072,9 +5072,10 @@ namespace Modules
                     drawingWasDown = false;
                     return app;
                 }
-                if (!noteDrawing && touchPressed && touch.py >= 214)
+                if (!noteDrawing && touchPressed && touch.py >= 215)
                 {
-                    EditSelectedNote();
+                    if (touch.px < 160) EditSelectedNote();
+                    else noteOpen = false;
                     return app;
                 }
                 if (noteDrawing && touchDown && touch.py >= 55 && touch.py < 215)
