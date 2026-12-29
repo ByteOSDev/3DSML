@@ -12,6 +12,7 @@ namespace M4AAdapter
         char genre[32];
         char codec[12];
         char technical[32];
+        char duration[16];
     };
     bool ReadMetadata(const char* inputPath, Metadata* metadata);
     // Demux an AAC-LC M4A/MP4 audio track into a temporary ADTS stream.
