@@ -816,3 +816,12 @@ This section records the initial development history; it is not a list of separa
 - Added touchscreen controls to Updater and Network repair actions, including update prompts and the repair help pages.
 - Added swipe scrolling for launcher diagnostic popups.
 - GitHub Actions clean build, 3DSX build, CIA packaging, output verification, and artifact upload all passed for source commit `7b4afeea6dd45df40c8dc271e7f977b1893a88ac` (run [52435023949](https://github.com/ByteOSDev/3DSML/actions/runs/52435023949)). Physical Original 3DS touch testing is still required.
+
+
+### Beta 8 Settings and utility touchscreen pass
+- Added direct touch actions for General settings toggles, Store/YACM limits, reset confirmation, Console audio options, and per-app theme assignments.
+- Reworked General settings spacing to separate the YACM limit and Reset controls and prevent their hit areas from overlapping.
+- Added visible Imported Themes, Apply, Import QR, Delete/Confirm, and Back buttons; tapping the assignment target cycles Global and individual modules.
+- Theme preset and launcher layout/grid-row/spacing controls now use narrower hit regions aligned with their visible controls.
+- Power menu taps now activate the selected row, matching the on-screen tap behavior.
+- Build and physical Original 3DS touch validation are pending for this pass.
