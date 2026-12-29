@@ -8,7 +8,7 @@
 - [ ] Play tracks in different orders, restart 3DSML, and verify the recent list is ordered and persisted in `recent.m3u`.
 - [ ] Export a queue to `playlist.m3u`, clear the saved queue, restart, and verify the playlist loads. Test malformed lines, relative paths, missing files, and over-limit playlists.
 - [ ] Adjust volume at minimum/maximum for WAV and OpenDSP streams. Test 10% seek steps on PCM WAV and Vorbis/Opus; verify MP3/AAC only restart from the beginning and BCSTM does not claim seeking.
-- [ ] Cycle Default, Midnight, and Warm appearances by tapping the Music heading area; verify text contrast and touch controls remain usable.
+- [ ] Cycle Default, PSP, iPod, Cassette, and DS skins by tapping the Music heading area; verify text contrast and touch controls remain usable.
 - [ ] Test ID3v2 MP3 title/artist display with missing tags, short tags, large tags, and non-ASCII text. Test `cover.png`, `folder.png`, and `front.png` artwork, missing files, invalid PNGs, and switching between folders.
 - [ ] On Original 3DS, test long playback sessions, repeated track transitions, queue changes during playback, low memory, and returning to the launcher.
 - [ ] Confirm no album-art rendering is expected in Beta 9 and record physical-device results separately from CI compilation.
