@@ -3,6 +3,10 @@
 #include "bcstm_stream.hpp"
 #include "m4a_adapter.hpp"
 
+#define MINIMP3_ONLY_MP3
+#define MINIMP3_IMPLEMENTATION
+#include "minimp3_ex.h"
+
 #include <3ds.h>
 #include <opendsp/audio.h>
 #include <cstdio>
@@ -246,6 +250,184 @@ namespace
         return true;
     }
 
+    constexpr unsigned MP3_BUFFER_COUNT = 3;
+    constexpr unsigned MP3_PCM_CAPACITY = MINIMP3_MAX_SAMPLES_PER_FRAME;
+    mp3dec_ex_t softwareMp3 = {};
+    mp3dec_io_t softwareMp3Io = {};
+    FILE* softwareMp3File = nullptr;
+    ndspWaveBuf softwareMp3Buffers[MP3_BUFFER_COUNT] = {};
+    s16* softwareMp3Pcm[MP3_BUFFER_COUNT] = {};
+    bool softwareMp3Active = false;
+    bool softwareMp3Eof = false;
+    bool softwareMp3FormatReady = false;
+    u32 softwareMp3Rate = 0;
+    u16 softwareMp3Channels = 0;
+
+    size_t SoftwareMp3Read(void* buffer, size_t size, void* userData)
+    {
+        FILE* file = static_cast<FILE*>(userData);
+        return file ? std::fread(buffer, 1, size, file) : 0;
+    }
+
+    int SoftwareMp3Seek(uint64_t position, void* userData)
+    {
+        FILE* file = static_cast<FILE*>(userData);
+        if (!file || position > static_cast<uint64_t>(LONG_MAX)) return -1;
+        return std::fseek(file, static_cast<long>(position), SEEK_SET);
+    }
+
+    void StopSoftwareMp3()
+    {
+        if (softwareMp3Active)
+        {
+            ndspChnWaveBufClear(0);
+            ndspChnReset(0);
+        }
+        if (softwareMp3File)
+        {
+            mp3dec_ex_close(&softwareMp3);
+            std::fclose(softwareMp3File);
+            softwareMp3File = nullptr;
+        }
+        for (unsigned i = 0; i < MP3_BUFFER_COUNT; ++i)
+        {
+            if (softwareMp3Pcm[i]) linearFree(softwareMp3Pcm[i]);
+            softwareMp3Pcm[i] = nullptr;
+            std::memset(&softwareMp3Buffers[i], 0, sizeof(ndspWaveBuf));
+        }
+        softwareMp3Active = false;
+        softwareMp3Eof = false;
+        softwareMp3FormatReady = false;
+        softwareMp3Rate = 0;
+        softwareMp3Channels = 0;
+    }
+
+    bool QueueSoftwareMp3Frame(unsigned index)
+    {
+        if (!softwareMp3Active || softwareMp3Eof || index >= MP3_BUFFER_COUNT)
+            return false;
+        const size_t samples = mp3dec_ex_read(&softwareMp3,
+            reinterpret_cast<mp3d_sample_t*>(softwareMp3Pcm[index]), MP3_PCM_CAPACITY);
+        if (!samples)
+        {
+            softwareMp3Eof = true;
+            if (softwareMp3.last_error)
+                SetMessage("MP3 decoder reached an audio error");
+            return false;
+        }
+        const unsigned channels = static_cast<unsigned>(softwareMp3.info.channels);
+        const unsigned rate = static_cast<unsigned>(softwareMp3.info.hz);
+        if ((channels != 1 && channels != 2) || !rate || samples % channels)
+        {
+            softwareMp3Eof = true;
+            SetMessage("Unsupported MP3 stream format");
+            return false;
+        }
+        if (!softwareMp3FormatReady || softwareMp3Rate != rate ||
+            softwareMp3Channels != channels)
+        {
+            softwareMp3Rate = rate;
+            softwareMp3Channels = static_cast<u16>(channels);
+            ndspChnSetFormat(0, channels == 1 ?
+                NDSP_FORMAT_MONO_PCM16 : NDSP_FORMAT_STEREO_PCM16);
+            ndspChnSetRate(0, static_cast<float>(rate));
+            ndspChnSetInterp(0, NDSP_INTERP_LINEAR);
+            float mix[12] = {};
+            mix[0] = mix[1] = 0.8f;
+            ndspChnSetMix(0, mix);
+            softwareMp3FormatReady = true;
+        }
+        ndspWaveBuf& wave = softwareMp3Buffers[index];
+        std::memset(&wave, 0, sizeof(wave));
+        wave.data_vaddr = softwareMp3Pcm[index];
+        wave.nsamples = static_cast<u32>(samples / channels);
+        wave.looping = false;
+        DSP_FlushDataCache(softwareMp3Pcm[index], samples * sizeof(s16));
+        ndspChnWaveBufAdd(0, &wave);
+        return true;
+    }
+
+    void UpdateSoftwareMp3()
+    {
+        if (!softwareMp3Active) return;
+        for (unsigned i = 0; i < MP3_BUFFER_COUNT && !softwareMp3Eof; ++i)
+        {
+            const u8 status = softwareMp3Buffers[i].status;
+            if (status == NDSP_WBUF_FREE || status == NDSP_WBUF_DONE)
+                QueueSoftwareMp3Frame(i);
+        }
+        if (softwareMp3Eof)
+        {
+            bool drained = true;
+            for (unsigned i = 0; i < MP3_BUFFER_COUNT; ++i)
+            {
+                const u8 status = softwareMp3Buffers[i].status;
+                if (status == NDSP_WBUF_QUEUED || status == NDSP_WBUF_PLAYING)
+                    drained = false;
+            }
+            if (drained)
+            {
+                playbackFinished = true;
+                SetMessage("Playback finished");
+            }
+        }
+    }
+
+    bool StartSoftwareMp3(const char* path)
+    {
+        if (!AudioBackend::Initialize())
+        {
+            SetMessage("DSP audio output is unavailable");
+            return false;
+        }
+        softwareMp3File = std::fopen(path, "rb");
+        if (!softwareMp3File)
+        {
+            SetMessage("Could not open MP3 file");
+            return false;
+        }
+        softwareMp3Io.read = SoftwareMp3Read;
+        softwareMp3Io.read_data = softwareMp3File;
+        softwareMp3Io.seek = SoftwareMp3Seek;
+        softwareMp3Io.seek_data = softwareMp3File;
+        const int opened = mp3dec_ex_open_cb(&softwareMp3, &softwareMp3Io,
+            MP3D_SEEK_TO_BYTE | MP3D_DO_NOT_SCAN);
+        if (opened != 0)
+        {
+            std::fclose(softwareMp3File);
+            softwareMp3File = nullptr;
+            SetMessage("Could not initialize MP3 decoder");
+            return false;
+        }
+        for (unsigned i = 0; i < MP3_BUFFER_COUNT; ++i)
+        {
+            softwareMp3Pcm[i] = static_cast<s16*>(
+                linearAlloc(MP3_PCM_CAPACITY * sizeof(s16)));
+            if (!softwareMp3Pcm[i])
+            {
+                StopSoftwareMp3();
+                SetMessage("Not enough memory for MP3 playback");
+                return false;
+            }
+        }
+        ndspChnWaveBufClear(0);
+        ndspChnReset(0);
+        softwareMp3Active = true;
+        softwareMp3Eof = false;
+        softwareMp3FormatReady = false;
+        playbackFinished = false;
+        for (unsigned i = 0; i < MP3_BUFFER_COUNT && !softwareMp3Eof; ++i)
+            QueueSoftwareMp3Frame(i);
+        if (softwareMp3Eof && !softwareMp3FormatReady)
+        {
+            StopSoftwareMp3();
+            SetMessage("No decodable MP3 audio frames found");
+            return false;
+        }
+        SetMessage("Playing MP3 (software decoder)");
+        return true;
+    }
+
     bool IsExtension(const char* extension, const char* lower, const char* upper)
     {
         return std::strcmp(extension, lower) == 0 ||
@@ -311,6 +493,8 @@ namespace AudioDecoder
         // path that feeds NDSP, so it remains playable with the normal DSP dump.
         if (m4a && AudioBackend::GetMode() == AudioBackend::Mode::FirmwareDump)
             return StartStandaloneAac();
+        if (mp3 && AudioBackend::GetMode() == AudioBackend::Mode::FirmwareDump)
+            return StartSoftwareMp3(path);
         if (AudioBackend::GetMode() != AudioBackend::Mode::OpenDSP)
         {
             if (m4a) std::remove(convertedM4aPath);
@@ -361,6 +545,11 @@ namespace AudioDecoder
     void Update()
     {
         BCSTMStream::Update();
+        if (softwareMp3Active)
+        {
+            UpdateSoftwareMp3();
+            return;
+        }
         if (standaloneAacActive)
         {
             UpdateStandaloneAac();
@@ -395,6 +584,11 @@ namespace AudioDecoder
             BCSTMStream::SetPaused(paused);
             return;
         }
+        if (softwareMp3Active)
+        {
+            ndspChnSetPaused(0, paused);
+            return;
+        }
         if (standaloneAacActive)
         {
             ndspChnSetPaused(0, paused);
@@ -412,6 +606,8 @@ namespace AudioDecoder
     {
         playbackFinished = false;
         BCSTMStream::Stop();
+        if (softwareMp3Active || softwareMp3File)
+            StopSoftwareMp3();
         if (standaloneAacActive || standaloneAacFile || standaloneAac)
             StopStandaloneAac();
         if (compressedStream)
@@ -444,6 +640,13 @@ namespace AudioDecoder
     {
         if (volume < 0.0f) volume = 0.0f;
         if (volume > 1.0f) volume = 1.0f;
+        if (softwareMp3Active)
+        {
+            float mix[12] = {};
+            mix[0] = mix[1] = volume;
+            ndspChnSetMix(0, mix);
+            return true;
+        }
         if (standaloneAacActive)
         {
             float mix[12] = {};
@@ -457,6 +660,18 @@ namespace AudioDecoder
 
     bool SeekRelative(bool forward)
     {
+        if (softwareMp3Active && !forward)
+        {
+            ndspChnWaveBufClear(0);
+            for (unsigned i = 0; i < MP3_BUFFER_COUNT; ++i)
+                std::memset(&softwareMp3Buffers[i], 0, sizeof(ndspWaveBuf));
+            if (mp3dec_ex_seek(&softwareMp3, 0) != 0) return false;
+            softwareMp3Eof = false;
+            playbackFinished = false;
+            for (unsigned i = 0; i < MP3_BUFFER_COUNT && !softwareMp3Eof; ++i)
+                QueueSoftwareMp3Frame(i);
+            return true;
+        }
         if (standaloneAacActive && !forward && standaloneAacFile && standaloneAac)
         {
             ndspChnWaveBufClear(0);
