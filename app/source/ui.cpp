@@ -76,13 +76,15 @@ namespace
             return false;
         }
         const unsigned width = static_cast<unsigned>(length / (rowHeight * 2));
-        const unsigned visibleWidth = topScreen ? 400 : 320;
-        if ((width != 320 && width != 412 && width != 1008) || width < visibleWidth)
+        const bool squareArtwork = !topScreen && width == 240;
+        const unsigned visibleWidth = squareArtwork ? 240 : (topScreen ? 400 : 320);
+        if ((!squareArtwork && width != 320 && width != 412 && width != 1008) ||
+            width < visibleWidth)
         {
             std::fclose(file);
             return false;
         }
-        const unsigned paddedWidth = width > 512 ? 1024 : 512;
+        const unsigned paddedWidth = squareArtwork ? 256 : (width > 512 ? 1024 : 512);
         const size_t sourceBytes = static_cast<size_t>(width) * rowHeight * 2;
         const size_t textureBytes = static_cast<size_t>(paddedWidth) * 256 * 2;
         u16* source = static_cast<u16*>(linearAlloc(sourceBytes));
@@ -369,15 +371,17 @@ namespace UI
             musicArtworkReady = false;
             std::snprintf(musicArtworkPath, sizeof(musicArtworkPath), "%.223s", requested);
             if (*musicArtworkPath)
-                musicArtworkReady = LoadRgb565Texture(musicArtworkPath, true,
+                musicArtworkReady = LoadRgb565Texture(musicArtworkPath, false,
                     &musicArtworkTexture, &musicArtworkSub);
+            if (musicArtworkReady)
+                C3D_TexSetFilter(&musicArtworkTexture, GPU_LINEAR, GPU_LINEAR);
         }
         FillRect(x, y, width, height, Colors().panel);
         if (musicArtworkReady)
         {
             const C2D_Image image = { &musicArtworkTexture, &musicArtworkSub };
             C2D_DrawImageAt(image, x + stereoOffset, y, 0.0f, nullptr,
-                width / 400.0f, height / 240.0f);
+                width / 240.0f, height / 240.0f);
         }
         else
             DrawCenteredText("No embedded cover art", x + width / 2.0f,
