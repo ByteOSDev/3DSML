@@ -10,12 +10,12 @@
 - Metadata readers now handle common ID3v2 and ID3v1 fields in MP3, Vorbis comments in FLAC/Ogg Vorbis/Opus, RIFF INFO tags in WAV, and common iTunes metadata in M4A. FLAC/WAV/M4A duration and audio properties are also read where available.
 - Added embedded album-art extraction from MP3 APIC, FLAC PICTURE, Ogg/Opus picture comments, and M4A `covr` atoms.
 - Added PNG and JPEG album-art display. External folder artwork is searched using `cover`, `folder`, `front`, `album`, `artwork`, and `AlbumArt` PNG/JPG names.
-- Added M4A playback for AAC-LC tracks. The app demuxes AAC samples into a temporary ADTS stream for the existing OpenDSP decoder; the original M4A file is not modified.
+- Added M4A playback for AAC-LC tracks. The app demuxes AAC samples into a temporary ADTS stream; New 3DS uses the OpenDSP stream decoder, while Original 3DS uses the ARM11 AAC decoder with NDSP output in DSP-dump mode. The original M4A file is not modified.
 - Retained WAV, BCSTM, MP3, Ogg Vorbis/Opus, ADTS AAC, OPUZ, and MSU-1 playback paths.
 
 ### Compatibility notes
 
-- M4A support is for AAC-LC audio tracks; other codecs/profiles and unsupported MP4 variants are rejected with an explanatory error.
+- M4A support is for AAC-LC audio tracks; other codecs/profiles and unsupported MP4 variants are rejected with an explanatory error. Original 3DS playback requires the existing DSP-dump audio mode; the app does not install or replace DSP firmware.
 - Metadata is limited to common standard tags present in each file. Unsupported/custom tags and formats without a tag reader may show the filename and detected codec instead of full details.
 - PNG and JPEG cover images are supported; animated formats and other image formats are not.
 - Seeking remains format-dependent: PCM WAV and seek-capable OpenDSP streams support seeking; MP3/AAC restart at frame zero, and BCSTM does not expose seeking.
