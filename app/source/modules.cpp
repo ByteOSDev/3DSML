@@ -138,6 +138,7 @@ namespace
     bool musicShuffle = false;
     int musicRepeatMode = 0;
     int musicVolume = 8;
+    int musicTheme = 0;
     char musicCurrentPath[224] = {};
     u32 wavDataOffset = 0;
     u32 wavDataSize = 0;
@@ -3974,22 +3975,42 @@ namespace
 
     void DrawMusic(const UI::Palette& colors)
     {
-        UI::DrawText("Music library", 18, 18, 0.70f, colors.ink);
-        UI::DrawText("SD:/3ds/3DSML/music and subfolders", 18, 46, 0.42f, colors.accentDark);
-        UI::DrawText("A Play  Y Queue  X Favorite  L Pause  R Shuffle", 8, 211, 0.29f, colors.muted);
-        UI::DrawText("SELECT Repeat  START Queue  LEFT/RIGHT Volume", 8, 225, 0.27f, colors.muted);
+        u32 background = colors.background;
+        u32 ink = ink;
+        u32 muted = muted;
+        u32 accent = accent;
+        if (musicTheme == 1)
+        {
+            background = C2D_Color32(13, 22, 39, 255);
+            ink = C2D_Color32(235, 242, 255, 255);
+            muted = C2D_Color32(150, 175, 205, 255);
+            accent = C2D_Color32(100, 190, 255, 255);
+        }
+        else if (musicTheme == 2)
+        {
+            background = C2D_Color32(31, 22, 14, 255);
+            ink = C2D_Color32(255, 240, 210, 255);
+            muted = C2D_Color32(190, 160, 125, 255);
+            accent = C2D_Color32(255, 175, 75, 255);
+        }
+        UI::FillRect(0, 0, 320, 240, background);
+        UI::DrawText(musicTheme == 0 ? "Music library" :
+            (musicTheme == 1 ? "Music / Midnight" : "Music / Warm"), 18, 18, 0.70f, ink);
+        UI::DrawText("SD:/3ds/3DSML/music and subfolders", 18, 46, 0.42f, accent);
+        UI::DrawText("A Play  Y Queue  X Favorite  L Pause  R Shuffle", 8, 211, 0.29f, muted);
+        UI::DrawText("SELECT Repeat  START Queue  LEFT/RIGHT Volume", 8, 225, 0.27f, muted);
         if (musicQueueOpen)
         {
             UI::FillRect(10, 65, 300, 132, colors.line);
             UI::FillRect(12, 67, 296, 128, colors.panel);
-            UI::DrawText("Queue: A play, X remove, Y export M3U", 18, 72, 0.32f, colors.ink);
+            UI::DrawText("Queue: A play, X remove, Y export M3U", 18, 72, 0.32f, ink);
             for (int q = 0; q < musicQueueCount && q < 7; ++q)
             {
                 const char* slash = std::strrchr(musicQueue[q], '/');
                 UI::DrawText(slash ? slash + 1 : musicQueue[q], 22, 96 + q * 13,
-                    0.34f, q == musicQueueSelected ? colors.accentDark : colors.ink);
+                    0.34f, q == musicQueueSelected ? accent : ink);
             }
-            if (!musicQueueCount) UI::DrawText("Queue is empty", 22, 110, 0.38f, colors.muted);
+            if (!musicQueueCount) UI::DrawText("Queue is empty", 22, 110, 0.38f, muted);
             return;
         }
         for (int i = musicScroll; i < musicEntryCount && i < musicScroll + 9; ++i)
@@ -4001,21 +4022,21 @@ namespace
             std::snprintf(row, sizeof(row), "%s%s",
                 MusicIsFavorite(musicEntries[i].path) ? "* " : "", musicEntries[i].name);
             UI::DrawText(row, 22, y, 0.42f,
-                i == musicSelected ? colors.panel : colors.ink);
+                i == musicSelected ? colors.panel : ink);
         }
         if (musicEntryCount == 0)
         {
-            UI::DrawText("No supported audio files found.", 20, 92, 0.46f, colors.muted);
+            UI::DrawText("No supported audio files found.", 20, 92, 0.46f, muted);
             UI::DrawText("WAV, BCSTM, and optional OGG/MP3 are supported.", 20, 116,
-                0.36f, colors.muted);
+                0.36f, muted);
         }
-        UI::DrawText(musicMessage, 20, 174, 0.34f, colors.muted);
+        UI::DrawText(musicMessage, 20, 174, 0.34f, muted);
         char mode[64] = {};
         std::snprintf(mode, sizeof(mode), "%s | Repeat %s | Vol %d%%",
             musicShuffle ? "Shuffle" : "In order",
             musicRepeatMode == 0 ? "Off" : (musicRepeatMode == 1 ? "All" : "One"),
             musicVolume * 10);
-        UI::DrawText(mode, 20, 190, 0.31f, colors.accentDark);
+        UI::DrawText(mode, 20, 190, 0.31f, accent);
     }
 
     void DrawNotes(const UI::Palette& colors)
@@ -4470,7 +4491,7 @@ namespace Modules
         {
             if (!musicLoaded)
                 LoadMusic();
-            if (ndspReady && wavBuffer.status == NDSP_WAVE_BUF_DONE && musicCurrentPath[0])
+            if (ndspReady && wavBuffer.status == NDSP_WBUF_DONE && musicCurrentPath[0])
             {
                 ndspReady = false;
                 if (musicRepeatMode != 2) musicCurrentPath[0] = 0;
@@ -5487,6 +5508,8 @@ namespace Modules
                 musicPaused = false;
                 musicCurrentPath[0] = 0;
             }
+            if (touchPressed && touch.py < 48)
+                musicTheme = (musicTheme + 1) % 3;
             if (touchPressed && musicQueueOpen && touch.py >= 92 && touch.py < 190)
             {
                 const int candidate = (static_cast<int>(touch.py) - 92) / 13;
