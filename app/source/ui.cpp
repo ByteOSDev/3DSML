@@ -380,7 +380,7 @@ namespace UI
                 width / 400.0f, height / 240.0f);
         }
         else
-            DrawCenteredText("No cover.png", x + width / 2.0f,
+            DrawCenteredText("No embedded cover art", x + width / 2.0f,
                 y + height / 2.0f - 4.0f, 0.30f, Colors().muted);
     }
 
