@@ -120,13 +120,26 @@ namespace
     };
     constexpr int MAX_SIMPLE_ENTRIES = 12;
     constexpr int MAX_MUSIC_ENTRIES = 64;
+    constexpr int MAX_MUSIC_QUEUE = 16;
+    constexpr int MAX_MUSIC_FAVORITES = 64;
     SimpleEntry musicEntries[MAX_MUSIC_ENTRIES] = {};
     int musicEntryCount = 0;
     int musicSelected = 0;
     int musicScroll = 0;
     bool musicLoaded = false;
-    char musicQueue[4][48] = {};
+    char musicQueue[MAX_MUSIC_QUEUE][224] = {};
     int musicQueueCount = 0;
+    int musicQueueSelected = 0;
+    bool musicQueueOpen = false;
+    char musicFavorites[MAX_MUSIC_FAVORITES][224] = {};
+    int musicFavoriteCount = 0;
+    bool musicShuffle = false;
+    int musicRepeatMode = 0;
+    int musicVolume = 8;
+    char musicCurrentPath[224] = {};
+    u32 wavDataOffset = 0;
+    u32 wavDataSize = 0;
+    u16 wavChannels = 2;
     SimpleEntry noteEntries[MAX_SIMPLE_ENTRIES] = {};
     int noteEntryCount = 0;
     int noteSelected = 0;
@@ -2554,10 +2567,13 @@ namespace
         ndspChnSetRate(0, static_cast<float>(sampleRate));
         ndspChnSetFormat(0, channels == 1 ? NDSP_FORMAT_MONO_PCM16 : NDSP_FORMAT_STEREO_PCM16);
         float mix[12] = {};
-        mix[0] = 1.0f;
-        mix[1] = 1.0f;
+        mix[0] = static_cast<float>(musicVolume) / 10.0f;
+        mix[1] = static_cast<float>(musicVolume) / 10.0f;
         ndspChnSetMix(0, mix);
         DSP_FlushDataCache(wavAllocation + dataOffset, dataSize);
+        wavDataOffset = dataOffset;
+        wavDataSize = dataSize;
+        wavChannels = channels;
         wavBuffer.data_vaddr = wavAllocation + dataOffset;
         wavBuffer.nsamples = dataSize / (2 * channels);
         ndspChnWaveBufAdd(0, &wavBuffer);
@@ -2613,37 +2629,191 @@ namespace
             themeMusicActive = AudioDecoder::Play(requestedPath);
     }
 
+    bool MusicIsFavorite(const char* path)
+    {
+        for (int i = 0; i < musicFavoriteCount; ++i)
+            if (std::strcmp(musicFavorites[i], path) == 0) return true;
+        return false;
+    }
+
+    void SaveMusicList(const char* path, char list[][224], int count)
+    {
+        FILE* file = std::fopen(path, "wb");
+        if (!file) return;
+        for (int i = 0; i < count; ++i)
+            if (list[i][0]) std::fprintf(file, "%s\\n", list[i]);
+        std::fclose(file);
+    }
+
+    void LoadMusicLists()
+    {
+        musicFavoriteCount = musicQueueCount = 0;
+        const char* paths[] = {
+            "sdmc:/3ds/3DSML/music/favorites.m3u",
+            "sdmc:/3ds/3DSML/music/queue.m3u"
+        };
+        char (*lists[])[224] = {musicFavorites, musicQueue};
+        int* counts[] = {&musicFavoriteCount, &musicQueueCount};
+        const int limits[] = {MAX_MUSIC_FAVORITES, MAX_MUSIC_QUEUE};
+        for (int p = 0; p < 2; ++p)
+        {
+            FILE* file = std::fopen(paths[p], "rb");
+            if (!file) continue;
+            char line[256] = {};
+            while (*counts[p] < limits[p] && std::fgets(line, sizeof(line), file))
+            {
+                size_t n = std::strlen(line);
+                while (n && (line[n - 1] == '\\n' || line[n - 1] == '\\r')) line[--n] = 0;
+                if (!n || line[0] == '#') continue;
+                if (std::strncmp(line, "sdmc:/", 6) != 0) continue;
+                std::snprintf(lists[p][(*counts[p])++], 224, "%s", line);
+            }
+            std::fclose(file);
+        }
+    }
+
+    void SaveMusicLists()
+    {
+        SaveMusicList("sdmc:/3ds/3DSML/music/favorites.m3u", musicFavorites, musicFavoriteCount);
+        SaveMusicList("sdmc:/3ds/3DSML/music/queue.m3u", musicQueue, musicQueueCount);
+    }
+
+    void ToggleMusicFavorite()
+    {
+        if (musicSelected < 0 || musicSelected >= musicEntryCount) return;
+        const char* path = musicEntries[musicSelected].path;
+        for (int i = 0; i < musicFavoriteCount; ++i)
+            if (std::strcmp(musicFavorites[i], path) == 0)
+            {
+                for (int j = i; j + 1 < musicFavoriteCount; ++j)
+                    std::memcpy(musicFavorites[j], musicFavorites[j + 1], 224);
+                --musicFavoriteCount;
+                musicFavorites[musicFavoriteCount][0] = 0;
+                SaveMusicLists();
+                std::snprintf(musicMessage, sizeof(musicMessage), "Removed favorite");
+                return;
+            }
+        if (musicFavoriteCount >= MAX_MUSIC_FAVORITES)
+        {
+            std::snprintf(musicMessage, sizeof(musicMessage), "Favorites list full");
+            return;
+        }
+        std::snprintf(musicFavorites[musicFavoriteCount++], 224, "%s", path);
+        SaveMusicLists();
+        std::snprintf(musicMessage, sizeof(musicMessage), "Added favorite");
+    }
+
+    void QueueMusicPath(const char* path)
+    {
+        if (!path || !*path) return;
+        for (int i = 0; i < musicQueueCount; ++i)
+            if (std::strcmp(musicQueue[i], path) == 0)
+            {
+                std::snprintf(musicMessage, sizeof(musicMessage), "Already queued");
+                return;
+            }
+        if (musicQueueCount >= MAX_MUSIC_QUEUE)
+        {
+            std::snprintf(musicMessage, sizeof(musicMessage), "Queue is full");
+            return;
+        }
+        std::snprintf(musicQueue[musicQueueCount++], 224, "%s", path);
+        SaveMusicLists();
+        std::snprintf(musicMessage, sizeof(musicMessage), "Added to queue");
+    }
+
+    bool PlayMusicPath(const char* path)
+    {
+        if (!path || !*path) return false;
+        StopWav();
+        AudioDecoder::Stop();
+        const char* dot = std::strrchr(path, '.');
+        bool ok = false;
+        if (dot && (std::strcmp(dot, ".wav") == 0 || std::strcmp(dot, ".WAV") == 0))
+            ok = PlayWav(path);
+        else
+        {
+            ok = AudioDecoder::Play(path);
+            std::snprintf(musicMessage, sizeof(musicMessage), "%s", AudioDecoder::Message());
+        }
+        if (ok)
+        {
+            std::snprintf(musicCurrentPath, sizeof(musicCurrentPath), "%s", path);
+            musicPaused = false;
+        }
+        return ok;
+    }
+
     void ActivateMusicSelection()
     {
-        if (musicSelected >= musicEntryCount)
-            return;
-        char path[224] = {};
-        std::snprintf(path, sizeof(path), "%s", musicEntries[musicSelected].path);
-        const char* dot = std::strrchr(musicEntries[musicSelected].name, '.');
-        if (dot && (std::strcmp(dot, ".wav") == 0 || std::strcmp(dot, ".WAV") == 0))
+        if (musicSelected < 0 || musicSelected >= musicEntryCount) return;
+        PlayMusicPath(musicEntries[musicSelected].path);
+    }
+
+    void SeekWav(bool forward)
+    {
+        if (!ndspReady || !wavAllocation || !wavDataSize || !wavChannels) return;
+        const u32 block = static_cast<u32>(wavChannels) * 2;
+        const u32 step = wavDataSize / 10;
+        const u32 current = static_cast<u32>(
+            reinterpret_cast<u8*>(wavBuffer.data_vaddr) - (wavAllocation + wavDataOffset));
+        u32 target = forward ? current + step : (current > step ? current - step : 0);
+        if (target >= wavDataSize) target = wavDataSize > block ? wavDataSize - block : 0;
+        target -= target % block;
+        ndspChnWaveBufClear(0);
+        std::memset(&wavBuffer, 0, sizeof(wavBuffer));
+        wavBuffer.data_vaddr = wavAllocation + wavDataOffset + target;
+        wavBuffer.nsamples = (wavDataSize - target) / block;
+        DSP_FlushDataCache(wavBuffer.data_vaddr, wavDataSize - target);
+        ndspChnWaveBufAdd(0, &wavBuffer);
+        std::snprintf(musicMessage, sizeof(musicMessage), "Seek %u%%",
+            static_cast<unsigned>((target * 100ULL) / wavDataSize));
+    }
+
+    void AdvanceMusic()
+    {
+        if (musicRepeatMode == 2 && musicCurrentPath[0])
         {
-            PlayWav(path);
+            PlayMusicPath(musicCurrentPath);
             return;
         }
-        if (dot && ((std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0) ||
-            (std::strcmp(dot, ".mp3") == 0 || std::strcmp(dot, ".MP3") == 0) ||
-            (std::strcmp(dot, ".bcstm") == 0 || std::strcmp(dot, ".BCSTM") == 0)))
+        if (musicQueueCount > 0)
         {
-            StopWav();
-            AudioDecoder::Play(path);
-            std::snprintf(musicMessage, sizeof(musicMessage), "%s", AudioDecoder::Message());
+            char next[224] = {};
+            std::snprintf(next, sizeof(next), "%s", musicQueue[0]);
+            for (int i = 0; i + 1 < musicQueueCount; ++i)
+                std::memcpy(musicQueue[i], musicQueue[i + 1], 224);
+            --musicQueueCount;
+            musicQueue[musicQueueCount][0] = 0;
+            SaveMusicLists();
+            PlayMusicPath(next);
             return;
         }
-        if (musicQueueCount >= 4)
+        if (musicEntryCount <= 0) return;
+        int next = musicSelected + 1;
+        if (musicShuffle && musicEntryCount > 1)
         {
-            std::snprintf(musicMessage, sizeof(musicMessage), "Music queue full");
-            return;
+            next = std::rand() % musicEntryCount;
+            if (next == musicSelected) next = (next + 1) % musicEntryCount;
         }
-        std::snprintf(musicQueue[musicQueueCount], sizeof(musicQueue[musicQueueCount]),
-            "%s", musicEntries[musicSelected].name);
-        ++musicQueueCount;
-        std::snprintf(musicMessage, sizeof(musicMessage),
-            "Queued; decoder not enabled for this format");
+        else if (next >= musicEntryCount)
+        {
+            if (musicRepeatMode == 1) next = 0;
+            else return;
+        }
+        musicSelected = next;
+        PlayMusicPath(musicEntries[musicSelected].path);
+    }
+
+    bool HasAudioExtension(const char* name)
+    {
+        const char* dot = std::strrchr(name, '.');
+        if (!dot) return false;
+        return std::strcmp(dot, ".mp3") == 0 || std::strcmp(dot, ".MP3") == 0 ||
+            std::strcmp(dot, ".aac") == 0 || std::strcmp(dot, ".AAC") == 0 ||
+            std::strcmp(dot, ".wav") == 0 || std::strcmp(dot, ".WAV") == 0 ||
+            std::strcmp(dot, ".ogg") == 0 || std::strcmp(dot, ".OGG") == 0 ||
+            std::strcmp(dot, ".bcstm") == 0 || std::strcmp(dot, ".BCSTM") == 0;
     }
 
     bool HasAudioExtension(const char* name)
@@ -2742,6 +2912,7 @@ namespace
         mkdir("sdmc:/3ds", 0777);
         mkdir("sdmc:/3ds/3DSML", 0777);
         mkdir("sdmc:/3ds/3DSML/music", 0777);
+        LoadMusicLists();
         ScanMusicDirectory("sdmc:/3ds/3DSML/music", 0);
 
         // Keep the library stable between refreshes and easy to browse.
@@ -3719,13 +3890,31 @@ namespace
     {
         UI::DrawText("Music library", 18, 18, 0.70f, colors.ink);
         UI::DrawText("SD:/3ds/3DSML/music and subfolders", 18, 46, 0.42f, colors.accentDark);
-        UI::DrawText("A Play   L Pause   Y Stop   X Refresh   B Back", 10, 219, 0.31f, colors.muted);
+        UI::DrawText("A Play  Y Queue  X Favorite  L Pause  R Shuffle", 8, 211, 0.29f, colors.muted);
+        UI::DrawText("SELECT Repeat  START Queue  LEFT/RIGHT Volume", 8, 225, 0.27f, colors.muted);
+        if (musicQueueOpen)
+        {
+            UI::FillRect(10, 65, 300, 132, colors.line);
+            UI::FillRect(12, 67, 296, 128, colors.panel);
+            UI::DrawText("Queue: A play, X remove, Y export M3U", 18, 72, 0.32f, colors.ink);
+            for (int q = 0; q < musicQueueCount && q < 7; ++q)
+            {
+                const char* slash = std::strrchr(musicQueue[q], '/');
+                UI::DrawText(slash ? slash + 1 : musicQueue[q], 22, 96 + q * 13,
+                    0.34f, q == musicQueueSelected ? colors.accentDark : colors.ink);
+            }
+            if (!musicQueueCount) UI::DrawText("Queue is empty", 22, 110, 0.38f, colors.muted);
+            return;
+        }
         for (int i = musicScroll; i < musicEntryCount && i < musicScroll + 9; ++i)
         {
             const float y = 75.0f + (i - musicScroll) * 11.0f;
             if (i == musicSelected)
                 UI::DrawSelection(14, y - 2, 292, 13);
-            UI::DrawText(musicEntries[i].name, 22, y, 0.42f,
+            char row[64] = {};
+            std::snprintf(row, sizeof(row), "%s%s",
+                MusicIsFavorite(musicEntries[i].path) ? "* " : "", musicEntries[i].name);
+            UI::DrawText(row, 22, y, 0.42f,
                 i == musicSelected ? colors.panel : colors.ink);
         }
         if (musicEntryCount == 0)
@@ -3734,9 +3923,13 @@ namespace
             UI::DrawText("WAV, BCSTM, and optional OGG/MP3 are supported.", 20, 116,
                 0.36f, colors.muted);
         }
-        UI::DrawText(musicMessage, 20, 174, 0.38f, colors.muted);
-        UI::DrawText("WAV / BCSTM; MP3 / OGG require OpenDSP mode.",
-            20, 187, 0.31f, colors.accentDark);
+        UI::DrawText(musicMessage, 20, 174, 0.34f, colors.muted);
+        char mode[64] = {};
+        std::snprintf(mode, sizeof(mode), "%s | Repeat %s | Vol %d%%",
+            musicShuffle ? "Shuffle" : "In order",
+            musicRepeatMode == 0 ? "Off" : (musicRepeatMode == 1 ? "All" : "One"),
+            musicVolume * 10);
+        UI::DrawText(mode, 20, 190, 0.31f, colors.accentDark);
     }
 
     void DrawNotes(const UI::Palette& colors)
@@ -4031,6 +4224,8 @@ namespace Modules
             UI::DrawText(musicLoaded ? "Library scanned" : "Library ready to scan", 18, 116,
                 0.45f, colors.accentDark);
             UI::DrawText(musicMessage, 18, 150, 0.40f, colors.muted);
+            UI::DrawText(musicCurrentPath[0] ? musicCurrentPath : "No track playing",
+                18, 176, 0.28f, colors.muted);
             UI::DrawText("B Back", 18, 211, 0.40f, colors.accentDark);
             return;
         }
@@ -4184,6 +4379,11 @@ namespace Modules
         {
             if (!musicLoaded)
                 LoadMusic();
+            if (ndspReady && wavBuffer.status == NDSP_WAVE_BUF_DONE && musicCurrentPath[0])
+            {
+                ndspReady = false;
+                AdvanceMusic();
+            }
             DrawMusic(colors);
             return;
         }
@@ -5127,31 +5327,79 @@ namespace Modules
                 if (musicSelected >= musicScroll + 9)
                     musicScroll = musicSelected - 8;
             }
-            if (pressed & KEY_X)
-                LoadMusic();
-            if (pressed & KEY_A)
+            if (musicQueueOpen)
             {
-                ActivateMusicSelection();
-                musicPaused = false;
+                if (pressed & KEY_UP && musicQueueSelected > 0) --musicQueueSelected;
+                if (pressed & KEY_DOWN && musicQueueSelected + 1 < musicQueueCount) ++musicQueueSelected;
+                if ((pressed & KEY_A) && musicQueueSelected < musicQueueCount)
+                    PlayMusicPath(musicQueue[musicQueueSelected]);
+                if ((pressed & KEY_X) && musicQueueSelected < musicQueueCount)
+                {
+                    for (int q = musicQueueSelected; q + 1 < musicQueueCount; ++q)
+                        std::memcpy(musicQueue[q], musicQueue[q + 1], 224);
+                    --musicQueueCount;
+                    if (musicQueueSelected >= musicQueueCount && musicQueueSelected) --musicQueueSelected;
+                    SaveMusicLists();
+                }
+                if (pressed & KEY_Y)
+                {
+                    SaveMusicList("sdmc:/3ds/3DSML/music/playlist.m3u", musicQueue, musicQueueCount);
+                    std::snprintf(musicMessage, sizeof(musicMessage), "Exported playlist.m3u");
+                }
+                if (pressed & KEY_B) musicQueueOpen = false;
+                return app;
             }
+            if (pressed & KEY_X) ToggleMusicFavorite();
+            if (pressed & KEY_A) ActivateMusicSelection();
+            if (pressed & KEY_Y) QueueMusicPath(musicEntries[musicSelected].path);
+            if (pressed & KEY_R) musicShuffle = !musicShuffle;
+            if (pressed & KEY_SELECT)
+            {
+                musicRepeatMode = (musicRepeatMode + 1) % 3;
+                std::snprintf(musicMessage, sizeof(musicMessage), "Repeat: %s",
+                    musicRepeatMode == 0 ? "Off" : (musicRepeatMode == 1 ? "All" : "One"));
+            }
+            if (pressed & KEY_START) musicQueueOpen = true;
+            if (pressed & KEY_LEFT && musicVolume > 0) --musicVolume;
+            if (pressed & KEY_RIGHT && musicVolume < 10) ++musicVolume;
+            if (pressed & (KEY_LEFT | KEY_RIGHT))
+            {
+                ndspSetMasterVol(static_cast<float>(musicVolume) / 10.0f);
+                if (ndspReady)
+                {
+                    float mix[12] = {};
+                    mix[0] = mix[1] = static_cast<float>(musicVolume) / 10.0f;
+                    ndspChnSetMix(0, mix);
+                }
+                std::snprintf(musicMessage, sizeof(musicMessage), "Volume: %d%%", musicVolume * 10);
+            }
+            if (pressed & KEY_ZL) SeekWav(false);
+            if (pressed & KEY_ZR) SeekWav(true);
             if (pressed & KEY_L)
             {
                 musicPaused = !musicPaused;
-                if (ndspReady)
-                    ndspChnSetPaused(0, musicPaused);
-                else
-                    AudioDecoder::SetPaused(musicPaused);
+                if (ndspReady) ndspChnSetPaused(0, musicPaused);
+                else AudioDecoder::SetPaused(musicPaused);
                 std::snprintf(musicMessage, sizeof(musicMessage),
                     "%s", musicPaused ? "Playback paused" : "Playback resumed");
             }
-            if (pressed & KEY_Y)
+            if (pressed & KEY_B)
             {
                 StopWav();
                 AudioDecoder::Stop();
                 musicPaused = false;
-                std::snprintf(musicMessage, sizeof(musicMessage), "Playback stopped");
+                musicCurrentPath[0] = 0;
             }
-            if (touchPressed && touch.py >= 75 && touch.py < 174)
+            if (touchPressed && musicQueueOpen && touch.py >= 92 && touch.py < 190)
+            {
+                const int candidate = (static_cast<int>(touch.py) - 92) / 13;
+                if (candidate < musicQueueCount)
+                {
+                    musicQueueSelected = candidate;
+                    PlayMusicPath(musicQueue[candidate]);
+                }
+            }
+            else if (touchPressed && touch.py >= 75 && touch.py < 174)
             {
                 const int row = (static_cast<int>(touch.py) - 75) / 11;
                 const int candidate = musicScroll + row;
@@ -5159,7 +5407,6 @@ namespace Modules
                 {
                     musicSelected = candidate;
                     ActivateMusicSelection();
-                    musicPaused = false;
                 }
             }
             else if (touchPressed && touch.py >= 210)
@@ -5180,9 +5427,9 @@ namespace Modules
                     std::snprintf(musicMessage, sizeof(musicMessage), "Playback stopped");
                 }
                 else if (touch.px < 240)
-                    LoadMusic();
+                    ToggleMusicFavorite();
                 else
-                    return Launcher::App::Count;
+                    musicQueueOpen = !musicQueueOpen;
             }
         }
         if (app == Launcher::App::Notes)
@@ -5527,6 +5774,8 @@ namespace Modules
                 StopWav();
                 AudioDecoder::Stop();
                 musicPaused = false;
+                musicCurrentPath[0] = 0;
+                musicQueueOpen = false;
             }
             return Launcher::App::Count;
         }
